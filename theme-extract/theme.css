@@ -1,0 +1,132 @@
+/* HH Framework 当前系统主题变量（提取自 docs/ui/hh-iam-react-prototype） */
+:root {
+  --font-sans: AlibabaSans, sans-serif;
+  --font-mono: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+
+  /* 品牌与交互 */
+  --brand: #245be7;
+  --link: #245be7;
+  --hover-link: #5b84ed;
+  --selected: #eaf0ff;
+  --highlight: #eaf0ff;
+  --hover: #f5f8fc;
+  --on-brand: #ffffff;
+  --brand-track: #dbe4ff;
+  --brand-track-strong: #c7d6ff;
+
+  /* 文字 */
+  --ink: #141c30;
+  --secondary: #475168;
+  --muted: #596277;
+  --subtle: #8993a5;
+
+  /* 背景与容器 */
+  --canvas: #f5f7fb;
+  --surface: #ffffff;
+  --fill: #f7f9fd;
+  --glass: rgba(255, 255, 255, 0.72);
+  --qr-surface: #ffffff;
+
+  /* 分隔与描边 */
+  --line: #e9ebf0;
+  --divider: #e9ebf0;
+  --outline: #cbceda;
+
+  /* 语义 */
+  --success: #047857;
+  --danger: #bf2037;
+  --warning: #b45309;
+
+  /* 阴影 */
+  --shadow-color: #000;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px rgba(0, 0, 0, 0.02);
+
+  /* 尺寸与间距 */
+  --header: 56px;
+  --sider: 256px;
+  --sider-collapsed: 64px;
+  --menu-item: 40px;
+  --control: 32px;
+  --gap: 12px;
+  --page-pad-y: clamp(8px, 1.111vw, 24px);
+  --page-pad-x: clamp(8px, 1.389vw, 32px);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius: 8px;
+  --corner: 6px;
+  --radius-sm: 4px;
+
+  /* 字号缩放：--type-scale = 基准字号 / 14 */
+  --base-size: 14px;
+  --type-scale: 1;
+}
+
+/* 深色模式：<html class="dark-mode"> 或 [data-theme="dark"] */
+:root.dark-mode,
+[data-theme='dark'] {
+  --brand: #6c91ff;
+  --link: #8fb0ff;
+  --hover-link: #b3c8ff;
+  --ink: rgba(255, 255, 255, 0.88);
+  --secondary: rgba(255, 255, 255, 0.65);
+  --muted: rgba(255, 255, 255, 0.45);
+  --subtle: rgba(255, 255, 255, 0.3);
+  --line: #2a3247;
+  --divider: rgba(255, 255, 255, 0.09);
+  --outline: #3b4660;
+  --fill: #1a2236;
+  --canvas: #0b1020;
+  --surface: #141a2a;
+  --glass: rgba(20, 26, 42, 0.74);
+  --hover: rgba(255, 255, 255, 0.06);
+  --selected: #1e2d55;
+  --highlight: #1b2a55;
+  --success: #34d399;
+  --danger: #ff6b7a;
+  --warning: #fbbf24;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.24), 0 1px 6px -1px rgba(0, 0, 0, 0.22), 0 2px 4px rgba(0, 0, 0, 0.2);
+  color-scheme: dark;
+}
+
+/* 基础排版与交互 */
+html,
+body {
+  color: var(--ink);
+  font: 400 var(--base-size, 14px) / 1.57142857 var(--font-sans);
+  background: var(--canvas);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.hh-card {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background: var(--surface);
+}
+
+.hh-glass-header {
+  background: var(--glass);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--divider);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

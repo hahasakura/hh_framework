@@ -1,0 +1,386 @@
+/* ------------------------------ 统一能力开放管理台 ------------------------------ */
+.open-provider-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.open-provider-search {
+  width: 224px;
+}
+.open-provider-card .ant-card-body {
+  padding: 0;
+}
+.open-provider-card .ant-table,
+.open-provider-detail .ant-table,
+.open-table-card .ant-table {
+  background: transparent;
+}
+.open-provider-card .ant-table-thead > tr > th,
+.open-provider-detail .ant-table-thead > tr > th,
+.open-table-card .ant-table-thead > tr > th {
+  padding: 11px var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--fill);
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.open-provider-card .ant-table-thead > tr > th::before,
+.open-provider-detail .ant-table-thead > tr > th::before,
+.open-table-card .ant-table-thead > tr > th::before {
+  display: none;
+}
+.open-provider-card .ant-table-tbody > tr > td,
+.open-provider-detail .ant-table-tbody > tr > td,
+.open-table-card .ant-table-tbody > tr > td {
+  padding: 14px var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 13px;
+  vertical-align: middle;
+}
+.open-provider-card .ant-table-tbody > tr:last-child > td,
+.open-provider-detail .ant-table-tbody > tr:last-child > td,
+.open-table-card .ant-table-tbody > tr:last-child > td {
+  border-bottom: none;
+}
+.open-provider-row {
+  cursor: pointer;
+}
+.open-provider-row:hover > td {
+  background: var(--hover) !important;
+}
+.open-provider-row.selected > td {
+  background: var(--selected) !important;
+}
+.open-provider-cell,
+.open-sync-cell,
+.open-cap-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.open-provider-cell b,
+.open-cap-cell b {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.open-provider-cell span,
+.open-sync-cell small,
+.open-cap-cell span {
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+.open-sync-cell > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.open-sync-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--success) 8%, transparent);
+  color: var(--success);
+  font-size: 12px;
+  line-height: 18px;
+}
+.open-sync-version {
+  color: var(--ink);
+  font-size: 12px;
+}
+.open-pending {
+  color: var(--brand);
+  font-weight: 500;
+}
+.open-live-tag.ant-tag,
+.open-paused-tag.ant-tag {
+  margin-inline-end: 0;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 20px;
+}
+.open-live-tag.ant-tag {
+  border-color: color-mix(in srgb, var(--success) 28%, transparent);
+  background: color-mix(in srgb, var(--success) 8%, transparent);
+  color: var(--success);
+}
+.open-paused-tag.ant-tag {
+  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  color: var(--danger);
+}
+.open-link.ant-btn {
+  height: auto;
+  padding: 0;
+  color: var(--brand);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+}
+.open-link.ant-btn:hover {
+  color: var(--brand);
+  opacity: 0.82;
+}
+.open-detail-anchor {
+  margin-top: var(--space-4);
+  scroll-margin-top: 16px;
+}
+.open-provider-detail .ant-card-body {
+  padding: 18px var(--space-5) var(--space-5);
+}
+.open-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.open-detail-head h2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  line-height: 24px;
+}
+.open-detail-head h2 b {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.open-detail-head h2 span {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 400;
+}
+.open-provider-detail .ant-tabs-nav {
+  margin-top: 6px;
+  margin-bottom: var(--space-2);
+}
+.open-detail-filter {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+.open-api-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.open-api-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.open-api-name b {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.open-version {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--highlight);
+  color: var(--brand);
+  font-size: 11px;
+  line-height: 17px;
+}
+.open-api-path {
+  overflow: hidden;
+  color: var(--secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.open-backend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.open-backend i,
+.open-state i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--subtle);
+}
+.open-backend i.on {
+  background: var(--brand);
+}
+.open-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.open-state.ok {
+  color: var(--success);
+}
+.open-state.ok i {
+  background: var(--success);
+}
+.open-state.draft {
+  color: var(--warning);
+}
+.open-state.draft i {
+  background: var(--warning);
+}
+.open-state.danger {
+  color: var(--danger);
+}
+.open-state.danger i {
+  background: var(--danger);
+}
+.open-route {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.open-method.ant-tag {
+  margin-inline-end: 0;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 20px;
+}
+.open-method.get.ant-tag {
+  border-color: color-mix(in srgb, var(--brand) 35%, transparent);
+  background: var(--highlight);
+  color: var(--brand);
+}
+.open-method.post.ant-tag {
+  border-color: color-mix(in srgb, var(--success) 32%, transparent);
+  background: color-mix(in srgb, var(--success) 8%, transparent);
+  color: var(--success);
+}
+.open-route code {
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.open-pill-card {
+  margin-bottom: var(--space-3);
+}
+.open-pill-card .ant-card-body {
+  padding: 10px var(--space-3);
+}
+.open-pill-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.open-pill {
+  padding: var(--space-2) 14px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.open-pill:hover {
+  background: var(--hover);
+}
+.open-pill.active {
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 500;
+}
+.open-catalog-tabs .ant-tabs-nav {
+  margin-bottom: var(--space-3);
+}
+.open-catalog-filter {
+  margin-bottom: var(--space-4);
+}
+.open-catalog-filter .ant-card-body {
+  padding: var(--space-3) var(--space-4);
+}
+.open-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.open-status-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.open-status-pill {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.open-status-pill:hover {
+  background: var(--hover);
+}
+.open-status-pill.active {
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 500;
+}
+.open-group-select {
+  width: 150px;
+}
+.open-catalog-search {
+  width: 224px;
+  margin-left: auto;
+}
+.open-table-card .ant-card-body {
+  padding: var(--space-4) var(--space-5);
+}
+@media (max-width: 767px) {
+  .open-provider-tools {
+    width: 100%;
+  }
+  .open-provider-search {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .open-detail-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .open-catalog-search {
+    width: 100%;
+    margin-left: 0;
+  }
+  .open-group-select {
+    flex: 1;
+    min-width: 140px;
+  }
+  .open-table-card .ant-card-body {
+    padding: var(--space-3);
+  }
+}

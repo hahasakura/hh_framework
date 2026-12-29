@@ -1,0 +1,836 @@
+{
+  "modules": [
+    {
+      "id": "work",
+      "name": "工作",
+      "actions": ["页面访问"]
+    },
+    {
+      "id": "workbench",
+      "name": "工作台",
+      "actions": ["页面访问", "读取工作台", "查看工作台"]
+    },
+    {
+      "id": "notice",
+      "name": "公告与消息",
+      "actions": ["页面访问", "查看消息中心", "标记消息已读"]
+    },
+    {
+      "id": "space-device",
+      "name": "空间与设备",
+      "actions": [
+        "目录访问",
+        "查看空间",
+        "新增空间",
+        "编辑空间",
+        "删除空间",
+        "查看设备",
+        "登记及绑定设备",
+        "移除设备",
+        "申请设备控制",
+        "导出设备清单",
+        "维护设备档案"
+      ]
+    },
+    {
+      "id": "space-ledger",
+      "name": "空间台账",
+      "actions": ["页面访问", "查看空间台账", "导入空间台账", "删除空间档案", "维护空间档案"]
+    },
+    {
+      "id": "sensing",
+      "name": "感知设备",
+      "actions": ["页面访问", "查看感知设备", "登记及绑定设备", "移除设备", "申请设备控制"]
+    },
+    {
+      "id": "jobs",
+      "name": "作业与处置",
+      "actions": ["目录访问", "查看作业", "新增作业", "编辑作业", "提交审批", "撤回作业", "导出作业记录"]
+    },
+    {
+      "id": "analysis",
+      "name": "统计分析",
+      "actions": ["页面访问", "查看统计报表", "导出统计报表"]
+    },
+    {
+      "id": "members",
+      "name": "成员管理",
+      "actions": ["页面访问", "查看成员", "新增成员", "编辑成员", "停用成员"]
+    },
+    {
+      "id": "roles",
+      "name": "角色管理",
+      "actions": ["页面访问", "查看角色", "新增角色", "编辑角色", "分配权限"]
+    }
+  ],
+  "roles": [
+    {
+      "id": "r1",
+      "name": "企业工作台管理员",
+      "code": "confined_enterprise_worker",
+      "product": "有限空间企业工作台",
+      "members": 0,
+      "enabled": true
+    },
+    {
+      "id": "r2",
+      "name": "有限空间监管人员",
+      "code": "confined_supervisor",
+      "product": "有限空间监管工作台",
+      "members": 0,
+      "enabled": true
+    },
+    {
+      "id": "r3",
+      "name": "企业人员",
+      "code": "enterprise_user",
+      "product": "有限空间企业工作台",
+      "members": 0,
+      "enabled": true
+    },
+    {
+      "id": "r4",
+      "name": "企业管理员",
+      "code": "enterprise_admin",
+      "product": "有限空间企业工作台",
+      "members": 0,
+      "enabled": true
+    },
+    {
+      "id": "r5",
+      "name": "平台管理员",
+      "code": "platform_admin",
+      "product": "平台治理",
+      "members": 1,
+      "enabled": true
+    }
+  ],
+  "members": [
+    {
+      "key": 1,
+      "name": "张明",
+      "account": "zhang.ming",
+      "tenant": "华东科技有限公司",
+      "dept": "研发中心 / 平台组",
+      "roles": ["企业工作台管理员", "企业管理员"],
+      "status": "启用",
+      "last": "2026-12-27 09:42",
+      "mfaBound": true
+    },
+    {
+      "key": 2,
+      "name": "李娜",
+      "account": "li.na",
+      "tenant": "华东科技有限公司",
+      "dept": "产品中心",
+      "roles": ["企业管理员"],
+      "status": "启用",
+      "last": "2026-12-27 09:18",
+      "mfaBound": false
+    },
+    {
+      "key": 3,
+      "name": "王磊",
+      "account": "wang.lei",
+      "tenant": "北辰数字技术",
+      "dept": "研发中心",
+      "roles": ["企业人员"],
+      "status": "启用",
+      "last": "2026-12-26 18:32",
+      "mfaBound": false
+    },
+    {
+      "key": 4,
+      "name": "陈静",
+      "account": "chen.jing",
+      "tenant": "华东科技有限公司",
+      "dept": "财务部",
+      "roles": ["有限空间监管人员"],
+      "status": "停用",
+      "last": "2026-12-20 14:05",
+      "mfaBound": false
+    },
+    {
+      "key": 5,
+      "name": "本机管理员",
+      "account": "admin",
+      "tenant": "平台",
+      "dept": "平台治理",
+      "roles": ["平台管理员"],
+      "status": "启用",
+      "last": "2026-12-27 11:20",
+      "mfaBound": true
+    }
+  ],
+  "requests": [
+    {
+      "id": "REQ-20261227-001",
+      "applicant": "张明",
+      "tenant": "华东科技有限公司",
+      "role": "企业管理员",
+      "reason": "承担部门日常成员维护",
+      "period": "90 天",
+      "submittedAt": "2026-12-27 09:30",
+      "status": "待复核"
+    },
+    {
+      "id": "REQ-20261227-002",
+      "applicant": "李娜",
+      "tenant": "华东科技有限公司",
+      "role": "企业工作台管理员",
+      "reason": "项目期临时协助配置",
+      "period": "30 天",
+      "submittedAt": "2026-12-27 10:05",
+      "status": "待复核"
+    },
+    {
+      "id": "REQ-20261226-007",
+      "applicant": "本机管理员",
+      "tenant": "平台",
+      "role": "平台管理员",
+      "reason": "平台治理",
+      "period": "长期",
+      "submittedAt": "2026-12-26 16:20",
+      "status": "待复核"
+    },
+    {
+      "id": "REQ-20261225-003",
+      "applicant": "王磊",
+      "tenant": "北辰数字技术",
+      "role": "企业人员",
+      "reason": "新入职",
+      "period": "长期",
+      "submittedAt": "2026-12-25 14:10",
+      "status": "已通过",
+      "reviewer": "李娜",
+      "comment": "符合岗位需要"
+    },
+    {
+      "id": "REQ-20261224-002",
+      "applicant": "陈静",
+      "tenant": "华东科技有限公司",
+      "role": "有限空间监管人员",
+      "reason": "财务复核需要查看台账",
+      "period": "30 天",
+      "submittedAt": "2026-12-24 11:02",
+      "status": "已驳回",
+      "reviewer": "张明",
+      "comment": "与岗位职责不符"
+    }
+  ],
+  "admins": [
+    {
+      "id": "a1",
+      "name": "张明",
+      "account": "zhang.ming",
+      "applications": ["研发平台"],
+      "organizations": ["华东科技有限公司 / 研发中心"],
+      "grantable": ["企业工作台管理员", "企业人员"],
+      "delegate": true,
+      "status": "启用"
+    },
+    {
+      "id": "a2",
+      "name": "李娜",
+      "account": "li.na",
+      "applications": ["CRM管理后台"],
+      "organizations": ["华东科技有限公司 / 产品中心"],
+      "grantable": ["企业管理员"],
+      "delegate": false,
+      "status": "启用"
+    },
+    {
+      "id": "a3",
+      "name": "王磊",
+      "account": "wang.lei",
+      "applications": [],
+      "organizations": ["北辰数字技术"],
+      "grantable": ["企业人员"],
+      "delegate": false,
+      "status": "停用"
+    }
+  ],
+  "keys": [
+    {
+      "kid": "iam-20261224-242901d7f681",
+      "alg": "RS256 · 2048 位",
+      "status": "签名中",
+      "source": "密钥环",
+      "published": "已发布",
+      "planEnable": "2026/12/24 17:46",
+      "actualEnable": "2026/12/24 17:46",
+      "retireAt": "—",
+      "created": "2026/12/24 17:46"
+    },
+    {
+      "kid": "jwt-key-dev-297bcqdb-a5c4-43ed-83e1-61cca3792c7e",
+      "alg": "RS256 · 2048 位",
+      "status": "历史密钥",
+      "source": "临时开发密钥",
+      "published": "已发布",
+      "planEnable": "—",
+      "actualEnable": "—",
+      "retireAt": "2026/12/25 17:46",
+      "created": "2026/12/24 17:46"
+    }
+  ],
+  "data": [
+    {
+      "id": "d1",
+      "role": "企业工作台管理员",
+      "resource": "空间台账",
+      "action": "查看",
+      "scope": "部门及下级",
+      "org": "研发中心",
+      "enabled": true,
+      "updated": "2026-12-26 15:20"
+    },
+    {
+      "id": "d2",
+      "role": "企业工作台管理员",
+      "resource": "空间台账",
+      "action": "编辑",
+      "scope": "本人",
+      "org": "当前成员",
+      "enabled": true,
+      "updated": "2026-12-26 15:20"
+    },
+    {
+      "id": "d3",
+      "role": "企业管理员",
+      "resource": "成员管理",
+      "action": "查看",
+      "scope": "部门及下级",
+      "org": "本部门",
+      "enabled": true,
+      "updated": "2026-12-25 10:02"
+    },
+    {
+      "id": "d4",
+      "role": "有限空间监管人员",
+      "resource": "作业与处置",
+      "action": "查看",
+      "scope": "指定组织",
+      "org": "监管辖区",
+      "enabled": true,
+      "updated": "2026-12-24 17:40"
+    },
+    {
+      "id": "d5",
+      "role": "企业人员",
+      "resource": "空间与设备",
+      "action": "查看",
+      "scope": "本人",
+      "org": "当前成员",
+      "enabled": true,
+      "updated": "2026-12-23 09:12"
+    }
+  ],
+  "fields": [
+    {
+      "id": "f1",
+      "role": "企业工作台管理员",
+      "field": "联系人手机号",
+      "read": "脱敏",
+      "filter": "允许",
+      "export": "脱敏",
+      "write": "禁止",
+      "updated": "2026-12-26 15:20"
+    },
+    {
+      "id": "f2",
+      "role": "企业工作台管理员",
+      "field": "负责人",
+      "read": "明文",
+      "filter": "允许",
+      "export": "允许",
+      "write": "允许",
+      "updated": "2026-12-26 15:20"
+    },
+    {
+      "id": "f3",
+      "role": "企业管理员",
+      "field": "内部备注",
+      "read": "禁止",
+      "filter": "禁止",
+      "export": "禁止",
+      "write": "禁止",
+      "updated": "2026-12-25 10:02"
+    },
+    {
+      "id": "f4",
+      "role": "有限空间监管人员",
+      "field": "企业统一社会信用代码",
+      "read": "明文",
+      "filter": "允许",
+      "export": "脱敏",
+      "write": "禁止",
+      "updated": "2026-12-24 17:40"
+    }
+  ],
+  "apis": [
+    {
+      "key": "api-1",
+      "name": "维护档口",
+      "code": "canteen.api.save.stall",
+      "platform": "禾味智慧食堂",
+      "method": "POST",
+      "path": "/v1/canteen/api/save.stall",
+      "action": "写入",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["企业工作台管理员"],
+      "updated": "2026-12-27 09:40",
+      "desc": "新增或更新食堂档口信息"
+    },
+    {
+      "key": "api-2",
+      "name": "保存食堂",
+      "code": "canteen.api.save.store",
+      "platform": "禾味智慧食堂",
+      "method": "POST",
+      "path": "/v1/canteen/api/save.store",
+      "action": "写入",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["企业管理员"],
+      "updated": "2026-12-27 09:40",
+      "desc": "维护食堂基础资料与营业状态"
+    },
+    {
+      "key": "api-3",
+      "name": "分配食堂岗位",
+      "code": "canteen.api.save.staff",
+      "platform": "禾味智慧食堂",
+      "method": "POST",
+      "path": "/v1/canteen/api/save.staff",
+      "action": "写入",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["企业管理员"],
+      "updated": "2026-12-27 09:40",
+      "desc": "为食堂工作人员分配岗位与档口"
+    },
+    {
+      "key": "api-4",
+      "name": "查询挂单和当班流水",
+      "code": "canteen.api.list",
+      "platform": "禾味智慧食堂",
+      "method": "GET",
+      "path": "/v1/canteen/api/list",
+      "action": "列表",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["企业人员"],
+      "updated": "2026-12-27 09:40",
+      "desc": "分页查询挂单与当班交易流水"
+    },
+    {
+      "key": "api-5",
+      "name": "查询账务与交班",
+      "code": "canteen.api.bill",
+      "platform": "禾味智慧食堂",
+      "method": "GET",
+      "path": "/v1/canteen/api/bill",
+      "action": "列表",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["有限空间监管人员"],
+      "updated": "2026-12-27 09:40",
+      "desc": "查询账务汇总与交班记录"
+    },
+    {
+      "key": "api-6",
+      "name": "登记调试调用",
+      "code": "canteen.api.save.logcall",
+      "platform": "禾味智慧食堂",
+      "method": "POST",
+      "path": "/v1/canteen/api/save.logcall",
+      "action": "写入",
+      "source": "手工登记",
+      "status": "启用",
+      "boundRoles": ["平台管理员"],
+      "updated": "2026-12-26 18:10",
+      "desc": "记录收银终端调试调用日志"
+    },
+    {
+      "key": "api-7",
+      "name": "设置调试参数",
+      "code": "canteen.api.save.debug",
+      "platform": "禾味智慧食堂",
+      "method": "POST",
+      "path": "/v1/canteen/api/save.debug",
+      "action": "写入",
+      "source": "手工登记",
+      "status": "待核实",
+      "boundRoles": [],
+      "updated": "2026-12-26 17:35",
+      "desc": "调整终端调试开关与采集参数"
+    },
+    {
+      "key": "api-8",
+      "name": "查看空间台账",
+      "code": "space.api.ledger.list",
+      "platform": "有限空间企业工作台",
+      "method": "GET",
+      "path": "/v1/space/api/ledger/list",
+      "action": "列表",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["企业人员", "企业工作台管理员"],
+      "updated": "2026-12-26 15:20",
+      "desc": "查询企业有限空间台账列表"
+    },
+    {
+      "key": "api-9",
+      "name": "新增空间档案",
+      "code": "space.api.ledger.create",
+      "platform": "有限空间企业工作台",
+      "method": "POST",
+      "path": "/v1/space/api/ledger/create",
+      "action": "写入",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["企业工作台管理员"],
+      "updated": "2026-12-26 15:20",
+      "desc": "登记新的有限空间档案"
+    },
+    {
+      "key": "api-10",
+      "name": "删除空间档案",
+      "code": "space.api.ledger.delete",
+      "platform": "有限空间企业工作台",
+      "method": "DELETE",
+      "path": "/v1/space/api/ledger/delete",
+      "action": "删除",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["企业管理员"],
+      "updated": "2026-12-25 11:05",
+      "desc": "删除指定的有限空间档案"
+    },
+    {
+      "key": "api-11",
+      "name": "查询角色权限",
+      "code": "iam.api.role.list",
+      "platform": "统一身份认证平台",
+      "method": "GET",
+      "path": "/v1/iam/api/role/list",
+      "action": "列表",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["平台管理员"],
+      "updated": "2026-12-25 10:02",
+      "desc": "查询角色及其已授权功能权限"
+    },
+    {
+      "key": "api-12",
+      "name": "保存角色权限",
+      "code": "iam.api.role.save",
+      "platform": "统一身份认证平台",
+      "method": "POST",
+      "path": "/v1/iam/api/role/save",
+      "action": "写入",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["平台管理员"],
+      "updated": "2026-12-25 10:02",
+      "desc": "更新角色授权版本与功能权限"
+    },
+    {
+      "key": "api-13",
+      "name": "分配成员角色",
+      "code": "iam.api.member.grant",
+      "platform": "统一身份认证平台",
+      "method": "POST",
+      "path": "/v1/iam/api/member/grant",
+      "action": "写入",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["企业管理员", "平台管理员"],
+      "updated": "2026-12-24 17:40",
+      "desc": "为成员分配或撤销角色"
+    },
+    {
+      "key": "api-14",
+      "name": "查询成员详情",
+      "code": "iam.api.member.detail",
+      "platform": "统一身份认证平台",
+      "method": "GET",
+      "path": "/v1/iam/api/member/detail",
+      "action": "读取",
+      "source": "清单导入",
+      "status": "启用",
+      "boundRoles": [],
+      "updated": "2026-12-24 16:10",
+      "desc": "按成员标识读取身份与任职信息"
+    },
+    {
+      "key": "api-15",
+      "name": "吊销签名密钥",
+      "code": "iam.api.key.revoke",
+      "platform": "统一身份认证平台",
+      "method": "DELETE",
+      "path": "/v1/iam/api/key/revoke",
+      "action": "删除",
+      "source": "手工登记",
+      "status": "停用",
+      "boundRoles": [],
+      "updated": "2026-12-23 14:28",
+      "desc": "吊销已发布的 JWT 签名密钥"
+    },
+    {
+      "key": "api-16",
+      "name": "查询监管台账",
+      "code": "supervise.api.ledger.list",
+      "platform": "有限空间监管工作台",
+      "method": "GET",
+      "path": "/v1/supervise/api/ledger/list",
+      "action": "列表",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["有限空间监管人员"],
+      "updated": "2026-12-23 09:12",
+      "desc": "按辖区查询企业有限空间监管台账"
+    },
+    {
+      "key": "api-17",
+      "name": "下发整改通知",
+      "code": "supervise.api.notice.send",
+      "platform": "有限空间监管工作台",
+      "method": "POST",
+      "path": "/v1/supervise/api/notice/send",
+      "action": "写入",
+      "source": "清单导入",
+      "status": "停用",
+      "boundRoles": [],
+      "updated": "2026-12-22 16:00",
+      "desc": "向企业下发隐患整改通知"
+    },
+    {
+      "key": "api-18",
+      "name": "查询能力目录",
+      "code": "open.api.catalog.list",
+      "platform": "统一能力开放平台",
+      "method": "GET",
+      "path": "/v1/open/api/catalog/list",
+      "action": "列表",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["平台管理员"],
+      "updated": "2026-12-22 10:30",
+      "desc": "查询可接入的能力目录及版本"
+    },
+    {
+      "key": "api-19",
+      "name": "申请调用凭据",
+      "code": "open.api.token.apply",
+      "platform": "统一能力开放平台",
+      "method": "POST",
+      "path": "/v1/open/api/token/apply",
+      "action": "写入",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": ["平台管理员"],
+      "updated": "2026-12-21 15:45",
+      "desc": "为服务身份申请能力调用凭据"
+    },
+    {
+      "key": "api-20",
+      "name": "更新产品状态",
+      "code": "platform.api.product.update",
+      "platform": "平台治理",
+      "method": "PUT",
+      "path": "/v1/platform/api/product/update",
+      "action": "写入",
+      "source": "手工登记",
+      "status": "待核实",
+      "boundRoles": [],
+      "updated": "2026-12-21 09:08",
+      "desc": "启用或停用已登记的产品"
+    }
+  ],
+  "scan": [
+    {
+      "key": "scan-1",
+      "name": "导出当班流水",
+      "code": "canteen.api.export.shift",
+      "platform": "禾味智慧食堂",
+      "method": "GET",
+      "path": "/v1/canteen/api/export.shift",
+      "action": "读取",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": [],
+      "updated": "2026-12-27 11:30",
+      "desc": "按当班班次导出交易流水"
+    },
+    {
+      "key": "scan-2",
+      "name": "查询档口列表",
+      "code": "canteen.api.stall.list",
+      "platform": "禾味智慧食堂",
+      "method": "GET",
+      "path": "/v1/canteen/api/stall.list",
+      "action": "列表",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": [],
+      "updated": "2026-12-27 11:30",
+      "desc": "查询食堂档口清单与状态"
+    },
+    {
+      "key": "scan-3",
+      "name": "设置调试参数",
+      "code": "canteen.api.save.debug",
+      "platform": "禾味智慧食堂",
+      "method": "POST",
+      "path": "/v1/canteen/api/save.debug",
+      "action": "写入",
+      "source": "后端声明",
+      "status": "启用",
+      "boundRoles": [],
+      "updated": "2026-12-27 11:30",
+      "desc": "调整终端调试开关与采集参数"
+    }
+  ],
+  "apps": [
+    {
+      "name": "禾味智慧食堂门店端",
+      "client": "bb-canteen-store-ui",
+      "host": "canteen-store.example.test",
+      "enabled": true,
+      "multi": true
+    },
+    {
+      "name": "禾味智慧食堂收银台",
+      "client": "bb-canteen-pos-ui",
+      "host": "canteen-pos.example.test",
+      "enabled": true,
+      "multi": true
+    },
+    {
+      "name": "禾味智慧食堂管理端",
+      "client": "bb-canteen-admin-ui",
+      "host": "canteen-admin.example.test",
+      "enabled": true,
+      "multi": true
+    },
+    {
+      "name": "禾味食堂服务身份",
+      "client": "bb-canteen-biz-service",
+      "host": "",
+      "enabled": true,
+      "multi": true
+    },
+    {
+      "name": "Open Platform Billing（Local）",
+      "client": "bb-open-billing-service",
+      "host": "",
+      "enabled": true,
+      "multi": true
+    },
+    {
+      "name": "云枢视频监控平台",
+      "client": "bb-traffic-video-ui",
+      "host": "traffic-video.example.test",
+      "enabled": true,
+      "multi": true
+    },
+    {
+      "name": "云枢视频服务身份",
+      "client": "bb-traffic-video-biz-service",
+      "host": "",
+      "enabled": false,
+      "multi": true
+    },
+    {
+      "name": "企业仿真平台运行面服务身份",
+      "client": "bb-simulation-runtime-srv-service",
+      "host": "",
+      "enabled": true,
+      "multi": true
+    },
+    {
+      "name": "物联网仿真平台",
+      "client": "bb-simulation-ui",
+      "host": "simulation.example.test",
+      "enabled": true,
+      "multi": false
+    },
+    {
+      "name": "企业仿真平台控制面服务身份",
+      "client": "bb-simulation-control-srv-service",
+      "host": "",
+      "enabled": false,
+      "multi": true
+    },
+    {
+      "name": "有限空间监管工作台",
+      "client": "confined-supervisor-ui",
+      "host": "confined-supervisor.example.test",
+      "enabled": true,
+      "multi": false
+    },
+    {
+      "name": "有限空间企业工作台",
+      "client": "confined-enterprise-ui",
+      "host": "confined-enterprise.example.test",
+      "enabled": true,
+      "multi": false
+    },
+    {
+      "name": "统一能力开放平台",
+      "client": "open-platform-ui",
+      "host": "open-platform.example.test",
+      "enabled": true,
+      "multi": false
+    },
+    {
+      "name": "通用支撑平台基础服务",
+      "client": "foundation-core-service",
+      "host": "",
+      "enabled": true,
+      "multi": true
+    }
+  ],
+  "grants": {
+    "r1": [
+      "work:页面访问",
+      "workbench:页面访问",
+      "workbench:读取工作台",
+      "workbench:查看工作台",
+      "notice:页面访问",
+      "notice:查看消息中心",
+      "notice:标记消息已读",
+      "space-device:目录访问",
+      "space-ledger:页面访问",
+      "space-ledger:查看空间台账"
+    ],
+    "r2": [
+      "work:页面访问",
+      "workbench:页面访问",
+      "notice:页面访问",
+      "space-device:目录访问",
+      "space-device:查看空间",
+      "space-ledger:页面访问"
+    ],
+    "r3": [
+      "work:页面访问",
+      "workbench:页面访问",
+      "notice:页面访问",
+      "space-device:目录访问",
+      "space-device:查看空间",
+      "space-ledger:页面访问"
+    ],
+    "r4": [
+      "work:页面访问",
+      "workbench:页面访问",
+      "notice:页面访问",
+      "space-device:目录访问",
+      "space-device:查看空间",
+      "space-device:新增空间",
+      "space-ledger:页面访问"
+    ]
+  }
+}

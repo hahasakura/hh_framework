@@ -1,0 +1,406 @@
+/* 角色列表在双栏与抽屉中使用相同的密度。 */
+.role-sidebar.ant-card > .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100dvh - 120px);
+  padding: 0;
+}
+.role-workspace .role-sidebar {
+  position: sticky;
+  top: 80px;
+}
+.role-list-heading,
+.role-list-heading > div,
+.role-filter-line,
+.role-list-footer,
+.role-row,
+.role-list-meta,
+.role-list-members,
+.role-group-toggle,
+.role-info,
+.role-name-line,
+.role-summary,
+.perm-toolbar,
+.permission-module-cell,
+.permission-actions,
+.save-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.role-list-heading {
+  height: 56px;
+  flex: none;
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+.role-list-filters {
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--line);
+}
+.role-filter-line {
+  margin-top: var(--space-3);
+}
+.role-filter-line .ant-select {
+  flex: 1;
+  min-width: 0;
+}
+.role-scroll {
+  padding: var(--space-2);
+  overflow: auto;
+  min-height: 0;
+}
+.role-list-empty {
+  padding: var(--space-6);
+  text-align: center;
+}
+.role-group:not(:first-child) {
+  margin-top: var(--space-1);
+}
+.role-group-toggle,
+.role-row {
+  width: 100%;
+  text-align: left;
+}
+.role-group-toggle {
+  padding: 0 var(--space-4);
+  height: 40px;
+  color: var(--secondary);
+}
+.role-group-toggle .anticon {
+  font-size: calc(10px * var(--type-scale, 1));
+}
+.role-group-toggle small,
+.role-list-meta {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: calc(12px * var(--type-scale, 1));
+}
+.role-group-items {
+  display: grid;
+  gap: var(--space-1);
+}
+.role-row {
+  padding: var(--space-2) var(--space-4);
+  color: var(--ink);
+  gap: var(--space-3);
+}
+.role-list-copy {
+  flex: auto;
+  min-width: 0;
+}
+.role-list-copy > span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.role-list-code {
+  font-size: calc(12px * var(--type-scale, 1));
+  color: var(--muted);
+  line-height: 19px;
+}
+.role-list-icon {
+  color: var(--secondary);
+}
+.role-list-members {
+  gap: var(--space-1);
+}
+.role-row.selected {
+  background: var(--selected);
+  color: var(--brand);
+}
+.role-row.selected .role-list-icon {
+  color: inherit;
+}
+.role-disabled-label {
+  white-space: nowrap;
+}
+.role-unsaved-dot,
+.permission-check > i {
+  display: inline-block;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  flex: none;
+}
+.role-unsaved-dot {
+  background: var(--warning);
+}
+.role-list-footer {
+  border-top: 1px solid var(--line);
+  padding: var(--space-3) var(--space-6);
+  justify-content: space-between;
+  color: var(--secondary);
+  font-size: calc(12px * var(--type-scale, 1));
+}
+.role-info,
+.role-summary,
+.role-name-line,
+.perm-toolbar,
+.save-bar,
+.save-bar .ant-space {
+  flex-wrap: wrap;
+}
+.role-info {
+  gap: var(--space-4);
+}
+.role-emblem {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--highlight);
+  color: var(--link);
+  font-size: calc(20px * var(--type-scale, 1));
+}
+.role-info-copy {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.role-info-copy > .ant-typography,
+.role-name-line .ant-typography {
+  font-size: calc(14px * var(--type-scale, 1));
+}
+.role-name-line .ant-tag {
+  margin: 0;
+}
+.role-summary {
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  line-height: 22px;
+  color: var(--secondary);
+}
+.role-summary b {
+  font-weight: 400;
+  color: var(--ink);
+  margin-left: var(--space-1);
+}
+.role-summary .ant-tag {
+  margin-inline: auto 0;
+}
+.role-filter-notice {
+  margin-top: var(--space-4);
+}
+.role-main .ant-tabs {
+  margin: var(--space-4) -24px 0;
+  border-top: 1px solid var(--line);
+}
+.role-main .ant-tabs .ant-tabs-nav {
+  padding-inline: var(--space-4);
+}
+.perm-toolbar {
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.perm-toolbar .ant-input-affix-wrapper {
+  flex: 1 1 148px;
+  min-width: 0;
+}
+.perm-toolbar .ant-tag {
+  margin-inline-end: 0;
+}
+.perm-toolbar .ant-btn-link {
+  padding-inline: 0;
+}
+.permission-grid {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.permission-row,
+.permission-head {
+  display: grid;
+  grid-template-columns: minmax(156px, 25%) minmax(0, 1fr);
+}
+.permission-head {
+  font-weight: 600;
+  background: var(--fill);
+}
+.permission-head > div {
+  padding: var(--space-2) var(--space-4);
+}
+.permission-row {
+  border-top: 1px solid var(--line);
+}
+.permission-module-cell {
+  padding: var(--space-2);
+  min-width: 0;
+}
+.permission-module-cell b {
+  font-weight: 400;
+}
+.permission-module-cell small {
+  display: block;
+}
+.permission-module-cell > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.permission-module-cell .ant-btn {
+  font-size: calc(12px * var(--type-scale, 1));
+}
+.permission-actions,
+.permission-head > div + div {
+  border-left: 1px solid var(--line);
+}
+.permission-actions {
+  padding: var(--space-2) var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+.permission-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.diff-add {
+  background: var(--success);
+}
+.diff-remove {
+  background: var(--danger);
+}
+.save-bar {
+  justify-content: space-between;
+  margin: var(--space-6) -24px -24px;
+  padding: var(--space-4) var(--space-6);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  position: sticky;
+  z-index: 9;
+  bottom: 0;
+  border-radius: 0 0 8px 8px;
+}
+.save-bar .ant-space {
+  margin-left: auto;
+}
+.save-bar .saved-icon {
+  color: var(--success);
+  width: 14px;
+  height: 14px;
+  vertical-align: -0.125em;
+  margin-right: var(--space-2);
+}
+.role-main .tab-content:not(.hh-stack) {
+  display: grid;
+  gap: var(--space-4);
+}
+.role-main .tab-content p {
+  margin: 0;
+}
+.role-main .tab-content .hh-list {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.my-permission-body {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.permission-products {
+  border-right: 1px solid var(--line);
+  padding-right: var(--space-4);
+}
+.product-choice {
+  width: 100%;
+  display: block;
+  padding: 9px var(--space-4);
+  margin-bottom: var(--space-1);
+}
+.permission-detail > b {
+  font-size: calc(16px * var(--type-scale, 1));
+  line-height: 25px;
+}
+.permission-detail p {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--secondary);
+}
+.permission-detail h4 {
+  font-size: calc(14px * var(--type-scale, 1));
+  font-weight: 600;
+  margin: var(--space-4) 0 0;
+}
+.permission-detail .ant-tag {
+  margin-bottom: var(--space-2);
+}
+@media (max-width: 767px) {
+  .role-name-line {
+    gap: var(--space-1) var(--space-2);
+  }
+  .role-info-copy {
+    flex-basis: 134px;
+  }
+  .role-summary {
+    gap: var(--space-2);
+  }
+  .role-summary .ant-tag {
+    margin: 0;
+  }
+  .role-info,
+  .perm-toolbar {
+    gap: var(--space-3);
+  }
+  .perm-toolbar .ant-input-affix-wrapper {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .perm-toolbar .ant-select {
+    flex: 1;
+  }
+  .permission-head {
+    display: none;
+  }
+  .permission-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .permission-row:first-of-type,
+  .permission-head + .permission-row {
+    border-top: none;
+  }
+  .permission-module-cell {
+    background: var(--fill);
+  }
+  .permission-module-cell small {
+    display: inline;
+    margin-left: var(--space-2);
+  }
+  .permission-actions {
+    border: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    gap: var(--space-3) var(--space-1);
+    padding: var(--space-4) var(--space-2);
+  }
+  .permission-check {
+    min-width: 0;
+  }
+  .permission-check .ant-checkbox-wrapper {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .save-bar {
+    padding: var(--space-3) var(--space-4);
+  }
+  .save-bar .ant-space {
+    gap: var(--space-2);
+  }
+  .save-bar > div:first-child {
+    font-size: calc(12px * var(--type-scale, 1));
+  }
+  .my-permission-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .permission-products {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0 0 var(--space-4);
+  }
+  .role-list-heading,
+  .role-list-footer,
+  .role-list-filters {
+    padding-inline: var(--space-4);
+  }
+}

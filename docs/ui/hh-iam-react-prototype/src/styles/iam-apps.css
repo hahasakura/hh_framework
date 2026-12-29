@@ -1,0 +1,749 @@
+/* ------------------------------ IAM 应用接入 ------------------------------ */
+.iam-app-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.iam-app-page .page-head {
+  margin-bottom: 0;
+}
+.iam-app-filter.ant-card,
+.iam-app-list.ant-card {
+  border-radius: 10px;
+}
+.iam-app-filter .ant-card-body {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 14px 18px;
+}
+.iam-app-filter label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.iam-app-filter .ant-select {
+  width: 100%;
+}
+.iam-app-filter-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.iam-app-list .ant-card-head {
+  min-height: 46px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.iam-app-list .ant-card-head-title {
+  font-size: 14px;
+}
+.iam-app-list .ant-card-extra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.iam-app-list .ant-card-extra .ant-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--secondary);
+}
+.iam-app-list .ant-card-extra .ant-btn:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.iam-app-list .ant-card-body {
+  padding: 0;
+}
+.iam-app-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--highlight);
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+/* 应用表格 */
+.iam-app-table .ant-table {
+  font-size: 13px;
+  background: var(--surface);
+}
+.iam-app-table .ant-table-thead > tr > th {
+  background: var(--fill);
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.iam-app-table .ant-table-thead > tr > th::before {
+  display: none;
+}
+.iam-app-table .ant-table-tbody > tr > td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.iam-app-table .ant-table-tbody > tr:hover > td {
+  background: var(--hover) !important;
+}
+.iam-app-table .ant-table-cell-scrollbar {
+  box-shadow: none;
+}
+.iam-app-table .ant-table-body {
+  scrollbar-width: thin;
+}
+.iam-app-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.iam-app-name > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.iam-app-name b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.iam-app-name small {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.iam-app-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--highlight);
+  color: var(--brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-size: 15px;
+}
+.iam-app-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.iam-app-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9aa3b5;
+  display: inline-block;
+}
+.iam-app-status.on {
+  color: var(--ink);
+}
+.iam-app-status.on i {
+  background: #15a56d;
+}
+.iam-app-status.off {
+  color: var(--muted);
+}
+.iam-app-dash {
+  color: var(--muted);
+}
+.iam-app-callbacks {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--secondary);
+  font-size: 12px;
+  vertical-align: middle;
+}
+.iam-app-callbacks em {
+  font-style: normal;
+  color: var(--muted);
+}
+.iam-app-pkce {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.iam-app-pkce .anticon {
+  font-size: 13px;
+}
+.iam-app-pkce.on {
+  color: var(--brand);
+}
+.iam-app-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.iam-app-actions .ant-btn {
+  padding: 0;
+  height: auto;
+  font-size: 12.5px;
+  line-height: 20px;
+}
+.iam-app-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.iam-app-pager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.iam-app-pager .ant-select {
+  width: 96px;
+}
+.iam-app-pager .ant-pagination {
+  margin: 0;
+}
+.iam-app-pager .ant-pagination-item {
+  border-radius: 6px;
+  min-width: 26px;
+  height: 26px;
+  line-height: 24px;
+}
+.iam-app-pager .ant-pagination-item-active {
+  border-color: var(--brand);
+  background: var(--surface);
+  font-weight: 600;
+}
+.iam-app-pager .ant-pagination-item-active a {
+  color: var(--brand);
+}
+.iam-app-pager .ant-pagination-prev,
+.iam-app-pager .ant-pagination-next {
+  min-width: 26px;
+  height: 26px;
+  line-height: 26px;
+}
+.iam-col-pop {
+  width: 186px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 4px 2px;
+}
+.iam-col-pop b {
+  font-size: 12px;
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+/* 抽屉通用 */
+.iam-drawer.ant-drawer .ant-drawer-header {
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.iam-drawer.ant-drawer .ant-drawer-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.iam-drawer.ant-drawer .ant-drawer-close {
+  margin: 0;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--secondary);
+  border-radius: 6px;
+}
+.iam-drawer.ant-drawer .ant-drawer-close:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.iam-drawer.ant-drawer .ant-drawer-body {
+  padding: 0;
+}
+.iam-drawer.ant-drawer .ant-drawer-footer {
+  padding: 7px 20px;
+  border-top: 1px solid var(--line);
+}
+.iam-drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.iam-drawer-foot small {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.iam-drawer-foot-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* 应用配置抽屉 */
+.iam-app-drawer-body {
+  padding: 10px 18px 8px;
+}
+.iam-app-drawer-body .ant-input {
+  height: 30px;
+  padding-block: 3px;
+}
+.iam-app-drawer-body .ant-btn {
+  height: 30px;
+  padding-block: 0;
+}
+.iam-app-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+.iam-app-drawer-head .iam-app-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  font-size: 19px;
+}
+.iam-app-drawer-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+.iam-app-drawer-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.iam-app-drawer-title-row b {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 21px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.iam-app-drawer-copy > small {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.iam-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 17px;
+  white-space: nowrap;
+  flex: none;
+}
+.iam-status-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+.iam-status-pill.on {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 11%, transparent);
+}
+.iam-status-pill.off {
+  color: var(--muted);
+  background: var(--fill);
+}
+.iam-app-drawer-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding-top: 2px;
+}
+.iam-app-drawer-tools .ant-btn {
+  padding-inline: 10px;
+  font-size: 12.5px;
+}
+.iam-app-drawer-tools .ant-btn.ant-btn-icon-only {
+  width: 30px;
+  padding: 0;
+}
+.iam-app-tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.iam-app-tabs button {
+  position: relative;
+  border: 0;
+  background: none;
+  padding: 4px 0 6px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--secondary);
+  cursor: pointer;
+}
+.iam-app-tabs button:hover {
+  color: var(--ink);
+}
+.iam-app-tabs button.active {
+  color: var(--brand);
+  font-weight: 500;
+}
+.iam-app-tabs button.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand);
+}
+.iam-section-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ink);
+}
+.iam-section-title.iam-mt {
+  margin-top: 11px;
+}
+.iam-form-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.iam-form-two label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.iam-req {
+  color: #e5484d;
+  margin-left: 2px;
+}
+.iam-form-row {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.iam-form-label {
+  font-size: 12.5px;
+  color: var(--secondary);
+  line-height: 20px;
+}
+.iam-input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.iam-input-group > .ant-input,
+.iam-input-group > .ant-input-affix-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+.iam-field-readonly.ant-input,
+.iam-field-readonly.ant-input-disabled {
+  background: var(--fill);
+  border-color: var(--line);
+  color: var(--ink);
+  cursor: default;
+}
+.iam-field-readonly.ant-input-disabled {
+  color: var(--muted);
+}
+.iam-input-mono.ant-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.35px;
+}
+.iam-secret-input.ant-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  letter-spacing: 1px;
+  -webkit-text-security: disc;
+}
+.iam-secret-input.ant-input::placeholder {
+  -webkit-text-security: none;
+  letter-spacing: normal;
+  font-family: var(--font-sans);
+}
+.iam-type-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.iam-type-toggle button {
+  border: 0;
+  background: transparent;
+  padding: 3px 14px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  line-height: 20px;
+  height: 26px;
+  color: var(--secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.iam-type-toggle button:hover {
+  color: var(--ink);
+}
+.iam-type-toggle button.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.iam-check-row.ant-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+}
+.iam-check-row .ant-checkbox-wrapper {
+  margin-inline-start: 0;
+  font-size: 12.5px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.iam-scope-panel {
+  margin-top: 8px;
+  padding: 4px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.iam-scope-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.iam-scope-head .anticon {
+  font-size: 10px;
+  color: var(--secondary);
+  transition: transform 0.15s;
+  transform: rotate(-90deg);
+}
+.iam-scope-head.open .anticon {
+  transform: rotate(0deg);
+}
+.iam-scope-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+.iam-scope-row {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.iam-scope-row > span {
+  font-size: 12.5px;
+  color: var(--secondary);
+}
+.iam-ttl-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.iam-ttl-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.iam-scope-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--secondary);
+}
+.iam-form-error {
+  margin-top: 12px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 18px;
+}
+.iam-field-hint {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 19px;
+  color: var(--secondary);
+}
+.iam-callback-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.iam-callback-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.iam-callback-row .ant-input {
+  flex: 1;
+  min-width: 0;
+}
+.iam-callback-list > .ant-btn-link {
+  align-self: flex-start;
+  padding: 0;
+  height: auto;
+}
+.iam-ov-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  font-size: 12.5px;
+}
+.iam-ov-dl dt,
+.iam-ov-dl dd {
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+}
+.iam-ov-dl dt {
+  color: var(--secondary);
+}
+.iam-ov-dl dd {
+  color: var(--ink);
+}
+.iam-ov-dl dt:last-of-type,
+.iam-ov-dl dd:last-of-type {
+  border-bottom: 0;
+}
+
+@media (max-width: 1024px) {
+  .iam-app-filter .ant-card-body {
+    flex-wrap: wrap;
+  }
+  .iam-app-filter label {
+    flex: 1 1 260px;
+  }
+  .iam-app-filter-actions {
+    margin-left: auto;
+  }
+}
+@media (max-width: 760px) {
+  .iam-app-filter .ant-card-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .iam-app-filter label {
+    flex-basis: auto;
+  }
+  .iam-app-filter-actions {
+    margin-left: 0;
+  }
+  .iam-app-actions {
+    gap: 10px;
+  }
+  .iam-app-foot {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+  .iam-app-pager {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .iam-app-drawer-tools {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .iam-form-two,
+  .iam-ttl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .iam-form-row,
+  .iam-scope-row {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .iam-app-drawer-body {
+    padding: 14px 14px 16px;
+  }
+  .iam-drawer-foot {
+    flex-wrap: wrap;
+  }
+}

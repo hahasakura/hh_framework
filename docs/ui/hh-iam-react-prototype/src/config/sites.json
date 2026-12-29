@@ -1,0 +1,746 @@
+{
+  "iam": {
+    "label": "IAM",
+    "title": "统一身份认证平台",
+    "start": "/welcome",
+    "groups": [
+      {
+        "key": "workbench",
+        "label": "工作台",
+        "children": [
+          {
+            "key": "welcome",
+            "label": "总览"
+          }
+        ]
+      },
+      {
+        "key": "identity",
+        "label": "身份管理",
+        "children": [
+          {
+            "key": "identity.positions",
+            "label": "岗位管理"
+          },
+          {
+            "key": "identity.groups",
+            "label": "用户组管理",
+            "children": [
+              {
+                "key": "identity.groups.list",
+                "label": "用户组列表"
+              },
+              {
+                "key": "identity.groups.detail",
+                "label": "用户组详情"
+              }
+            ]
+          },
+          {
+            "key": "identity.attributes",
+            "label": "账号扩展属性",
+            "children": [
+              {
+                "key": "identity.attributes.definitions",
+                "label": "属性定义"
+              },
+              {
+                "key": "identity.attributes.values",
+                "label": "属性值管理"
+              }
+            ]
+          },
+          {
+            "key": "system.platform",
+            "label": "平台管理"
+          },
+          {
+            "key": "identity.members.list",
+            "label": "用户管理"
+          },
+          {
+            "key": "identity.tenants",
+            "label": "租户管理",
+            "children": [
+              {
+                "key": "identity.tenants.list",
+                "label": "租户列表"
+              },
+              {
+                "key": "identity.tenants.detail",
+                "label": "租户详情"
+              }
+            ]
+          },
+          {
+            "key": "identity.org",
+            "label": "组织管理",
+            "children": [
+              {
+                "key": "identity.org.tree",
+                "label": "组织架构"
+              },
+              {
+                "key": "identity.org.detail",
+                "label": "组织详情/成员"
+              }
+            ]
+          },
+          {
+            "key": "identity.online",
+            "label": "在线用户"
+          },
+          {
+            "key": "identity.pools",
+            "label": "用户池管理"
+          },
+          {
+            "key": "identity.providers",
+            "label": "身份源管理"
+          },
+          {
+            "key": "identity.sessions",
+            "label": "会话管理"
+          }
+        ]
+      },
+      {
+        "key": "access",
+        "label": "访问控制",
+        "children": [
+          {
+            "key": "access.roles",
+            "label": "角色与权限"
+          },
+          {
+            "key": "access.resources",
+            "label": "资源管理"
+          },
+          {
+            "key": "access.apis",
+            "label": "接口管理"
+          },
+          {
+            "key": "access.data",
+            "label": "数据权限"
+          },
+          {
+            "key": "access.admins",
+            "label": "分级管理员"
+          },
+          {
+            "key": "access.sod",
+            "label": "职责分离"
+          },
+          {
+            "key": "access.requests",
+            "label": "申请与复核",
+            "children": [
+              {
+                "key": "access.requests.list",
+                "label": "权限申请列表"
+              },
+              {
+                "key": "access.requests.mine",
+                "label": "我的权限申请"
+              },
+              {
+                "key": "access.requests.review",
+                "label": "复核工作台"
+              }
+            ]
+          },
+          {
+            "key": "access.fields",
+            "label": "字段权限"
+          },
+          {
+            "key": "access.diagnostics",
+            "label": "授权诊断"
+          },
+          {
+            "key": "access.history",
+            "label": "授权记录"
+          }
+        ]
+      },
+      {
+        "key": "appsec",
+        "label": "应用与安全",
+        "children": [
+          {
+            "key": "appsec.apps",
+            "label": "应用接入"
+          },
+          {
+            "key": "appsec.password",
+            "label": "密码策略"
+          },
+          {
+            "key": "appsec.mfa",
+            "label": "MFA 强制策略"
+          },
+          {
+            "key": "appsec.keys",
+            "label": "签名密钥"
+          },
+          {
+            "key": "appsec.audit",
+            "label": "安全审计"
+          },
+          {
+            "key": "appsec.products",
+            "label": "产品管理"
+          },
+          {
+            "key": "appsec.entries",
+            "label": "应用入口"
+          },
+          {
+            "key": "appsec.clients",
+            "label": "客户端管理"
+          },
+          {
+            "key": "appsec.bindings",
+            "label": "用户池绑定"
+          },
+          {
+            "key": "appsec.themes",
+            "label": "登录主题"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系统设置",
+        "children": [
+          {
+            "key": "system.security",
+            "label": "账号安全"
+          },
+          {
+            "key": "system.mine",
+            "label": "我的权限"
+          },
+          {
+            "key": "system.requests",
+            "label": "权限申请"
+          },
+          {
+            "key": "system.serviceAccounts",
+            "label": "服务身份"
+          },
+          {
+            "key": "system.branding",
+            "label": "品牌主题"
+          },
+          {
+            "key": "system.parameters",
+            "label": "系统参数"
+          }
+        ]
+      }
+    ]
+  },
+  "approval": {
+    "label": "审批平台",
+    "title": "审批平台",
+    "start": "/workflow/mine",
+    "groups": [
+      {
+        "label": "我的审批",
+        "key": "approval-0",
+        "children": [
+          {
+            "label": "审批中心",
+            "key": "workflow/mine"
+          },
+          {
+            "label": "我的待办",
+            "key": "workflow/todo"
+          },
+          {
+            "label": "我的发起",
+            "key": "workflow/applied"
+          },
+          {
+            "label": "抄送我的",
+            "key": "workflow/cc"
+          }
+        ]
+      },
+      {
+        "label": "审批管理",
+        "key": "approval-1",
+        "children": [
+          {
+            "label": "实例监控",
+            "key": "workflow/monitor"
+          },
+          {
+            "label": "表单管理",
+            "key": "workflow/forms"
+          },
+          {
+            "label": "流程设计",
+            "key": "workflow/design"
+          },
+          {
+            "label": "审批单管理",
+            "key": "workflow/tickets"
+          }
+        ]
+      },
+      {
+        "label": "平台接入",
+        "key": "approval-2",
+        "children": [
+          {
+            "label": "接入指引",
+            "key": "workflow/guide"
+          },
+          {
+            "label": "审批通道",
+            "key": "workflow/channels"
+          },
+          {
+            "label": "账号绑定",
+            "key": "workflow/bindings"
+          },
+          {
+            "label": "应用接入",
+            "key": "workflow/apps"
+          },
+          {
+            "label": "事件中心",
+            "key": "workflow/events"
+          }
+        ]
+      }
+    ]
+  },
+  "gateway": {
+    "label": "实时网关",
+    "title": "实时网关",
+    "start": "/gateway/instances",
+    "groups": [
+      {
+        "label": "运行监控",
+        "key": "gateway-run",
+        "children": [
+          {
+            "label": "运行总览",
+            "key": "gateway/overview"
+          },
+          {
+            "label": "集群与容量",
+            "key": "gateway/cluster"
+          },
+          {
+            "label": "告警中心",
+            "key": "gateway/alerts"
+          },
+          {
+            "label": "在线连接",
+            "key": "gateway/connections"
+          },
+          {
+            "label": "消息观测",
+            "key": "gateway/messages"
+          },
+          {
+            "label": "连接历史",
+            "key": "gateway/connection-history"
+          },
+          {
+            "label": "消息追踪",
+            "key": "gateway/trace"
+          },
+          {
+            "label": "异常投递",
+            "key": "gateway/dead"
+          }
+        ]
+      },
+      {
+        "label": "网关管理",
+        "key": "gateway-0",
+        "children": [
+          {
+            "label": "网关实例",
+            "key": "gateway/instances"
+          },
+          {
+            "label": "路由管理",
+            "key": "gateway/routes"
+          },
+          {
+            "label": "服务发现",
+            "key": "gateway/services"
+          },
+          {
+            "label": "负载策略",
+            "key": "gateway/balance"
+          }
+        ]
+      },
+      {
+        "label": "流量治理",
+        "key": "gateway-1",
+        "children": [
+          {
+            "label": "限流策略",
+            "key": "gateway/limits"
+          },
+          {
+            "label": "熔断策略",
+            "key": "gateway/circuit"
+          },
+          {
+            "label": "灰度发布",
+            "key": "gateway/gray"
+          },
+          {
+            "label": "访问控制",
+            "key": "gateway/access"
+          }
+        ]
+      },
+      {
+        "label": "配置治理",
+        "key": "gateway-cfg",
+        "children": [
+          {
+            "label": "业务接入目录",
+            "key": "gateway/directory"
+          },
+          {
+            "label": "通信策略",
+            "key": "gateway/policy"
+          }
+        ]
+      },
+      {
+        "label": "监控分析",
+        "key": "gateway-2",
+        "children": [
+          {
+            "label": "请求监控",
+            "key": "gateway/requests"
+          },
+          {
+            "label": "性能分析",
+            "key": "gateway/performance"
+          },
+          {
+            "label": "错误分析",
+            "key": "gateway/errors"
+          }
+        ]
+      },
+      {
+        "label": "系统管理",
+        "key": "gateway-3",
+        "children": [
+          {
+            "label": "证书管理",
+            "key": "gateway/certs"
+          },
+          {
+            "label": "配置管理",
+            "key": "gateway/config"
+          },
+          {
+            "label": "操作审计",
+            "key": "gateway/audit"
+          }
+        ]
+      },
+      {
+        "label": "诊断工具",
+        "key": "gateway-diag",
+        "children": [
+          {
+            "label": "通信诊断",
+            "key": "gateway/diagnose"
+          }
+        ]
+      }
+    ]
+  },
+  "messages": {
+    "label": "消息中心",
+    "title": "消息中心",
+    "start": "/messages/inbox",
+    "groups": [
+      {
+        "label": "我的消息",
+        "key": "messages-0",
+        "children": [
+          {
+            "label": "站内信",
+            "key": "messages/inbox"
+          },
+          {
+            "label": "通知偏好",
+            "key": "messages/preferences"
+          }
+        ]
+      },
+      {
+        "label": "消息配置",
+        "key": "messages-1",
+        "children": [
+          {
+            "label": "站内模板",
+            "key": "messages/templates"
+          },
+          {
+            "label": "场景配置",
+            "key": "messages/scenes"
+          },
+          {
+            "label": "渠道配置",
+            "key": "messages/channels"
+          },
+          {
+            "label": "场景发送配置",
+            "key": "messages/mapping"
+          },
+          {
+            "label": "发送策略",
+            "key": "messages/strategy"
+          }
+        ]
+      },
+      {
+        "label": "接入与运维",
+        "key": "messages-2",
+        "children": [
+          {
+            "label": "应用运营",
+            "key": "messages/operations"
+          },
+          {
+            "label": "接入应用",
+            "key": "messages/apps"
+          },
+          {
+            "label": "消息发送测试",
+            "key": "messages/test"
+          },
+          {
+            "label": "发送记录",
+            "key": "messages/records"
+          },
+          {
+            "label": "验证码记录",
+            "key": "messages/codes"
+          },
+          {
+            "label": "死信",
+            "key": "messages/dead"
+          },
+          {
+            "label": "接入指引",
+            "key": "messages/guide"
+          },
+          {
+            "label": "接入文档",
+            "key": "messages/docs"
+          }
+        ]
+      }
+    ]
+  },
+  "openplatform": {
+    "label": "能力开放",
+    "title": "统一能力开放管理台",
+    "start": "/open/overview",
+    "groups": [
+      {
+        "label": "运营",
+        "key": "open-0",
+        "children": [
+          {
+            "label": "总览",
+            "key": "open/overview"
+          },
+          {
+            "label": "审批中心",
+            "key": "open/approvals"
+          },
+          {
+            "label": "企业",
+            "key": "open/enterprises"
+          },
+          {
+            "label": "企业账号",
+            "key": "open/accounts"
+          },
+          {
+            "label": "合作伙伴",
+            "key": "open/partners"
+          },
+          {
+            "label": "应用",
+            "key": "open/apps"
+          }
+        ]
+      },
+      {
+        "label": "能力与监控",
+        "key": "open-1",
+        "children": [
+          {
+            "label": "能力提供方",
+            "key": "open/providers"
+          },
+          {
+            "label": "能力目录",
+            "key": "open/catalog"
+          },
+          {
+            "label": "流控与安全",
+            "key": "open/security"
+          },
+          {
+            "label": "调用日志",
+            "key": "open/calls"
+          },
+          {
+            "label": "推送监控",
+            "key": "open/push"
+          }
+        ]
+      },
+      {
+        "label": "商业运营",
+        "key": "open-2",
+        "children": [
+          {
+            "label": "开放产品",
+            "key": "open/products"
+          },
+          {
+            "label": "商业套餐",
+            "key": "open/plans"
+          },
+          {
+            "label": "订购管理",
+            "key": "open/orders"
+          },
+          {
+            "label": "计量明细",
+            "key": "open/metering"
+          },
+          {
+            "label": "账单管理",
+            "key": "open/bills"
+          },
+          {
+            "label": "结算管理",
+            "key": "open/settlements"
+          }
+        ]
+      },
+      {
+        "label": "服务与生态",
+        "key": "open-3",
+        "children": [
+          {
+            "label": "服务保障",
+            "key": "open/service-assurance"
+          },
+          {
+            "label": "服务公告",
+            "key": "open/announcements"
+          },
+          {
+            "label": "伙伴工单",
+            "key": "open/partner-tickets"
+          },
+          {
+            "label": "生态运营",
+            "key": "open/ecology"
+          }
+        ]
+      },
+      {
+        "label": "商业治理",
+        "key": "open-4",
+        "children": [
+          {
+            "label": "版本发布",
+            "key": "open/releases"
+          },
+          {
+            "label": "商业对账",
+            "key": "open/reconciliation"
+          },
+          {
+            "label": "运营告警",
+            "key": "open/ops-alerts"
+          },
+          {
+            "label": "流量治理",
+            "key": "open/traffic"
+          }
+        ]
+      }
+    ]
+  },
+  "tasks": {
+    "label": "任务中心",
+    "title": "任务中心",
+    "start": "/operations/jobs",
+    "groups": [
+      {
+        "label": "任务管理",
+        "key": "tasks-0",
+        "children": [
+          {
+            "label": "作业与调度",
+            "key": "operations/jobs"
+          },
+          {
+            "label": "执行记录",
+            "key": "operations/history"
+          }
+        ]
+      },
+      {
+        "label": "数据交换",
+        "key": "tasks-1",
+        "children": [
+          {
+            "label": "批量导入",
+            "key": "exchange/imports"
+          },
+          {
+            "label": "导出记录",
+            "key": "exchange/exports"
+          }
+        ]
+      },
+      {
+        "label": "通用服务",
+        "key": "tasks-2",
+        "children": [
+          {
+            "label": "文件与引用",
+            "key": "files"
+          },
+          {
+            "label": "数据字典",
+            "key": "data/dictionaries"
+          },
+          {
+            "label": "参数与开关",
+            "key": "data/settings"
+          }
+        ]
+      }
+    ]
+  }
+}

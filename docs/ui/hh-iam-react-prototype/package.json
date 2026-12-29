@@ -1,0 +1,40 @@
+{
+  "name": "hh-iam-react-prototype",
+  "version": "3.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "max dev",
+    "build": "node scripts/verify-routes.mjs && max build && node scripts/sites.mjs",
+    "preview": "max preview",
+    "setup": "max setup",
+    "postinstall": "max setup",
+    "typecheck": "max setup && tsc --noEmit",
+    "lint": "eslint \"src/**/*.{ts,tsx}\" --ignore-pattern \"src/.umi/**\" --ignore-pattern \"src/.umi-production/**\"",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" \"*.{json,cjs}\"",
+    "check:routes": "node scripts/verify-routes.mjs",
+    "test:smoke": "node scripts/smoke.mjs",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run check:routes"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@ant-design/pro-components": "^3.0.0",
+    "@umijs/max": "^4.7.50",
+    "antd": "^6.7.5",
+    "dayjs": "^1.11.13",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@typescript-eslint/eslint-plugin": "5.62.0",
+    "@typescript-eslint/parser": "5.62.0",
+    "eslint": "8.35.0",
+    "eslint-plugin-react-hooks": "4.6.0",
+    "prettier": "3.10.3",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

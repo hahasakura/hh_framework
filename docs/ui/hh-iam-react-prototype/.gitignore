@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+
+# Umi generated files (recreated by `max setup` / `max dev` / `max build`)
+src/.umi/
+src/.umi-production/
+
+# logs & editor
+*.log
+npm-debug.log*
+.DS_Store
+.idea/
+.vscode/
+
+# note: dist/ is the deliverable opened directly in the browser, keep it tracked

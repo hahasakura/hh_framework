@@ -1,0 +1,182 @@
+.security-panel {
+  padding-top: var(--space-1);
+}
+.security-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-1) 0 var(--space-5);
+}
+.security-head .ant-avatar {
+  flex: none;
+  background: var(--highlight);
+  color: var(--link);
+  font-weight: 600;
+}
+.security-head b {
+  color: var(--ink);
+  font-size: calc(16px * var(--type-scale, 1));
+  font-weight: 600;
+}
+.security-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+.security-list {
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+}
+.security-row {
+  display: grid;
+  grid-template-columns: 20px 132px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  min-height: 52px;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: calc(14px * var(--type-scale, 1));
+}
+.security-row > .anticon {
+  color: var(--secondary);
+  font-size: 15px;
+}
+.security-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.security-link.ant-btn {
+  height: auto;
+  padding: 0;
+  line-height: 1.57143;
+  font-weight: 400;
+}
+.security-note {
+  margin: var(--space-4) 0 0;
+  color: var(--secondary);
+  font-size: calc(12px * var(--type-scale, 1));
+  line-height: 20px;
+}
+.security-section-title {
+  margin: var(--space-1) 0 2px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: calc(16px * var(--type-scale, 1));
+  font-weight: 600;
+  line-height: 1.5;
+}
+.security-section-desc {
+  margin: 0 0 var(--space-3);
+  color: var(--secondary);
+  font-size: calc(14px * var(--type-scale, 1));
+  line-height: 1.57143;
+}
+.security-mfa-tip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 720px;
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--secondary);
+  font-size: calc(13px * var(--type-scale, 1));
+  line-height: 1.6;
+}
+.security-mfa-head {
+  color: var(--ink);
+  font-size: calc(14px * var(--type-scale, 1));
+}
+.security-password {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  max-width: 720px;
+}
+
+.security-bind {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+  max-width: 760px;
+  margin-top: var(--space-4);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+}
+.security-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+.security-qr-box {
+  display: grid;
+  place-items: center;
+  width: 158px;
+  height: 158px;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--qr-surface);
+}
+.security-qr-caption {
+  color: var(--secondary);
+  font-size: calc(12px * var(--type-scale, 1));
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
+}
+.security-bind-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 430px;
+}
+.security-bind-label {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: calc(13px * var(--type-scale, 1));
+  line-height: 20px;
+}
+.security-key-box {
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--fill);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: calc(13px * var(--type-scale, 1));
+  line-height: 20px;
+  letter-spacing: 0.2px;
+  overflow-wrap: anywhere;
+}
+.security-code-input.ant-input {
+  width: 100%;
+  margin-bottom: var(--space-4);
+}
+@media (max-width: 767px) {
+  .security-bind {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .security-qr {
+    align-items: flex-start;
+  }
+  .security-qr-caption {
+    white-space: normal;
+  }
+}

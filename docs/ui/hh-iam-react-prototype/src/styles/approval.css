@@ -1,0 +1,196 @@
+.approval-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.approval-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.approval-stat:hover {
+  border-color: var(--brand);
+  background: var(--hover);
+}
+.approval-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 8px;
+  font-size: 18px;
+}
+.approval-stat-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.approval-stat-copy span {
+  color: var(--secondary);
+  font-size: calc(13px * var(--type-scale, 1));
+  line-height: 20px;
+}
+.approval-stat-copy b {
+  color: var(--ink);
+  font-size: calc(22px * var(--type-scale, 1));
+  font-weight: 600;
+  line-height: 28px;
+}
+.approval-stat-arrow {
+  margin-left: auto;
+  color: var(--subtle);
+}
+.approval-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.approval-search {
+  width: min(280px, 42vw);
+}
+.approval-apps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.approval-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 36px 14px var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.approval-app:hover {
+  border-color: var(--brand);
+  background: var(--hover);
+}
+.approval-app > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.approval-app > span {
+  color: var(--secondary);
+  font-size: calc(12px * var(--type-scale, 1));
+  line-height: 18px;
+}
+.approval-app > .anticon {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--subtle);
+}
+.approval-todos {
+  display: flex;
+  flex-direction: column;
+}
+.approval-todo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.approval-todo:last-child {
+  border-bottom: 0;
+}
+.approval-todo:hover b {
+  color: var(--brand);
+}
+.approval-todo small {
+  color: var(--secondary);
+}
+.approval-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.approval-guide-steps {
+  display: flex;
+  flex-direction: column;
+}
+.approval-guide-step {
+  display: flex;
+  gap: var(--space-3);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.approval-guide-step:last-child {
+  border-bottom: 0;
+}
+.approval-step-no {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--highlight);
+  color: var(--brand);
+  font-size: calc(13px * var(--type-scale, 1));
+  font-weight: 600;
+}
+.approval-guide-step b {
+  display: block;
+  line-height: 26px;
+}
+.approval-guide-step p {
+  margin: 2px 0 0;
+  color: var(--secondary);
+  font-size: calc(13px * var(--type-scale, 1));
+  line-height: 20px;
+}
+.approval-guide-link.ant-btn {
+  height: auto;
+  padding: 0;
+  margin-top: var(--space-1);
+  line-height: 20px;
+  font-weight: 400;
+}
+@media (max-width: 1199px) {
+  .approval-grid,
+  .approval-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .approval-stats,
+  .approval-apps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .approval-search {
+    width: min(180px, 46vw);
+  }
+}

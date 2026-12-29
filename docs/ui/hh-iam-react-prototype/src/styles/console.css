@@ -1,0 +1,48 @@
+/* 新增控制台页：表单栅格、双栏卡片、代码块 */
+.console-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+}
+.console-form {
+  gap: var(--space-4);
+}
+.console-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+.console-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.console-line:first-child {
+  padding-top: 0;
+}
+.console-line:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.console-code {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--ink);
+  font: 400 calc(13px * var(--type-scale, 1))/1.7 var(--font-mono);
+  overflow: auto;
+  white-space: pre;
+}
+@media (max-width: 1199px) {
+  .console-two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

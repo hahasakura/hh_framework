@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="251" height="294" viewBox="0 0 251 294" fill="none">
+<defs>
+  <linearGradient id="face" x1="0.1" y1="0" x2="0.65" y2="1"><stop stop-color="#739cff"/><stop offset="1" stop-color="#335abb"/></linearGradient>
+  <linearGradient id="glass" x1="0.4" y1=".05" x2=".5" y2="1"><stop stop-color="#20386c"/><stop offset="1" stop-color="#162b55"/></linearGradient>
+  <linearGradient id="badge" x1=".2" y1="0" x2=".75" y2="1"><stop stop-color="#719dff"/><stop offset="1" stop-color="#315de7"/></linearGradient>
+  <linearGradient id="slab" x2="1" y2=".25"><stop stop-color="#283e71"/><stop offset="1" stop-color="#365598"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="125.5" cy="143" rx="115" ry="38" transform="rotate(-9 125.5 143)" stroke="#5774b6" stroke-width="1.35" stroke-dasharray="4 5"/>
+  <g fill="#8caeff"><circle cx="20.8" cy="142.5" r="4.3"/><circle cx="230.4" cy="143" r="3.6"/><path d="M43 48q0 7 7 7-7 0-7 7 0-7-7-7 7 0 7-7M210 73q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6M31 182q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5"/></g>
+  <circle cx="185" cy="37" r="2.4" stroke="#5774b6" stroke-width="1.4"/>
+  <circle cx="45" cy="100" r="1.7" fill="#5774b6"/>
+  <path d="M49 256L134 235L207 255L118 279Z" fill="#030714" opacity=".23"/>
+  <path d="M28 239V246L112 271L220 244V237" fill="#243c6a"/>
+  <path d="M28 239L134 212L220 237L112 264Z" fill="url(#slab)" stroke="#7195f7" stroke-width="1.25"/>
+  <path d="M25 217V228L111 254L223 226V215" fill="#243c6a"/>
+  <path d="M25 217V228L111 254V243Z" fill="#365598"/>
+  <path d="M25 217L137 189L223 215L111 243Z" fill="url(#slab)" stroke="#7195f7" stroke-width="1.5"/>
+  <path d="M61 217L79 223L184 197V94C184 56 157 28 125 28C89 28 61 62 61 101Z" fill="#284fae"/>
+  <path d="M79 223V108C79 66 107 35 140 35C172 35 191 61 191 95V196L173 200L97 219Z" fill="url(#face)" stroke="#7195f7" stroke-width="1.8"/>
+  <path d="M97 219V111C97 79 116 60 140 60C161 60 174 76 174 99V200Z" fill="#162953"/>
+  <path d="M97 219V111C97 82 115 64 135 64C155 64 168 80 168 100V201Z" fill="url(#glass)"/>
+  <path d="M132 64C154 62 168 79 168 100V201L132 210Z" fill="#274888"/>
+  <path d="M132 64V210" stroke="#162953" stroke-width="1.6"/>
+  <path d="M99 132L130 99V112L99 146ZM134 95L154 74L159 81L134 108Z" fill="#8cafff" opacity=".23"/>
+  <path d="M125 150V163M139 147V160" stroke="#6c91ff" stroke-width="3.5"/>
+  <path d="M61 217L79 223" stroke="#284fae" stroke-width="1.1"/>
+  <circle cx="184" cy="210" r="39" fill="url(#badge)" stroke="#a7c6ff" stroke-width="2.5"/><circle cx="184" cy="210" r="19.5" stroke="white" stroke-width="3.7"/><path d="M184 198V210L193 215" stroke="white" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

@@ -1,0 +1,729 @@
+{
+  "path": "assets/",
+  "svg": [
+    {
+      "path": "brand/supermakers-mark.svg",
+      "width": 26,
+      "height": 31,
+      "pngColor": "#141c30"
+    },
+    {
+      "path": "brand/supermakers-header.svg",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "path": "brand/supermakers-header-compact.svg",
+      "width": 24,
+      "height": 24
+    },
+    {
+      "path": "brand/supermakers-login.svg",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "path": "brand/supermakers-login-prototype.svg",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "path": "brand/supermakers-mark-dark.svg",
+      "width": 26,
+      "height": 31,
+      "pngColor": "#141c30"
+    },
+    {
+      "path": "brand/supermakers-header-dark.svg",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "path": "brand/supermakers-header-compact-dark.svg",
+      "width": 24,
+      "height": 24
+    },
+    {
+      "path": "brand/supermakers-login-dark.svg",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "path": "brand/supermakers-login-prototype-dark.svg",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "path": "brand/supermakers-mark-mono.svg",
+      "width": 26,
+      "height": 31,
+      "pngColor": "#141c30"
+    },
+    {
+      "path": "icons/app-grid-9dots.svg",
+      "width": 24,
+      "height": 24,
+      "pngColor": "#475168"
+    },
+    {
+      "path": "icons/app-grid-9dots-16.svg",
+      "width": 16,
+      "height": 16,
+      "pngColor": "#475168"
+    },
+    {
+      "path": "status/pulse-dot-online.svg",
+      "width": 6,
+      "height": 6,
+      "pngColor": "#047857"
+    },
+    {
+      "path": "status/pulse-dot-online-dark.svg",
+      "width": 6,
+      "height": 6,
+      "pngColor": "#34d399"
+    },
+    {
+      "path": "status/pulse-dot-degraded.svg",
+      "width": 6,
+      "height": 6,
+      "pngColor": "#b45309"
+    },
+    {
+      "path": "status/pulse-dot-degraded-dark.svg",
+      "width": 6,
+      "height": 6,
+      "pngColor": "#fbbf24"
+    },
+    {
+      "path": "status/pulse-dot-error.svg",
+      "width": 6,
+      "height": 6,
+      "pngColor": "#bf2037"
+    },
+    {
+      "path": "status/pulse-dot-error-dark.svg",
+      "width": 6,
+      "height": 6,
+      "pngColor": "#ff6b7a"
+    },
+    {
+      "path": "status/pulse-dot-offline.svg",
+      "width": 6,
+      "height": 6,
+      "pngColor": "#596277"
+    },
+    {
+      "path": "status/pulse-dot-offline-dark.svg",
+      "width": 6,
+      "height": 6,
+      "pngColor": "#a1aabd"
+    },
+    {
+      "path": "status/pulse-dot-unknown.svg",
+      "width": 6,
+      "height": 6,
+      "pngColor": "#596277"
+    },
+    {
+      "path": "status/pulse-dot-unknown-dark.svg",
+      "width": 6,
+      "height": 6,
+      "pngColor": "#a1aabd"
+    },
+    {
+      "path": "loading/spinner-16.svg",
+      "width": 16,
+      "height": 16,
+      "pngColor": "#245be7"
+    },
+    {
+      "path": "loading/spinner-16-dark.svg",
+      "width": 16,
+      "height": 16,
+      "pngColor": "#6c91ff"
+    },
+    {
+      "path": "loading/spinner-28.svg",
+      "width": 28,
+      "height": 28,
+      "pngColor": "#245be7"
+    },
+    {
+      "path": "loading/spinner-28-dark.svg",
+      "width": 28,
+      "height": 28,
+      "pngColor": "#6c91ff"
+    },
+    {
+      "path": "favicon/favicon.svg",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "path": "favicon/apple-touch-icon.svg",
+      "width": 180,
+      "height": 180
+    },
+    {
+      "path": "error/403-illustration.svg",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/403-illustration-dark.svg",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/service-unready-illustration.svg",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/service-unready-illustration-dark.svg",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/link-disabled-illustration.svg",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/link-disabled-illustration-dark.svg",
+      "width": 251,
+      "height": 294
+    }
+  ],
+  "png": [
+    {
+      "path": "brand/supermakers-mark.png",
+      "width": 26,
+      "height": 31
+    },
+    {
+      "path": "brand/supermakers-mark@2x.png",
+      "width": 52,
+      "height": 62
+    },
+    {
+      "path": "brand/supermakers-mark@3x.png",
+      "width": 78,
+      "height": 93
+    },
+    {
+      "path": "brand/supermakers-header.png",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "path": "brand/supermakers-header@2x.png",
+      "width": 56,
+      "height": 56
+    },
+    {
+      "path": "brand/supermakers-header@3x.png",
+      "width": 84,
+      "height": 84
+    },
+    {
+      "path": "brand/supermakers-header-compact.png",
+      "width": 24,
+      "height": 24
+    },
+    {
+      "path": "brand/supermakers-header-compact@2x.png",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "brand/supermakers-header-compact@3x.png",
+      "width": 72,
+      "height": 72
+    },
+    {
+      "path": "brand/supermakers-login.png",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "path": "brand/supermakers-login@2x.png",
+      "width": 60,
+      "height": 60
+    },
+    {
+      "path": "brand/supermakers-login@3x.png",
+      "width": 90,
+      "height": 90
+    },
+    {
+      "path": "brand/supermakers-login-prototype.png",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "path": "brand/supermakers-login-prototype@2x.png",
+      "width": 56,
+      "height": 56
+    },
+    {
+      "path": "brand/supermakers-login-prototype@3x.png",
+      "width": 84,
+      "height": 84
+    },
+    {
+      "path": "brand/supermakers-mark-dark.png",
+      "width": 26,
+      "height": 31
+    },
+    {
+      "path": "brand/supermakers-mark-dark@2x.png",
+      "width": 52,
+      "height": 62
+    },
+    {
+      "path": "brand/supermakers-mark-dark@3x.png",
+      "width": 78,
+      "height": 93
+    },
+    {
+      "path": "brand/supermakers-header-dark.png",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "path": "brand/supermakers-header-dark@2x.png",
+      "width": 56,
+      "height": 56
+    },
+    {
+      "path": "brand/supermakers-header-dark@3x.png",
+      "width": 84,
+      "height": 84
+    },
+    {
+      "path": "brand/supermakers-header-compact-dark.png",
+      "width": 24,
+      "height": 24
+    },
+    {
+      "path": "brand/supermakers-header-compact-dark@2x.png",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "brand/supermakers-header-compact-dark@3x.png",
+      "width": 72,
+      "height": 72
+    },
+    {
+      "path": "brand/supermakers-login-dark.png",
+      "width": 30,
+      "height": 30
+    },
+    {
+      "path": "brand/supermakers-login-dark@2x.png",
+      "width": 60,
+      "height": 60
+    },
+    {
+      "path": "brand/supermakers-login-dark@3x.png",
+      "width": 90,
+      "height": 90
+    },
+    {
+      "path": "brand/supermakers-login-prototype-dark.png",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "path": "brand/supermakers-login-prototype-dark@2x.png",
+      "width": 56,
+      "height": 56
+    },
+    {
+      "path": "brand/supermakers-login-prototype-dark@3x.png",
+      "width": 84,
+      "height": 84
+    },
+    {
+      "path": "brand/supermakers-mark-mono.png",
+      "width": 26,
+      "height": 31
+    },
+    {
+      "path": "brand/supermakers-mark-mono@2x.png",
+      "width": 52,
+      "height": 62
+    },
+    {
+      "path": "brand/supermakers-mark-mono@3x.png",
+      "width": 78,
+      "height": 93
+    },
+    {
+      "path": "icons/app-grid-9dots.png",
+      "width": 24,
+      "height": 24
+    },
+    {
+      "path": "icons/app-grid-9dots@2x.png",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "icons/app-grid-9dots@3x.png",
+      "width": 72,
+      "height": 72
+    },
+    {
+      "path": "icons/app-grid-9dots-16.png",
+      "width": 16,
+      "height": 16
+    },
+    {
+      "path": "icons/app-grid-9dots-16@2x.png",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "path": "icons/app-grid-9dots-16@3x.png",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "status/pulse-dot-online.png",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "status/pulse-dot-online@2x.png",
+      "width": 12,
+      "height": 12
+    },
+    {
+      "path": "status/pulse-dot-online@3x.png",
+      "width": 18,
+      "height": 18
+    },
+    {
+      "path": "status/pulse-dot-online-dark.png",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "status/pulse-dot-online-dark@2x.png",
+      "width": 12,
+      "height": 12
+    },
+    {
+      "path": "status/pulse-dot-online-dark@3x.png",
+      "width": 18,
+      "height": 18
+    },
+    {
+      "path": "status/pulse-dot-degraded.png",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "status/pulse-dot-degraded@2x.png",
+      "width": 12,
+      "height": 12
+    },
+    {
+      "path": "status/pulse-dot-degraded@3x.png",
+      "width": 18,
+      "height": 18
+    },
+    {
+      "path": "status/pulse-dot-degraded-dark.png",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "status/pulse-dot-degraded-dark@2x.png",
+      "width": 12,
+      "height": 12
+    },
+    {
+      "path": "status/pulse-dot-degraded-dark@3x.png",
+      "width": 18,
+      "height": 18
+    },
+    {
+      "path": "status/pulse-dot-error.png",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "status/pulse-dot-error@2x.png",
+      "width": 12,
+      "height": 12
+    },
+    {
+      "path": "status/pulse-dot-error@3x.png",
+      "width": 18,
+      "height": 18
+    },
+    {
+      "path": "status/pulse-dot-error-dark.png",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "status/pulse-dot-error-dark@2x.png",
+      "width": 12,
+      "height": 12
+    },
+    {
+      "path": "status/pulse-dot-error-dark@3x.png",
+      "width": 18,
+      "height": 18
+    },
+    {
+      "path": "status/pulse-dot-offline.png",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "status/pulse-dot-offline@2x.png",
+      "width": 12,
+      "height": 12
+    },
+    {
+      "path": "status/pulse-dot-offline@3x.png",
+      "width": 18,
+      "height": 18
+    },
+    {
+      "path": "status/pulse-dot-offline-dark.png",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "status/pulse-dot-offline-dark@2x.png",
+      "width": 12,
+      "height": 12
+    },
+    {
+      "path": "status/pulse-dot-offline-dark@3x.png",
+      "width": 18,
+      "height": 18
+    },
+    {
+      "path": "status/pulse-dot-unknown.png",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "status/pulse-dot-unknown@2x.png",
+      "width": 12,
+      "height": 12
+    },
+    {
+      "path": "status/pulse-dot-unknown@3x.png",
+      "width": 18,
+      "height": 18
+    },
+    {
+      "path": "status/pulse-dot-unknown-dark.png",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "status/pulse-dot-unknown-dark@2x.png",
+      "width": 12,
+      "height": 12
+    },
+    {
+      "path": "status/pulse-dot-unknown-dark@3x.png",
+      "width": 18,
+      "height": 18
+    },
+    {
+      "path": "loading/spinner-16.png",
+      "width": 16,
+      "height": 16
+    },
+    {
+      "path": "loading/spinner-16@2x.png",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "path": "loading/spinner-16@3x.png",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "loading/spinner-16-dark.png",
+      "width": 16,
+      "height": 16
+    },
+    {
+      "path": "loading/spinner-16-dark@2x.png",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "path": "loading/spinner-16-dark@3x.png",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "loading/spinner-28.png",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "path": "loading/spinner-28@2x.png",
+      "width": 56,
+      "height": 56
+    },
+    {
+      "path": "loading/spinner-28@3x.png",
+      "width": 84,
+      "height": 84
+    },
+    {
+      "path": "loading/spinner-28-dark.png",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "path": "loading/spinner-28-dark@2x.png",
+      "width": 56,
+      "height": 56
+    },
+    {
+      "path": "loading/spinner-28-dark@3x.png",
+      "width": 84,
+      "height": 84
+    },
+    {
+      "path": "favicon/favicon-16x16.png",
+      "width": 16,
+      "height": 16
+    },
+    {
+      "path": "favicon/favicon-32x32.png",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "path": "favicon/favicon-48x48.png",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "favicon/apple-touch-icon.png",
+      "width": 180,
+      "height": 180
+    },
+    {
+      "path": "error/403-illustration.png",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/403-illustration@2x.png",
+      "width": 502,
+      "height": 588
+    },
+    {
+      "path": "error/403-illustration@3x.png",
+      "width": 753,
+      "height": 882
+    },
+    {
+      "path": "error/403-illustration-dark.png",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/403-illustration-dark@2x.png",
+      "width": 502,
+      "height": 588
+    },
+    {
+      "path": "error/403-illustration-dark@3x.png",
+      "width": 753,
+      "height": 882
+    },
+    {
+      "path": "error/service-unready-illustration.png",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/service-unready-illustration@2x.png",
+      "width": 502,
+      "height": 588
+    },
+    {
+      "path": "error/service-unready-illustration@3x.png",
+      "width": 753,
+      "height": 882
+    },
+    {
+      "path": "error/service-unready-illustration-dark.png",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/service-unready-illustration-dark@2x.png",
+      "width": 502,
+      "height": 588
+    },
+    {
+      "path": "error/service-unready-illustration-dark@3x.png",
+      "width": 753,
+      "height": 882
+    },
+    {
+      "path": "error/link-disabled-illustration.png",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/link-disabled-illustration@2x.png",
+      "width": 502,
+      "height": 588
+    },
+    {
+      "path": "error/link-disabled-illustration@3x.png",
+      "width": 753,
+      "height": 882
+    },
+    {
+      "path": "error/link-disabled-illustration-dark.png",
+      "width": 251,
+      "height": 294
+    },
+    {
+      "path": "error/link-disabled-illustration-dark@2x.png",
+      "width": 502,
+      "height": 588
+    },
+    {
+      "path": "error/link-disabled-illustration-dark@3x.png",
+      "width": 753,
+      "height": 882
+    }
+  ],
+  "ico": {
+    "path": "favicon/favicon.ico",
+    "sizes": [
+      16,
+      32,
+      48
+    ],
+    "single": [
+      "favicon/favicon-16x16.ico",
+      "favicon/favicon-32x32.ico",
+      "favicon/favicon-48x48.ico"
+    ]
+  }
+}

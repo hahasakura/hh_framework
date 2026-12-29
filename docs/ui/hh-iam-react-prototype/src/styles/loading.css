@@ -1,0 +1,159 @@
+/* ------------------------------ 公共页：应用切换 Loading ------------------------------ */
+/* 依据 hh-iam-common-pages-v2：容器 fixed inset 0；卡片 12px 圆角、1px 描边、无阴影；
+   16 / 28 两档圆头弧线，0.75s 匀速，减少动态与 data-motion="slow" 降为 1.6s，data-motion="off" 静止。 */
+:root {
+  --hh-spin-time: 0.75s;
+  --hh-spin-reduced: 1.6s;
+  --hh-card-radius: 12px;
+  --hh-btn-radius: 8px;
+  --hh-btn-height: 36px;
+}
+.app-switch-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--canvas);
+  --on-brand: #ffffff;
+}
+:root.dark-mode .app-switch-screen {
+  --on-brand: #0b1020;
+}
+.app-switch-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(20, 28, 48, 0.06);
+  color: var(--ink);
+  font-size: calc(13px * var(--type-scale, 1));
+  line-height: 20px;
+  white-space: nowrap;
+}
+.hh-spinner {
+  display: block;
+  flex: none;
+  color: var(--brand);
+  animation: hh-turn var(--hh-spin-time) linear infinite;
+}
+.hh-spinner-track {
+  stroke: var(--brand-track);
+}
+.hh-spinner-lg .hh-spinner-track {
+  stroke: var(--brand-track-strong);
+}
+@keyframes hh-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.app-switch-permission {
+  flex-direction: column;
+  padding: var(--space-6);
+  overflow-y: auto;
+}
+.app-switch-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+  color: var(--ink);
+  line-height: 1;
+}
+.app-switch-framework {
+  display: block;
+  width: 214px;
+  height: 32px;
+  flex: none;
+}
+.app-switch-brand > span:last-child {
+  margin-left: 2px;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--line);
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+.app-switch-card {
+  width: min(460px, calc(100vw - 40px));
+  padding: 28px var(--space-6) 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--hh-card-radius);
+  background: var(--surface);
+  text-align: center;
+}
+.app-switch-ring {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--highlight);
+}
+.app-switch-step {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--secondary);
+  font-size: calc(12px * var(--type-scale, 1));
+  line-height: 18px;
+}
+.app-switch-card h1 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: calc(20px * var(--type-scale, 1));
+  font-weight: 600;
+  line-height: 28px;
+}
+.app-switch-card p {
+  margin: 0;
+  color: var(--secondary);
+  font-size: calc(13px * var(--type-scale, 1));
+  line-height: 20px;
+}
+.app-switch-note {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: calc(11px * var(--type-scale, 1));
+  line-height: 18px;
+}
+.hh-route-loading {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  color: var(--muted);
+  font-size: calc(13px * var(--type-scale, 1));
+}
+@media (max-width: 440px) {
+  .app-switch-brand {
+    gap: 8px;
+  }
+  .app-switch-card {
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 352px) {
+  .app-switch-brand > span:last-child {
+    padding-left: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hh-spin-time: var(--hh-spin-reduced);
+  }
+}
+:root[data-motion='slow'] {
+  --hh-spin-time: var(--hh-spin-reduced);
+}
+:root[data-motion='off'] .hh-spinner {
+  animation: none;
+}
