@@ -1,0 +1,12 @@
+/.archive/
+/.playwright-cli/
+/.workbuddy-ai/
+/output/
+/.ignore
+/.idea/
+/.hh-evidence/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
