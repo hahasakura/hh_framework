@@ -1,6 +1,6 @@
 package hh.boot;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import hh.core.Budgets;
 import hh.observability.Requests;
 import org.junit.jupiter.api.Test;
@@ -22,7 +22,7 @@ class ShellTest {
     @LocalServerPort int port;
     @Autowired Bootstrap boot;
     @Autowired Requests requests;
-    final ObjectMapper mapper = new ObjectMapper();
+    final JsonMapper mapper = JsonMapper.builder().build();
 
     HttpResponse<String> get(String path, String probe) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/v1/" + path))
