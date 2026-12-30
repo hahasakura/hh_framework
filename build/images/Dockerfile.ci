@@ -1,6 +1,6 @@
 # CI 用 Java 运行镜像
 # 由 .github/workflows/publish-image.yml 准备 .image-context 目录后构建并推送到 GHCR。
-FROM eclipse-temurin:21-jre-jammy
+FROM eclipse-temurin:25-jre-jammy
 
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
