@@ -1,0 +1,19 @@
+# CI 用 Java 运行镜像
+# 由 .github/workflows/publish-image.yml 准备 .image-context 目录后构建并推送到 GHCR。
+FROM eclipse-temurin:21-jre-jammy
+
+ENV LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=Asia/Shanghai
+
+WORKDIR /app
+
+COPY hh-server.jar /app/hh-server.jar
+COPY web /app/web
+
+RUN mkdir -p /tmp && chmod 1777 /tmp
+
+USER 65532:65532
+EXPOSE 8080
+
+ENTRYPOINT ["java", "-Djava.io.tmpdir=/tmp", "-jar", "/app/hh-server.jar"]

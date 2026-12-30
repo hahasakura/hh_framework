@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-and-policy:
+    name: Docs and Python checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install jsonschema pyyaml
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.18.4
+      - name: Check docs
+        run: python -B docs/check_docs.py
+      - name: Check plan
+        run: python docs/plan/plan.py check
+      - name: Check governance and task scripts
+        run: |
+          python -B engineering/checks/F03/check.py
+          python -B engineering/checks/F06/check.py
+          python -B engineering/checks/F07/check.py
+          python -B engineering/checks/F09/check.py
+          python -B engineering/checks/F13/check.py
+          python -B engineering/checks/K02/check.py
+
+  java:
+    name: Java verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Maven verify
+        run: |
+          chmod +x mvnw
+          ./mvnw -B verify
