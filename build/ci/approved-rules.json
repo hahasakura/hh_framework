@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "ruleVersion": "hh-governance/3.3.5",
+  "source": "protected-ref:refs/tags/hh-governance-3.3.5",
+  "description": "受控 CI 规则源。生产流水线必须从任务分支之外的批准版本加载，任务分支内同名文件无效。",
+  "rules": [
+    {
+      "id": "R-OFFLINE",
+      "group": "G5",
+      "prefixes": ["*"],
+      "requiredChecks": ["F03", "F06", "F07"]
+    },
+    {
+      "id": "R-CONTRACT",
+      "group": "G1",
+      "prefixes": ["engineering/", "applications/", "platform/", "contracts/", "docs/", "build/ci/"],
+      "requiredChecks": ["F06", "F07"]
+    },
+    {
+      "id": "R-MIGRATION",
+      "group": "G2",
+      "prefixes": ["migrations/", "engineering/fixtures/database/", "platform/identity/migrations/", "release/migrations/"],
+      "requiredChecks": ["F06", "F07"]
+    },
+    {
+      "id": "R-FRONTEND",
+      "group": "G3",
+      "prefixes": ["applications/", "foundation/web/", "build/web/"],
+      "requiredChecks": ["F05"]
+    },
+    {
+      "id": "R-JAVA",
+      "group": "G4",
+      "prefixes": ["foundation/java/", "platform/", "build/java/"],
+      "requiredChecks": ["F04", "F08"]
+    }
+  ]
+}

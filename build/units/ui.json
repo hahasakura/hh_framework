@@ -1,0 +1,24 @@
+{
+  "unit_id": "platform-ui",
+  "owner": "前端维护人",
+  "paths": [
+    "foundation/web/",
+    "applications/",
+    "build/web/",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "platform/identity/web/",
+    "platform/identity/account-web/",
+    "platform/approval/web/"
+  ],
+  "produces": [
+    "hh-ui"
+  ],
+  "consumes": [
+    "hh-contracts"
+  ],
+  "entry": "package.json",
+  "version_source": "versions.platform-ui",
+  "boot": null
+}

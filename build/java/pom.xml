@@ -1,0 +1,13 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>hh</groupId><artifactId>hh-parent</artifactId><version>0.1.0</version>
+    <relativePath>../../pom.xml</relativePath>
+  </parent>
+  <artifactId>hh-build-f08</artifactId>
+  <packaging>pom</packaging>
+  <modules>
+    <module>../../foundation/java/database</module>
+    <module>../../foundation/java/events</module>
+  </modules>
+</project>

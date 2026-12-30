@@ -1,4 +1,25 @@
 {
   "accepted": {},
-  "enabled": []
+  "enabled": [],
+  "history": [
+    {
+      "task": "F01",
+      "to": "执行中",
+      "actor": "codex",
+      "reason": "用户授权冻结 V3.3.5 并领取 F01，仅离线盘点",
+      "executor": "codex",
+      "entry": null,
+      "at": "2026-12-29T14:18:00.117300+00:00",
+      "previous": ""
+    }
+  ],
+  "active": {
+    "F01": {
+      "executor": "codex",
+      "claimed_at": "2026-12-29T14:18:00.117300+00:00",
+      "claim_id": "ab71afa601dfda33e0f8c8c09aa20fc94a5bdc794d6d61c693e6c23b3ed5923e",
+      "upstream": {},
+      "status": "执行中"
+    }
+  }
 }

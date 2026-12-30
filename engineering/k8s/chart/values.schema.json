@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "hh-local values",
+  "type": "object",
+  "required": ["target", "image", "frontend", "deployment", "resources", "probes", "runtimeConfig", "staticPackage"],
+  "properties": {
+    "target": {"type": "object", "required": ["clusterId", "namespace", "milestone"], "properties": {
+      "clusterId": {"type": "string"}, "namespace": {"type": "string"}, "milestone": {"type": "string"}}},
+    "image": {"type": "object", "required": ["repository", "tag", "digest"], "properties": {
+      "repository": {"type": "string"}, "tag": {"type": "string"}, "digest": {"type": "string"}, "pullPolicy": {"type": "string"}}},
+    "frontend": {"type": "object", "required": ["repository", "tag", "digest"], "properties": {
+      "repository": {"type": "string"}, "tag": {"type": "string"}, "digest": {"type": "string"}}},
+    "deployment": {"type": "object", "required": ["replicas"], "properties": {"replicas": {"type": "integer", "minimum": 1, "maximum": 10}}},
+    "resources": {"type": "object", "required": ["requests", "limits"], "properties": {
+      "requests": {"type": "object", "required": ["cpu", "memory"], "properties": {"cpu": {"type": "string"}, "memory": {"type": "string"}}},
+      "limits": {"type": "object", "required": ["cpu", "memory"], "properties": {"cpu": {"type": "string"}, "memory": {"type": "string"}}}}},
+    "probes": {"type": "object", "required": ["liveness", "readiness"], "properties": {
+      "liveness": {"type": "object", "required": ["path", "initialDelaySeconds", "periodSeconds", "timeoutSeconds", "failureThreshold"]},
+      "readiness": {"type": "object", "required": ["path", "initialDelaySeconds", "periodSeconds", "timeoutSeconds", "failureThreshold"]}}},
+    "service": {"type": "object", "required": ["port"], "properties": {"port": {"type": "integer", "minimum": 1, "maximum": 65535}}},
+    "ingress": {"type": "object"}, "gateway": {"type": "object"},
+    "runtimeConfig": {"type": "object", "required": ["schemaVersion", "appId", "configVersion", "apiBase", "loginPath", "featureFlags"]},
+    "staticPackage": {"type": "object", "required": ["version", "digest"], "properties": {"version": {"type": "string"}, "digest": {"type": "string"}}},
+    "secretRefs": {"type": "array"}
+  }
+}

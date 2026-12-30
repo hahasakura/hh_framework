@@ -1,0 +1,23 @@
+{
+  "unit_id": "platform-release",
+  "owner": "发布负责人",
+  "paths": [
+    "release/",
+    "build/distribution/",
+    "build/images/",
+    "build/installer/",
+    "engineering/cli/",
+    "engineering/k8s/"
+  ],
+  "produces": [
+    "hh-release-lib",
+    "release-web"
+  ],
+  "consumes": [
+    "hh-contracts",
+    "hh-framework"
+  ],
+  "entry": "release/pom.xml",
+  "version_source": "versions.platform-release",
+  "boot": null
+}

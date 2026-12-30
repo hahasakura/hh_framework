@@ -1,0 +1,40 @@
+{
+  "node": "22.23.2",
+  "nodeRequirement": ">=22",
+  "pnpm": "10.34.10",
+  "template": {
+    "name": "Ant Design Pro v6 minimal workspace",
+    "source": "https://github.com/ant-design/ant-design-pro",
+    "tag": "v6.0.3",
+    "commit": "adfd44085738ca953573a13322c1ba84aca8b9e3",
+    "note": "Minimal React 19 + Umi Max 4 application assembled with ProComponents 3; demo routes, mock login and mock API removed."
+  },
+  "resolved": {
+    "@umijs/max": "4.7.50",
+    "antd": "6.7.5",
+    "@ant-design/pro-components": "3.0.0",
+    "@ant-design/icons": "6.3.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7",
+    "jsdom": "31.3.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/dom": "10.4.2",
+    "eslint": "9.39.5",
+    "typescript-eslint": "8.79.0"
+  },
+  "schema": {
+    "path": "foundation/web/core/schema/runtime-config.schema.json",
+    "id": "urn:hh:web:runtime-config:1.0",
+    "version": "1.0",
+    "sha256": "c860f6970d5232fa8365fe028aeed3eaa47ade321987442bfc65186f49b8199d"
+  },
+  "scripts": {
+    "install": "pnpm install --frozen-lockfile",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build"
+  }
+}

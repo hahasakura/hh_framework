@@ -1,0 +1,17 @@
+{
+  "unit_id": "platform-contracts",
+  "owner": "契约维护人",
+  "paths": [
+    "contracts/",
+    "docs/contracts/",
+    "platform/identity/contracts/",
+    "release/contracts/"
+  ],
+  "produces": [
+    "hh-contracts"
+  ],
+  "consumes": [],
+  "entry": "contracts/pom.xml",
+  "version_source": "versions.platform-contracts",
+  "boot": null
+}

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.0",
+  "workspaceId": "hh-sample",
+  "framework": {
+    "name": "hh-framework",
+    "version": "0.1.0",
+    "digest": "sha256:bdabc216c32aa7c91754bed9ca016d12e1b4add4fe87550c838f102a6a4289f6"
+  },
+  "template": {
+    "id": "ant-design-pro",
+    "version": "6.0.3",
+    "digest": "sha256:ec36ee5169c39f61a870fa5198c6ab9f18269cba287230420e3c08bc30392140"
+  },
+  "contracts": {
+    "version": "1.0.0",
+    "digest": "sha256:eb8f98fad7b36b647b037b7823781d5a800f5fb28b7bb86137677033cd061283"
+  },
+  "inputs": [
+    {
+      "path": "engineering/fixtures/manifests/platform-valid.yaml",
+      "digest": "sha256:4edba1ff68426299ca390ba2b344d3eba610ad979a21b02c8f2cdc0e02694534"
+    },
+    {
+      "path": "engineering/fixtures/manifests/module-dual.json",
+      "digest": "sha256:4ee2ceb6cb8fa0680dc843d696f4c3b6d774db4fefdfaafe26f51935ba01c753"
+    },
+    {
+      "path": "engineering/fixtures/manifests/module-api-only.json",
+      "digest": "sha256:1f5424124fc922f56f5808371429c50eab8f6d7c49a7fa4af0078979c76e026e"
+    }
+  ],
+  "modules": [
+    {
+      "moduleId": "hh.sandbox.ui",
+      "semver": "1.0.0",
+      "manifest": "engineering/fixtures/manifests/module-dual.json",
+      "digest": "sha256:4ee2ceb6cb8fa0680dc843d696f4c3b6d774db4fefdfaafe26f51935ba01c753",
+      "capabilities": [
+        "hh.sandbox.home"
+      ]
+    },
+    {
+      "moduleId": "hh.probe.api",
+      "semver": "1.0.0",
+      "manifest": "engineering/fixtures/manifests/module-api-only.json",
+      "digest": "sha256:1f5424124fc922f56f5808371429c50eab8f6d7c49a7fa4af0078979c76e026e",
+      "capabilities": [
+        "hh.probe.read"
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "hh.sandbox.home",
+      "version": "1.0.0",
+      "owner": "前端维护人",
+      "moduleId": "hh.sandbox.ui"
+    },
+    {
+      "id": "hh.probe.read",
+      "version": "1.0.0",
+      "owner": "宿主维护人",
+      "moduleId": "hh.probe.api"
+    }
+  ],
+  "runtimeConfig": {
+    "schemaRef": "foundation/web/core/schema/runtime-config.schema.json",
+    "schemaId": "urn:hh:web:runtime-config:1.0",
+    "schemaVersion": "1.0",
+    "digest": "sha256:c860f6970d5232fa8365fe028aeed3eaa47ade321987442bfc65186f49b8199d"
+  },
+  "artifacts": [
+    {
+      "name": "hh-server",
+      "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    {
+      "name": "sandbox-web",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ]
+}

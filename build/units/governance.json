@@ -1,0 +1,20 @@
+{
+  "unit_id": "platform-governance",
+  "owner": "治理负责人",
+  "paths": [
+    "engineering/",
+    "docs/",
+    "AGENTS.md",
+    ".gitignore",
+    "build/units/",
+    "build/ci/",
+    "build/web/rules/"
+  ],
+  "produces": [
+    "hh-checks"
+  ],
+  "consumes": [],
+  "entry": "engineering/verify.py",
+  "version_source": "versions.platform-governance",
+  "boot": null
+}

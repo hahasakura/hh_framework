@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hh:web:runtime-config:1.0",
+  "title": "HH Web 公开运行配置",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "appId",
+    "configVersion",
+    "apiBase",
+    "loginPath",
+    "featureFlags"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0",
+      "description": "配置 Schema 主版本；新增必填字段必须升主版本"
+    },
+    "appId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "必须出现在受控入口清单中"
+    },
+    "configVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "apiBase": {
+      "type": "string",
+      "pattern": "^/(?!\\/)[^\\\\\\s@]*$",
+      "description": "同源站内相对路径，必须命中受控入口清单允许路径"
+    },
+    "loginPath": {
+      "type": "string",
+      "pattern": "^/(?!\\/)[^\\\\\\s@]*$",
+      "description": "同源站内登录路径，必须命中受控入口清单允许路径"
+    },
+    "featureFlags": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    }
+  }
+}

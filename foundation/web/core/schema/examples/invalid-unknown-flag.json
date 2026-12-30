@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1.0",
+  "appId": "sandbox-web",
+  "configVersion": "2026.12.30-A",
+  "apiBase": "/",
+  "loginPath": "/login",
+  "featureFlags": {
+    "unlistedFlag": true
+  }
+}

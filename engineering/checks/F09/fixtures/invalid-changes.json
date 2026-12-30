@@ -1,0 +1,5 @@
+{
+  "changes": [
+    {"path": "../outside/secret.txt", "status": "A"}
+  ]
+}

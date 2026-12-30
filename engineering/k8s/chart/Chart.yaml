@@ -1,0 +1,7 @@
+apiVersion: v2
+name: hh-local
+description: HH Framework 本地离线可渲染 Helm Chart
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.28.0-0"

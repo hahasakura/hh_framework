@@ -13,3 +13,7 @@
 7. 仅进度维护人按实际证据通过 docs/plan/register.py 更新 docs/plan/progress.json，保留审计历史。显示状态为 TODO、READY、IN_PROGRESS、BLOCKED、IN_REVIEW、DONE，映射见执行规范。执行人不能自批。R2/R3 的决策人与复核人必须不同。独立验收且签收链有效才 DONE。禁止自行启动下一张卡。
 
 首卡为 [TASK-F01](docs/04-后端开发/后端任务包/TASK-F01.md)。F01 禁联网、安装、初始化 Git、读取凭据或接入集群。F02 才交付 engineering/verify.py。新增文档的核对命令为 python -B docs/check_docs.py。
+
+## F03 工程入口
+
+按[代码归属与四类操作指南](docs/agent-guides/operations.md)补充实际差异预检。使用 `python -B engineering/governance/scope.py 原编号 --actor 执行人 --tool edit --environment local`，按实际工具及场景补齐参数。先核对 F11 单元地图和正式领取，任一拒绝即停，不自动修正路径。预检不授予写入或发布权限。

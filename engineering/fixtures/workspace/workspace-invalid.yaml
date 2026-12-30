@@ -1,0 +1,21 @@
+schemaVersion: '1.0'
+workspaceId: invalid-sample
+owner: 应用维护人
+framework:
+  name: hh-framework
+  version: 0.1.0
+template:
+  id: ant-design-pro
+  version: 6.0.3
+apps:
+  - appId: sandbox-web
+    manifest: engineering/fixtures/manifests/platform-valid.yaml
+modules:
+  - moduleId: hh.probe.api
+    manifest: engineering/fixtures/workspace/invalid-module.json
+inputs:
+  - engineering/fixtures/manifests/platform-valid.yaml
+  - engineering/fixtures/workspace/invalid-module.json
+allowedWritePaths:
+  - generated/
+  - workspace.lock.json

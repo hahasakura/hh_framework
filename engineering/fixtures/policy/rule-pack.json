@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "ruleVersion": "hh-governance/3.3.5-f13",
+  "frozen": true,
+  "rules": [
+    {"id": "G1", "name": "契约与接口", "owner": "contracts-owner", "requiredEvidence": ["command", "exit_code", "tests", "status", "artifacts"], "blockOn": ["failed", "missing", "empty"]},
+    {"id": "G2", "name": "迁移与数据", "owner": "data-owner", "requiredEvidence": ["command", "exit_code", "tests", "status", "migration_refs"], "blockOn": ["failed", "missing", "empty", "old_migration_modified"]},
+    {"id": "G3", "name": "清单与依赖", "owner": "platform-owner", "requiredEvidence": ["command", "exit_code", "tests", "status", "affected_units"], "blockOn": ["failed", "missing", "empty", "private_reference"]},
+    {"id": "G4", "name": "写入与审计", "owner": "security-owner", "requiredEvidence": ["command", "exit_code", "tests", "status", "write_audit"], "blockOn": ["failed", "missing", "empty", "write_without_audit"]},
+    {"id": "G5", "name": "规则与必跑检查", "owner": "governance-owner", "requiredEvidence": ["command", "exit_code", "tests", "status", "rule_digest"], "blockOn": ["failed", "missing", "empty", "required_check_skipped"]}
+  ],
+  "protectedAreas": {
+    "engineering/ci/": {"owner": "platform-governance", "allowedTasks": ["F09", "F13"]},
+    "engineering/governance/gates.py": {"owner": "platform-governance", "allowedTasks": ["F13"]},
+    "foundation/java/auth/": {"owner": "platform-security", "allowedTasks": ["P03", "P05", "P06"]},
+    "release/policies/": {"owner": "platform-governance", "allowedTasks": ["F13", "R02"]}
+  },
+  "releasedArtifacts": {
+    "hh-starter-auth": {"version": "1.2.0", "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  },
+  "evidenceBindings": ["docs/architecture.md#7", "docs/database.md"]
+}

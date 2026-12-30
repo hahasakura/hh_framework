@@ -1,0 +1,72 @@
+target:
+  clusterId: "local-demo"
+  namespace: "hh-local"
+  milestone: "V0.1"
+image:
+  repository: "registry.local/hh/hh-server"
+  tag: "0.1.0"
+  digest: ""
+  pullPolicy: IfNotPresent
+frontend:
+  repository: "registry.local/hh/hh-web"
+  tag: "0.1.0"
+  digest: ""
+deployment:
+  replicas: 1
+modules:
+  enabled: []
+migrations:
+  enabled: false
+  moduleRoles:
+    iam: hh_iam_writer
+    basic: hh_basic_writer
+    file: hh_file_writer
+    message: hh_message_writer
+    workflow: hh_workflow_writer
+    open: hh_open_writer
+    ops: hh_ops_writer
+    release: hh_release_writer
+resources:
+  requests:
+    cpu: "100m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+probes:
+  liveness:
+    path: "/healthz"
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  readiness:
+    path: "/readyz"
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 2
+    failureThreshold: 3
+service:
+  port: 8080
+ingress:
+  enabled: false
+  className: "nginx"
+  host: "hh.local.test"
+  tlsSecretName: ""
+gateway:
+  enabled: false
+  className: "nginx"
+  host: "hh.local.test"
+runtimeConfig:
+  schemaVersion: "1.0"
+  appId: "sandbox-web"
+  configVersion: "0.1.0"
+  apiBase: "/api"
+  loginPath: "/login"
+  featureFlags:
+    baseRuntime: true
+    probeRefresh: false
+staticPackage:
+  version: "0.1.0"
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+secretRefs: []

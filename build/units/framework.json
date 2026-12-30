@@ -1,0 +1,21 @@
+{
+  "unit_id": "platform-framework",
+  "owner": "框架维护人",
+  "paths": [
+    "foundation/",
+    "build/java/",
+    ".mvn/",
+    "mvnw",
+    "mvnw.cmd",
+    "pom.xml"
+  ],
+  "produces": [
+    "hh-framework"
+  ],
+  "consumes": [
+    "hh-contracts"
+  ],
+  "entry": "pom.xml",
+  "version_source": "versions.platform-framework",
+  "boot": null
+}

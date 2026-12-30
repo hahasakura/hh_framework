@@ -1,0 +1,11 @@
+{
+  "rule_ver": "hh-governance/3.3.5-f13",
+  "risk": "R3",
+  "expires_at": "2026-12-29T00:00:00Z",
+  "owner": "same-person",
+  "approver": "same-person",
+  "scope": ["engineering/ci/"],
+  "artifact": "artifact-b",
+  "expected_artifact": "artifact-a",
+  "compensation": ""
+}

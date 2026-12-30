@@ -1,0 +1,40 @@
+{{- if .Values.migrations.enabled }}
+{{- range $domain, $role := .Values.migrations.moduleRoles }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hh-migrate-{{ $domain }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hh.labels" $ | nindent 4 }}
+    hh.local/domain: {{ $domain }}
+  annotations:
+    hh.local/migration-role: {{ $role | quote }}
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hh-local
+        app.kubernetes.io/instance: {{ $.Release.Name }}
+        app.kubernetes.io/component: migration
+    spec:
+      serviceAccountName: {{ include "hh.migrationServiceAccount" $ }}
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: migrate-{{ $domain }}
+          image: {{ include "hh.image" $ | quote }}
+          args: ["migrate", "--module", {{ $domain | quote }}, "--role", {{ $role | quote }}]
+          resources:
+            requests:
+              cpu: {{ $.Values.resources.requests.cpu | quote }}
+              memory: {{ $.Values.resources.requests.memory | quote }}
+            limits:
+              cpu: {{ $.Values.resources.limits.cpu | quote }}
+              memory: {{ $.Values.resources.limits.memory | quote }}
+{{- end }}
+{{- end }}

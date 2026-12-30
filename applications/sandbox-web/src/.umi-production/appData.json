@@ -1,0 +1,2411 @@
+{
+  "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+  "pkg": {
+    "name": "sandbox-web",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+      "dev": "max dev",
+      "build": "max build",
+      "typecheck": "tsc --noEmit",
+      "lint": "eslint .",
+      "test": "vitest run"
+    },
+    "dependencies": {
+      "@ant-design/icons": "6.3.4",
+      "@ant-design/pro-components": "3.0.0",
+      "@hh/web-core": "workspace:*",
+      "@umijs/max": "4.7.50",
+      "antd": "6.7.5",
+      "react": "19.3.1",
+      "react-dom": "19.3.1"
+    },
+    "devDependencies": {
+      "@eslint/js": "9.39.5",
+      "@testing-library/dom": "10.4.2",
+      "@testing-library/react": "16.3.3",
+      "@types/node": "22.20.8",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "eslint": "9.39.5",
+      "globals": "17.15.1",
+      "jsdom": "31.3.0",
+      "typescript": "5.9.3",
+      "typescript-eslint": "8.79.0",
+      "vitest": "3.2.7"
+    }
+  },
+  "pkgPath": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web\\package.json",
+  "plugins": {
+    "@umijs/core/dist/service/servicePlugin": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 4
+      },
+      "enableBy": "register",
+      "type": "preset",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+core@4.7.50_supports-color@8.0.0/node_modules/@umijs/core/dist/service/servicePlugin.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/core/dist/service/servicePlugin",
+      "key": "servicePlugin"
+    },
+    "@umijs/preset-umi": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 154
+      },
+      "enableBy": "register",
+      "type": "preset",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/index.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi",
+      "key": "umi"
+    },
+    "@umijs/max/dist/preset": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 65
+      },
+      "enableBy": "register",
+      "type": "preset",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+max@4.7.50_@babel+co_510e55565f9b1107141530574c5df906/node_modules/@umijs/max/dist/preset.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/max/dist/preset",
+      "key": "preset"
+    },
+    "@umijs/preset-umi/dist/registerMethods": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "onStart": [
+            0
+          ]
+        },
+        "register": 21
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/registerMethods.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/registerMethods",
+      "key": "registerMethods"
+    },
+    "@umijs/did-you-know": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "onStart": [
+            4
+          ]
+        },
+        "register": 9
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+did-you-know@1.0.4/node_modules/@umijs/did-you-know/dist/plugin.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/did-you-know",
+      "key": "umijsDidYouKnow"
+    },
+    "@umijs/preset-umi/dist/features/404/404": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "modifyRoutes": [
+            0
+          ]
+        },
+        "register": 3
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/404/404.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/404/404",
+      "key": "404"
+    },
+    "@umijs/preset-umi/dist/features/aiDev/aiDev": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 8
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/aiDev/aiDev.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/aiDev/aiDev",
+      "key": "aiDev"
+    },
+    "@umijs/preset-umi/dist/features/appData/appData": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "modifyAppData": [
+            116
+          ]
+        },
+        "register": 71
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/appData/appData.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/appData/appData",
+      "key": "appData"
+    },
+    "@umijs/preset-umi/dist/features/appData/umiInfo": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/appData/umiInfo.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/appData/umiInfo",
+      "key": "umiInfo"
+    },
+    "@umijs/preset-umi/dist/features/check/check": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "onCheckConfig": [
+            0
+          ],
+          "onCheck": [
+            0
+          ]
+        },
+        "register": 9
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/check/check.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/check/check",
+      "key": "check"
+    },
+    "@umijs/preset-umi/dist/features/check/babel722": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "onCheck": [
+            1
+          ]
+        },
+        "register": 3
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/check/babel722.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/check/babel722",
+      "key": "babel722"
+    },
+    "@umijs/preset-umi/dist/features/codeSplitting/codeSplitting": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/codeSplitting/codeSplitting.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/codeSplitting/codeSplitting",
+      "key": "codeSplitting"
+    },
+    "@umijs/preset-umi/dist/features/configPlugins/configPlugins": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "modifyConfig": [
+            0
+          ]
+        },
+        "register": 57
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/configPlugins/configPlugins.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/configPlugins/configPlugins",
+      "key": "configPlugins"
+    },
+    "virtual: config-title": {
+      "id": "virtual: config-title",
+      "key": "title",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-styles": {
+      "id": "virtual: config-styles",
+      "key": "styles",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-scripts": {
+      "id": "virtual: config-scripts",
+      "key": "scripts",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-routes": {
+      "id": "virtual: config-routes",
+      "key": "routes",
+      "config": {
+        "onChange": "regenerateTmpFiles"
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-routeLoader": {
+      "id": "virtual: config-routeLoader",
+      "key": "routeLoader",
+      "config": {
+        "default": {
+          "moduleType": "esm"
+        }
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-reactRouter5Compat": {
+      "id": "virtual: config-reactRouter5Compat",
+      "key": "reactRouter5Compat",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-presets": {
+      "id": "virtual: config-presets",
+      "key": "presets",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-plugins": {
+      "id": "virtual: config-plugins",
+      "key": "plugins",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-npmClient": {
+      "id": "virtual: config-npmClient",
+      "key": "npmClient",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-mountElementId": {
+      "id": "virtual: config-mountElementId",
+      "key": "mountElementId",
+      "config": {
+        "default": "root"
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-metas": {
+      "id": "virtual: config-metas",
+      "key": "metas",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-links": {
+      "id": "virtual: config-links",
+      "key": "links",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-historyWithQuery": {
+      "id": "virtual: config-historyWithQuery",
+      "key": "historyWithQuery",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-history": {
+      "id": "virtual: config-history",
+      "key": "history",
+      "config": {
+        "default": {
+          "type": "browser"
+        }
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-headScripts": {
+      "id": "virtual: config-headScripts",
+      "key": "headScripts",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-esbuildMinifyIIFE": {
+      "id": "virtual: config-esbuildMinifyIIFE",
+      "key": "esbuildMinifyIIFE",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-conventionRoutes": {
+      "id": "virtual: config-conventionRoutes",
+      "key": "conventionRoutes",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-conventionLayout": {
+      "id": "virtual: config-conventionLayout",
+      "key": "conventionLayout",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-base": {
+      "id": "virtual: config-base",
+      "key": "base",
+      "config": {
+        "default": "/"
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-analyze": {
+      "id": "virtual: config-analyze",
+      "key": "analyze",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-writeToDisk": {
+      "id": "virtual: config-writeToDisk",
+      "key": "writeToDisk",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-transformRuntime": {
+      "id": "virtual: config-transformRuntime",
+      "key": "transformRuntime",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-theme": {
+      "id": "virtual: config-theme",
+      "key": "theme",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-targets": {
+      "id": "virtual: config-targets",
+      "key": "targets",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-svgr": {
+      "id": "virtual: config-svgr",
+      "key": "svgr",
+      "config": {
+        "default": {}
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-svgo": {
+      "id": "virtual: config-svgo",
+      "key": "svgo",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-stylusLoader": {
+      "id": "virtual: config-stylusLoader",
+      "key": "stylusLoader",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-styleLoader": {
+      "id": "virtual: config-styleLoader",
+      "key": "styleLoader",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-staticPathPrefix": {
+      "id": "virtual: config-staticPathPrefix",
+      "key": "staticPathPrefix",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-srcTranspilerOptions": {
+      "id": "virtual: config-srcTranspilerOptions",
+      "key": "srcTranspilerOptions",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-srcTranspiler": {
+      "id": "virtual: config-srcTranspiler",
+      "key": "srcTranspiler",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-sassLoader": {
+      "id": "virtual: config-sassLoader",
+      "key": "sassLoader",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-runtimePublicPath": {
+      "id": "virtual: config-runtimePublicPath",
+      "key": "runtimePublicPath",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-purgeCSS": {
+      "id": "virtual: config-purgeCSS",
+      "key": "purgeCSS",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-publicPath": {
+      "id": "virtual: config-publicPath",
+      "key": "publicPath",
+      "config": {
+        "default": "/"
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-proxy": {
+      "id": "virtual: config-proxy",
+      "key": "proxy",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-postcssLoader": {
+      "id": "virtual: config-postcssLoader",
+      "key": "postcssLoader",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-outputPath": {
+      "id": "virtual: config-outputPath",
+      "key": "outputPath",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-normalCSSLoaderModules": {
+      "id": "virtual: config-normalCSSLoaderModules",
+      "key": "normalCSSLoaderModules",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-mfsu": {
+      "id": "virtual: config-mfsu",
+      "key": "mfsu",
+      "config": {
+        "default": {
+          "strategy": "eager"
+        }
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-mdx": {
+      "id": "virtual: config-mdx",
+      "key": "mdx",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-manifest": {
+      "id": "virtual: config-manifest",
+      "key": "manifest",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-lessLoader": {
+      "id": "virtual: config-lessLoader",
+      "key": "lessLoader",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-jsMinifierOptions": {
+      "id": "virtual: config-jsMinifierOptions",
+      "key": "jsMinifierOptions",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-jsMinifier": {
+      "id": "virtual: config-jsMinifier",
+      "key": "jsMinifier",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-inlineLimit": {
+      "id": "virtual: config-inlineLimit",
+      "key": "inlineLimit",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-ignoreMomentLocale": {
+      "id": "virtual: config-ignoreMomentLocale",
+      "key": "ignoreMomentLocale",
+      "config": {
+        "default": true
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-https": {
+      "id": "virtual: config-https",
+      "key": "https",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-hash": {
+      "id": "virtual: config-hash",
+      "key": "hash",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-forkTSChecker": {
+      "id": "virtual: config-forkTSChecker",
+      "key": "forkTSChecker",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-fastRefresh": {
+      "id": "virtual: config-fastRefresh",
+      "key": "fastRefresh",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-extraPostCSSPlugins": {
+      "id": "virtual: config-extraPostCSSPlugins",
+      "key": "extraPostCSSPlugins",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-extraBabelPresets": {
+      "id": "virtual: config-extraBabelPresets",
+      "key": "extraBabelPresets",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-extraBabelPlugins": {
+      "id": "virtual: config-extraBabelPlugins",
+      "key": "extraBabelPlugins",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-extraBabelIncludes": {
+      "id": "virtual: config-extraBabelIncludes",
+      "key": "extraBabelIncludes",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-externals": {
+      "id": "virtual: config-externals",
+      "key": "externals",
+      "config": {
+        "default": {}
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-esm": {
+      "id": "virtual: config-esm",
+      "key": "esm",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-devtool": {
+      "id": "virtual: config-devtool",
+      "key": "devtool",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-depTranspiler": {
+      "id": "virtual: config-depTranspiler",
+      "key": "depTranspiler",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-define": {
+      "id": "virtual: config-define",
+      "key": "define",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-deadCode": {
+      "id": "virtual: config-deadCode",
+      "key": "deadCode",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-cssPublicPath": {
+      "id": "virtual: config-cssPublicPath",
+      "key": "cssPublicPath",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-cssMinifierOptions": {
+      "id": "virtual: config-cssMinifierOptions",
+      "key": "cssMinifierOptions",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-cssMinifier": {
+      "id": "virtual: config-cssMinifier",
+      "key": "cssMinifier",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-cssLoaderModules": {
+      "id": "virtual: config-cssLoaderModules",
+      "key": "cssLoaderModules",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-cssLoader": {
+      "id": "virtual: config-cssLoader",
+      "key": "cssLoader",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-copy": {
+      "id": "virtual: config-copy",
+      "key": "copy",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-checkDepCssModules": {
+      "id": "virtual: config-checkDepCssModules",
+      "key": "checkDepCssModules",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-chainWebpack": {
+      "id": "virtual: config-chainWebpack",
+      "key": "chainWebpack",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-cacheDirectoryPath": {
+      "id": "virtual: config-cacheDirectoryPath",
+      "key": "cacheDirectoryPath",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-babelLoaderCustomize": {
+      "id": "virtual: config-babelLoaderCustomize",
+      "key": "babelLoaderCustomize",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-autoprefixer": {
+      "id": "virtual: config-autoprefixer",
+      "key": "autoprefixer",
+      "config": {},
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-autoCSSModules": {
+      "id": "virtual: config-autoCSSModules",
+      "key": "autoCSSModules",
+      "config": {
+        "default": true
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "virtual: config-alias": {
+      "id": "virtual: config-alias",
+      "key": "alias",
+      "config": {
+        "default": {
+          "umi": "@@/exports",
+          "react": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web\\node_modules\\react",
+          "react-dom": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web\\node_modules\\react-dom",
+          "react-router": "E:\\data\\ai\\hh_framework\\node_modules\\.pnpm\\react-router@6.3.0_react@18.3.1\\node_modules\\react-router",
+          "react-router-dom": "E:\\data\\ai\\hh_framework\\node_modules\\.pnpm\\react-router-dom@6.3.0_reac_beb70b932a60871592d5dec302f52003\\node_modules\\react-router-dom"
+        }
+      },
+      "type": "plugin",
+      "enableBy": "register",
+      "time": {
+        "hooks": {},
+        "register": 0
+      }
+    },
+    "@umijs/preset-umi/dist/features/crossorigin/crossorigin": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/crossorigin/crossorigin.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/crossorigin/crossorigin",
+      "key": "crossorigin"
+    },
+    "@umijs/preset-umi/dist/features/depsOnDemand/depsOnDemand": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "onStart": [
+            1
+          ]
+        },
+        "register": 8
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/depsOnDemand/depsOnDemand.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/depsOnDemand/depsOnDemand",
+      "key": "depsOnDemand"
+    },
+    "@umijs/preset-umi/dist/features/devTool/devTool": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 10
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/devTool/devTool.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/devTool/devTool",
+      "key": "devTool"
+    },
+    "@umijs/preset-umi/dist/features/esbuildHelperChecker/esbuildHelperChecker": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 96
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/esbuildHelperChecker/esbuildHelperChecker.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/esbuildHelperChecker/esbuildHelperChecker",
+      "key": "esbuildHelperChecker"
+    },
+    "@umijs/preset-umi/dist/features/esmi/esmi": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 245
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/esmi/esmi.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/esmi/esmi",
+      "key": "esmi"
+    },
+    "@umijs/preset-umi/dist/features/exportStatic/exportStatic": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 77
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/exportStatic/exportStatic.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/exportStatic/exportStatic",
+      "key": "exportStatic"
+    },
+    "@umijs/preset-umi/dist/features/favicons/favicons": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "modifyAppData": [
+            0
+          ]
+        },
+        "register": 2
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/favicons/favicons.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/favicons/favicons",
+      "key": "favicons"
+    },
+    "@umijs/preset-umi/dist/features/helmet/helmet": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 6
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/helmet/helmet.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/helmet/helmet",
+      "key": "helmet"
+    },
+    "@umijs/preset-umi/dist/features/icons/icons": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 12
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/icons/icons.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/icons/icons",
+      "key": "icons"
+    },
+    "@umijs/preset-umi/dist/features/mock/mock": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 69
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/mock/mock.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/mock/mock",
+      "key": "mock"
+    },
+    "@umijs/preset-umi/dist/features/mpa/mpa": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 9
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/mpa/mpa.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/mpa/mpa",
+      "key": "mpa"
+    },
+    "@umijs/preset-umi/dist/features/okam/okam": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 6
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/okam/okam.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/okam/okam",
+      "key": "okam"
+    },
+    "@umijs/preset-umi/dist/features/overrides/overrides": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 1
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/overrides/overrides.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/overrides/overrides",
+      "key": "overrides"
+    },
+    "@umijs/preset-umi/dist/features/phantomDependency/phantomDependency": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 9
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/phantomDependency/phantomDependency.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/phantomDependency/phantomDependency",
+      "key": "phantomDependency"
+    },
+    "@umijs/preset-umi/dist/features/polyfill/polyfill": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "modifyConfig": [
+            12
+          ]
+        },
+        "register": 17
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/polyfill/polyfill.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/polyfill/polyfill",
+      "key": "polyfill"
+    },
+    "@umijs/preset-umi/dist/features/polyfill/publicPathPolyfill": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 2
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/polyfill/publicPathPolyfill.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/polyfill/publicPathPolyfill",
+      "key": "publicPathPolyfill"
+    },
+    "@umijs/preset-umi/dist/features/prepare/prepare": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 8
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/prepare/prepare.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/prepare/prepare",
+      "key": "prepare"
+    },
+    "@umijs/preset-umi/dist/features/routePrefetch/routePrefetch": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/routePrefetch/routePrefetch.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/routePrefetch/routePrefetch",
+      "key": "routePrefetch"
+    },
+    "@umijs/preset-umi/dist/features/stagewise/stagewise": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/stagewise/stagewise.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/stagewise/stagewise",
+      "key": "stagewise"
+    },
+    "@umijs/preset-umi/dist/features/terminal/terminal": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 7
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/terminal/terminal.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/terminal/terminal",
+      "key": "terminal"
+    },
+    "@umijs/preset-umi/dist/features/tmpFiles/tmpFiles": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 37
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/tmpFiles/tmpFiles.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/tmpFiles/tmpFiles",
+      "key": "tmpFiles"
+    },
+    "@umijs/preset-umi/dist/features/clientLoader/clientLoader": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 11
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/clientLoader/clientLoader.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/clientLoader/clientLoader",
+      "key": "clientLoader"
+    },
+    "@umijs/preset-umi/dist/features/routeProps/routeProps": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 4
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/routeProps/routeProps.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/routeProps/routeProps",
+      "key": "routeProps"
+    },
+    "@umijs/preset-umi/dist/features/ssr/ssr": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 26
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/ssr/ssr.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/ssr/ssr",
+      "key": "ssr"
+    },
+    "@umijs/preset-umi/dist/features/tmpFiles/configTypes": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 29
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/tmpFiles/configTypes.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/tmpFiles/configTypes",
+      "key": "configTypes"
+    },
+    "@umijs/preset-umi/dist/features/transform/transform": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 24
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/transform/transform.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/transform/transform",
+      "key": "transform"
+    },
+    "@umijs/preset-umi/dist/features/lowImport/lowImport": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 18
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/lowImport/lowImport.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/lowImport/lowImport",
+      "key": "lowImport"
+    },
+    "@umijs/preset-umi/dist/features/vite/vite": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 8
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/vite/vite.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/vite/vite",
+      "key": "vite"
+    },
+    "@umijs/preset-umi/dist/features/apiRoute/apiRoute": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 76
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/apiRoute/apiRoute.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/apiRoute/apiRoute",
+      "key": "apiRoute"
+    },
+    "@umijs/preset-umi/dist/features/monorepo/redirect": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 58
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/monorepo/redirect.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/monorepo/redirect",
+      "key": "monorepoRedirect"
+    },
+    "@umijs/preset-umi/dist/features/test/test": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 13
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/test/test.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/test/test",
+      "key": "test"
+    },
+    "@umijs/preset-umi/dist/features/clickToComponent/clickToComponent": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 11
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/clickToComponent/clickToComponent.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/clickToComponent/clickToComponent",
+      "key": "clickToComponent"
+    },
+    "@umijs/preset-umi/dist/features/legacy/legacy": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 2462
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/legacy/legacy.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/legacy/legacy",
+      "key": "legacy"
+    },
+    "@umijs/preset-umi/dist/features/classPropertiesLoose/classPropertiesLoose": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 2
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/classPropertiesLoose/classPropertiesLoose.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/classPropertiesLoose/classPropertiesLoose",
+      "key": "classPropertiesLoose"
+    },
+    "@umijs/preset-umi/dist/features/webpack/webpack": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 6
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/webpack/webpack.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/webpack/webpack",
+      "key": "preset-umi:webpack"
+    },
+    "@umijs/preset-umi/dist/features/swc/swc": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "addOnDemandDeps": [
+            0
+          ]
+        },
+        "register": 2
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/swc/swc.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/swc/swc",
+      "key": "swc"
+    },
+    "@umijs/preset-umi/dist/features/ui/ui": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 17
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/ui/ui.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/ui/ui",
+      "key": "ui"
+    },
+    "@umijs/preset-umi/dist/features/mako/mako": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 4
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/mako/mako.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/mako/mako",
+      "key": "mako"
+    },
+    "@umijs/preset-umi/dist/features/reactCompiler/forget": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/reactCompiler/forget.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/reactCompiler/forget",
+      "key": "forget"
+    },
+    "@umijs/preset-umi/dist/features/reactCompiler/reactCompiler": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/reactCompiler/reactCompiler.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/reactCompiler/reactCompiler",
+      "key": "reactCompiler"
+    },
+    "@umijs/preset-umi/dist/features/utoopack/utoopack": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 9
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/utoopack/utoopack.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/utoopack/utoopack",
+      "key": "utoopack"
+    },
+    "@umijs/preset-umi/dist/features/hmrGuardian/hmrGuardian": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 17
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/hmrGuardian/hmrGuardian.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/hmrGuardian/hmrGuardian",
+      "key": "hmrGuardian"
+    },
+    "@umijs/preset-umi/dist/features/routePreloadOnLoad/routePreloadOnLoad": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 45
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/routePreloadOnLoad/routePreloadOnLoad.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/routePreloadOnLoad/routePreloadOnLoad",
+      "key": "routePreloadOnLoad"
+    },
+    "@umijs/preset-umi/dist/features/bundler/bundler": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 14
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/features/bundler/bundler.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/features/bundler/bundler",
+      "key": "preset-umi:bundler"
+    },
+    "@umijs/preset-umi/dist/commands/build": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 34
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/build.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/build",
+      "key": "build"
+    },
+    "@umijs/preset-umi/dist/commands/config/config": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 110
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/config/config.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/config/config",
+      "key": "config"
+    },
+    "@umijs/preset-umi/dist/commands/dev/dev": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 370
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/dev/dev.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/dev/dev",
+      "key": "dev"
+    },
+    "@umijs/preset-umi/dist/commands/help": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/help.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/help",
+      "key": "help"
+    },
+    "@umijs/preset-umi/dist/commands/lint": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/lint.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/lint",
+      "key": "lint"
+    },
+    "@umijs/preset-umi/dist/commands/setup": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 5
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/setup.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/setup",
+      "key": "setup"
+    },
+    "@umijs/preset-umi/dist/commands/deadcode": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 5
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/deadcode.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/deadcode",
+      "key": "deadcode"
+    },
+    "@umijs/preset-umi/dist/commands/version": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/version.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/version",
+      "key": "version"
+    },
+    "@umijs/preset-umi/dist/commands/generators/page": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 21
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/page.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/page",
+      "key": "generator:page"
+    },
+    "@umijs/preset-umi/dist/commands/generators/prettier": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 7
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/prettier.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/prettier",
+      "key": "generator:prettier"
+    },
+    "@umijs/preset-umi/dist/commands/generators/tsconfig": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 5
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/tsconfig.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/tsconfig",
+      "key": "generator:tsconfig"
+    },
+    "@umijs/preset-umi/dist/commands/generators/jest": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 4
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/jest.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/jest",
+      "key": "generator:jest"
+    },
+    "@umijs/preset-umi/dist/commands/generators/tailwindcss": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 5
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/tailwindcss.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/tailwindcss",
+      "key": "generator:tailwindcss"
+    },
+    "@umijs/preset-umi/dist/commands/generators/dva": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 5
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/dva.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/dva",
+      "key": "generator:dva"
+    },
+    "@umijs/preset-umi/dist/commands/generators/component": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 5
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/component.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/component",
+      "key": "generator:component"
+    },
+    "@umijs/preset-umi/dist/commands/generators/mock": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 5
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/mock.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/mock",
+      "key": "generator:mock"
+    },
+    "@umijs/preset-umi/dist/commands/generators/cypress": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 7
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/cypress.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/cypress",
+      "key": "generator:cypress"
+    },
+    "@umijs/preset-umi/dist/commands/generators/api": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 5
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/api.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/api",
+      "key": "generator:api"
+    },
+    "@umijs/preset-umi/dist/commands/generators/precommit": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 6
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/generators/precommit.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/generators/precommit",
+      "key": "generator:precommit"
+    },
+    "@umijs/preset-umi/dist/commands/plugin": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 5
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/plugin.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/plugin",
+      "key": "command:plugin"
+    },
+    "@umijs/preset-umi/dist/commands/verify-commit": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/verify-commit.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/verify-commit",
+      "key": "verifyCommit"
+    },
+    "@umijs/preset-umi/dist/commands/preview": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 21
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/preview.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/preview",
+      "key": "preview"
+    },
+    "@umijs/preset-umi/dist/commands/mfsu/mfsu": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 11
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+preset-umi@4.7.50_@t_b9000d70d8ebbc8cb48aec6109f66d8e/node_modules/@umijs/preset-umi/dist/commands/mfsu/mfsu.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/preset-umi/dist/commands/mfsu/mfsu",
+      "key": "mfsu-cli"
+    },
+    "@umijs/plugin-run": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 11
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugin-run@4.7.50/node_modules/@umijs/plugin-run/dist/index.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugin-run",
+      "key": "run"
+    },
+    "@umijs/plugins/dist/access": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 36
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/access.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/access",
+      "key": "access"
+    },
+    "@umijs/plugins/dist/analytics": {
+      "config": {
+        "onChange": "reload"
+      },
+      "time": {
+        "hooks": {},
+        "register": 2
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/analytics.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/analytics",
+      "key": "analytics"
+    },
+    "@umijs/plugins/dist/antd": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 33
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/antd.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/antd",
+      "key": "antd"
+    },
+    "@umijs/plugins/dist/dva": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 47
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/dva.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/dva",
+      "key": "dva"
+    },
+    "@umijs/plugins/dist/initial-state": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 4
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/initial-state.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/initial-state",
+      "key": "initialState"
+    },
+    "@umijs/plugins/dist/layout": {
+      "config": {
+        "onChange": "regenerateTmpFiles"
+      },
+      "time": {
+        "hooks": {},
+        "register": 19
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/layout.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/layout",
+      "key": "layout"
+    },
+    "@umijs/plugins/dist/locale": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 22
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/locale.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/locale",
+      "key": "locale"
+    },
+    "@umijs/plugins/dist/mf": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 11
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/mf.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/mf",
+      "key": "mf"
+    },
+    "@umijs/plugins/dist/model": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 4
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/model.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/model",
+      "key": "model"
+    },
+    "@umijs/plugins/dist/moment2dayjs": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 5
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/moment2dayjs.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/moment2dayjs",
+      "key": "moment2dayjs"
+    },
+    "@umijs/plugins/dist/qiankun": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 10
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/qiankun.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/qiankun",
+      "key": "qiankun"
+    },
+    "@umijs/plugins/dist/qiankun/master": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 12
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/qiankun/master.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/qiankun/master",
+      "key": "qiankun-master"
+    },
+    "@umijs/plugins/dist/qiankun/slave": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 18
+      },
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/qiankun/slave.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/qiankun/slave",
+      "key": "qiankun-slave"
+    },
+    "@umijs/plugins/dist/react-query": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 3
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/react-query.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/react-query",
+      "key": "reactQuery"
+    },
+    "@umijs/plugins/dist/request": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 6
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/request.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/request",
+      "key": "request"
+    },
+    "@umijs/plugins/dist/styled-components": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 10
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/styled-components.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/styled-components",
+      "key": "styledComponents"
+    },
+    "@umijs/plugins/dist/tailwindcss": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 2
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/tailwindcss.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/tailwindcss",
+      "key": "tailwindcss"
+    },
+    "@umijs/plugins/dist/valtio": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 11
+      },
+      "enableBy": "config",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+plugins@4.7.50_@babe_f7b3fee7851a0f6090e81b0a7e5e696a/node_modules/@umijs/plugins/dist/valtio.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/plugins/dist/valtio",
+      "key": "valtio"
+    },
+    "@umijs/max/dist/plugins/maxAlias": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "modifyConfig": [
+            0
+          ]
+        },
+        "register": 2
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+max@4.7.50_@babel+co_510e55565f9b1107141530574c5df906/node_modules/@umijs/max/dist/plugins/maxAlias.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/max/dist/plugins/maxAlias",
+      "key": "maxAlias"
+    },
+    "@umijs/max/dist/plugins/maxAppData": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "modifyAppData": [
+            0
+          ]
+        },
+        "register": 2
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+max@4.7.50_@babel+co_510e55565f9b1107141530574c5df906/node_modules/@umijs/max/dist/plugins/maxAppData.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/max/dist/plugins/maxAppData",
+      "key": "maxAppData"
+    },
+    "@umijs/max/dist/plugins/maxChecker": {
+      "config": {},
+      "time": {
+        "hooks": {
+          "onCheckPkgJSON": [
+            1
+          ]
+        },
+        "register": 2
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+max@4.7.50_@babel+co_510e55565f9b1107141530574c5df906/node_modules/@umijs/max/dist/plugins/maxChecker.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/max/dist/plugins/maxChecker",
+      "key": "maxChecker"
+    },
+    "@umijs/core/dist/service/generatePlugin": {
+      "config": {},
+      "time": {
+        "hooks": {},
+        "register": 6
+      },
+      "enableBy": "register",
+      "type": "plugin",
+      "path": "E:/data/ai/hh_framework/node_modules/.pnpm/@umijs+core@4.7.50_supports-color@8.0.0/node_modules/@umijs/core/dist/service/generatePlugin.js",
+      "cwd": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web",
+      "id": "@umijs/core/dist/service/generatePlugin",
+      "key": "generatePlugin"
+    }
+  },
+  "presets": [],
+  "name": "build",
+  "args": {
+    "_": []
+  },
+  "userConfig": {
+    "title": "HH Framework",
+    "history": {
+      "type": "browser"
+    },
+    "hash": true,
+    "outputPath": "dist",
+    "publicPath": "/",
+    "mfsu": false,
+    "esbuildMinifyIIFE": true,
+    "npmClient": "pnpm",
+    "antd": false,
+    "access": false,
+    "model": false,
+    "initialState": false,
+    "request": false,
+    "layout": false,
+    "locale": false,
+    "favicons": [],
+    "routes": [
+      {
+        "path": "/",
+        "component": "@/pages/Home"
+      }
+    ],
+    "alias": {
+      "@hh/web-core": "E:\\data\\ai\\hh_framework\\foundation\\web\\core\\src\\index.ts"
+    }
+  },
+  "mainConfigFile": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web\\config\\config.ts",
+  "config": {
+    "routeLoader": {
+      "moduleType": "esm"
+    },
+    "mountElementId": "root",
+    "history": {
+      "type": "browser"
+    },
+    "base": "/",
+    "svgr": {},
+    "publicPath": "/",
+    "mfsu": false,
+    "ignoreMomentLocale": true,
+    "externals": {},
+    "autoCSSModules": true,
+    "alias": {
+      "umi": "@@/exports",
+      "react": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web\\node_modules\\react",
+      "react-dom": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web\\node_modules\\react-dom",
+      "react-router": "E:\\data\\ai\\hh_framework\\node_modules\\.pnpm\\react-router@6.3.0_react@18.3.1\\node_modules\\react-router",
+      "react-router-dom": "E:\\data\\ai\\hh_framework\\node_modules\\.pnpm\\react-router-dom@6.3.0_reac_beb70b932a60871592d5dec302f52003\\node_modules\\react-router-dom",
+      "@hh/web-core": "E:\\data\\ai\\hh_framework\\foundation\\web\\core\\src\\index.ts",
+      "@": "E:/data/ai/hh_framework/applications/sandbox-web/src",
+      "@@": "E:/data/ai/hh_framework/applications/sandbox-web/src/.umi-production",
+      "regenerator-runtime": "E:\\data\\ai\\hh_framework\\node_modules\\.pnpm\\regenerator-runtime@0.13.11\\node_modules\\regenerator-runtime",
+      "@umijs/max": "@@/exports"
+    },
+    "title": "HH Framework",
+    "hash": true,
+    "outputPath": "dist",
+    "esbuildMinifyIIFE": true,
+    "npmClient": "pnpm",
+    "antd": false,
+    "access": false,
+    "model": false,
+    "initialState": false,
+    "request": false,
+    "layout": false,
+    "locale": false,
+    "favicons": [],
+    "routes": [
+      {
+        "path": "/",
+        "component": "@/pages/Home"
+      }
+    ],
+    "targets": {
+      "chrome": 80
+    }
+  },
+  "routes": {
+    "1": {
+      "path": "/",
+      "file": "@/pages/Home.tsx",
+      "id": "1",
+      "absPath": "/",
+      "__content": "import React, { useCallback, useEffect, useRef, useState } from 'react';\nimport { ReloadOutlined } from '@ant-design/icons';\nimport { ProForm, ProFormText, ProLayout, ProTable, type ProColumns } from '@ant-design/pro-components';\nimport { Alert, App as AntdApp, Button, Empty, Form, Space, Tag } from 'antd';\nimport { useRuntimeConfig } from '@hh/web-core';\nimport {\n  fetchRuntimeSnapshot,\n  isAbortError,\n  makeUiRequestId,\n  type RuntimeSnapshot,\n} from '@/services/runtime';\n\nexport interface HomeProps {\n  fetchImpl?: typeof fetch;\n}\n\ninterface BaselineFormValues {\n  note?: string;\n}\n\nexport default function Home({ fetchImpl }: HomeProps) {\n  const { config } = useRuntimeConfig();\n  const { message, modal } = AntdApp.useApp();\n  const [form] = Form.useForm<BaselineFormValues>();\n  const [view, setView] = useState<RuntimeSnapshot>({ phase: 'loading' });\n  const [submitting, setSubmitting] = useState(false);\n  const ticketRef = useRef(0);\n  const abortRef = useRef<AbortController | null>(null);\n\n  const load = useCallback(async () => {\n    const ticket = ticketRef.current + 1;\n    ticketRef.current = ticket;\n    abortRef.current?.abort();\n    const controller = new AbortController();\n    abortRef.current = controller;\n    setView({ phase: 'loading' });\n    try {\n      const next = await fetchRuntimeSnapshot(config.apiBase, { fetchImpl, signal: controller.signal });\n      if (ticket !== ticketRef.current) return;\n      if (next.phase === 'unauthorized' || next.phase === 'error' || next.phase === 'empty') {\n        setView({\n          phase: next.phase,\n          requestId: next.requestId,\n          code: next.code,\n          message: next.message,\n        });\n      } else {\n        setView(next);\n      }\n    } catch (error) {\n      if (isAbortError(error) || ticket !== ticketRef.current) return;\n      setView({\n        phase: 'error',\n        code: 'UNAVAILABLE',\n        message: '无法连接服务',\n        requestId: makeUiRequestId(),\n      });\n    }\n  }, [config.apiBase, fetchImpl]);\n\n  useEffect(() => {\n    void load();\n    return () => {\n      ticketRef.current += 1;\n      abortRef.current?.abort();\n    };\n  }, [load]);\n\n  const loading = view.phase === 'loading';\n  const canContinue = view.phase === 'ready';\n  const rows = view.phase === 'ready' || view.phase === 'not-ready' ? [view] : [];\n\n  const columns: ProColumns<RuntimeSnapshot>[] = [\n    { title: '服务版本', dataIndex: 'version', width: 110, renderText: (value) => value ?? '-' },\n    {\n      title: '就绪状态',\n      dataIndex: 'readyStatus',\n      width: 110,\n      render: (_, row) => (\n        <Tag color={row.readyStatus === 'READY' ? 'success' : 'error'}>{row.readyStatus ?? '-'}</Tag>\n      ),\n    },\n    {\n      title: '存活状态',\n      dataIndex: 'liveStatus',\n      width: 110,\n      render: (_, row) => (\n        <Tag color={row.liveStatus === 'UP' ? 'success' : 'error'}>{row.liveStatus ?? '-'}</Tag>\n      ),\n    },\n    {\n      title: '摘要',\n      dataIndex: 'digest',\n      width: 320,\n      render: (_, row) => <code className=\"hh-digest\">{row.digest ?? '-'}</code>,\n    },\n    {\n      title: '请求编号',\n      dataIndex: 'requestId',\n      width: 190,\n      render: (_, row) => <code className=\"hh-digest\">{row.requestId ?? '-'}</code>,\n    },\n  ];\n\n  const handleFinish = (values: BaselineFormValues) => {\n    if (!canContinue || submitting) return;\n    const note = values.note ?? '';\n    modal.confirm({\n      title: '确认提交检查备注？',\n      content: `将提交检查备注“${note}”，仅用于组件基线验证。`,\n      okText: '确认',\n      cancelText: '取消',\n      onOk: async () => {\n        setSubmitting(true);\n        try {\n          message.success('已提交检查备注');\n          form.resetFields();\n        } finally {\n          setSubmitting(false);\n        }\n      },\n    });\n  };\n\n  const renderState = () => {\n    if (view.phase === 'loading') {\n      return (\n        <div role=\"status\" className=\"hh-state\">\n          <Alert type=\"info\" showIcon message=\"正在读取服务状态…\" />\n        </div>\n      );\n    }\n    if (view.phase === 'unauthorized') {\n      return (\n        <div className=\"hh-state\">\n          <Alert\n            type=\"error\"\n            showIcon\n            message=\"无权访问基础运行页\"\n            description={\n              <Space wrap>\n                <span>请求编号：<code>{view.requestId ?? '-'}</code></span>\n                <a href={config.loginPath}>返回授权入口</a>\n              </Space>\n            }\n          />\n        </div>\n      );\n    }\n    if (view.phase === 'error') {\n      return (\n        <div className=\"hh-state\">\n          <Alert\n            type=\"error\"\n            showIcon\n            message={`读取失败：${view.message ?? '未知错误'}`}\n            description={\n              <Space wrap>\n                <span>请求编号：<code>{view.requestId ?? '-'}</code></span>\n                <Button type=\"primary\" onClick={() => void load()}>重新读取</Button>\n              </Space>\n            }\n          />\n        </div>\n      );\n    }\n    if (view.phase === 'empty') {\n      return (\n        <Empty description=\"暂无基础运行页数据\">\n          <Space wrap>\n            <Button onClick={() => void load()}>重新读取</Button>\n            <a href={config.loginPath}>返回授权入口</a>\n          </Space>\n        </Empty>\n      );\n    }\n    return (\n      <>\n        {view.phase === 'not-ready' ? (\n          <Alert\n            type=\"warning\"\n            showIcon\n            message={view.message ?? '服务尚未就绪，已禁止继续演示'}\n            description={<span>请求编号：<code>{view.requestId ?? '-'}</code></span>}\n          />\n        ) : null}\n        <div className=\"hh-table-wrap\">\n          <ProTable<RuntimeSnapshot>\n            rowKey={(row) => row.requestId ?? 'runtime-row'}\n            search={false}\n            options={false}\n            pagination={false}\n            toolBarRender={false}\n            cardBordered={false}\n            bordered\n            size=\"small\"\n            columns={columns}\n            dataSource={rows}\n            scroll={{ x: 840 }}\n            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description=\"暂无基础运行页数据\" /> }}\n          />\n        </div>\n      </>\n    );\n  };\n\n  return (\n    <ProLayout\n      title=\"HH Framework\"\n      logo={false}\n      layout=\"top\"\n      fixedHeader\n      menuRender={false}\n      contentStyle={{ padding: 0 }}\n    >\n      <main className=\"hh-main\">\n        <section className=\"hh-card\" aria-labelledby=\"page-title\">\n          <div className=\"hh-page-head\">\n            <div>\n              <h1 id=\"page-title\">基础运行页</h1>\n              <p className=\"hh-meta\">应用 {config.appId} · 配置版本 {config.configVersion}</p>\n            </div>\n            <div className=\"hh-actions\">\n              <Button\n                icon={<ReloadOutlined />}\n                onClick={() => void load()}\n                loading={loading}\n                disabled={loading}\n              >\n                刷新\n              </Button>\n            </div>\n          </div>\n\n          {renderState()}\n\n          <h2 className=\"hh-section-title\">组件基线验证</h2>\n          {!canContinue ? (\n            <p className=\"hh-hint\">\n              {loading ? '正在读取服务状态，已禁用后续操作。' : '服务未就绪，已禁止继续演示。'}\n            </p>\n          ) : null}\n          <ProForm<BaselineFormValues>\n            form={form}\n            layout=\"vertical\"\n            onFinish={handleFinish}\n            submitter={{\n              searchConfig: { submitText: '提交检查备注', resetText: '重置' },\n              submitButtonProps: { disabled: !canContinue || submitting, loading: submitting },\n              resetButtonProps: { disabled: !canContinue || submitting },\n            }}\n          >\n            <ProFormText\n              name=\"note\"\n              label=\"检查备注\"\n              placeholder=\"请输入检查备注\"\n              width=\"md\"\n              fieldProps={{ maxLength: 80 }}\n              rules={[\n                { required: true, message: '请输入检查备注' },\n                { max: 40, message: '检查备注不能超过40个字符' },\n              ]}\n            />\n          </ProForm>\n        </section>\n      </main>\n    </ProLayout>\n  );\n}",
+      "__isJSFile": true,
+      "__absFile": "E:/data/ai/hh_framework/applications/sandbox-web/src/pages/Home.tsx"
+    }
+  },
+  "apiRoutes": {},
+  "hasSrcDir": true,
+  "npmClient": "pnpm",
+  "umi": {
+    "version": "4.7.50",
+    "name": "Umi Max",
+    "importSource": "@umijs/max",
+    "cliName": "max"
+  },
+  "bundleStatus": {
+    "done": false
+  },
+  "react": {
+    "version": "19.3.1",
+    "path": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web\\node_modules\\react"
+  },
+  "react-dom": {
+    "version": "19.3.1",
+    "path": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web\\node_modules\\react-dom"
+  },
+  "appJS": {
+    "path": "E:\\data\\ai\\hh_framework\\applications\\sandbox-web\\src\\app.tsx",
+    "exports": [
+      "rootContainer"
+    ]
+  },
+  "locale": "en-US",
+  "globalCSS": [
+    "E:\\data\\ai\\hh_framework\\applications\\sandbox-web\\src\\global.css"
+  ],
+  "globalJS": [],
+  "overridesCSS": [],
+  "bundler": "webpack",
+  "git": {},
+  "framework": "react",
+  "typescript": {
+    "tsVersion": "5.9.3",
+    "tslibVersion": "2.9.1"
+  }
+}

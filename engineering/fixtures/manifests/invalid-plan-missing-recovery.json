@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0",
+  "planId": "hh-sample-plan",
+  "environment": {
+    "name": "hh-dev-local",
+    "targetFingerprint": "sha256:d7cf2599929ff252e14690941ff85fa9e591f5df62566567cd199bce60dc4b68"
+  },
+  "artifacts": [
+    {
+      "name": "hh-server",
+      "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  ],
+  "ruleDigest": "sha256:310bc319b63e1bde9c04e823d4631c497ce77552fada184def9535cb41cfa236",
+  "configVersion": "2026.12.30-A",
+  "readinessProbe": {
+    "type": "HTTP_PROBE",
+    "source": "platform/runtime/boot/src/main/java/hh/boot/Bootstrap.java",
+    "target": "/v1/health/ready",
+    "expected": "status == 200"
+  },
+  "businessScenario": {
+    "id": "sandbox.ready",
+    "source": "applications/sandbox-web/src/pages/Home.tsx",
+    "steps": [
+      "打开基础运行页",
+      "读取版本与就绪结果"
+    ]
+  },
+  "observation": {
+    "windowSeconds": 300,
+    "samplingIntervalSeconds": 15,
+    "minimumSamples": 10,
+    "dataFreshnessSeconds": 30
+  },
+  "metrics": [
+    {
+      "name": "login_success_rate",
+      "unit": "ratio",
+      "source": "D003-metrics",
+      "threshold": {
+        "operator": ">=",
+        "value": 0.99
+      }
+    }
+  ],
+  "alertSource": {
+    "source": "D003-alerts",
+    "blocking": true
+  },
+  "owner": "宿主维护人",
+  "runbook": {
+    "ref": "docs/contracts/manifests.md",
+    "owner": "宿主维护人"
+  },
+  "compatibility": {
+    "data": "兼容 1.0 公开配置 Schema",
+    "rollback": "保留旧实例并按恢复路径处理"
+  }
+}

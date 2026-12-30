@@ -1,0 +1,53 @@
+{{- $allowedRuntime := list "schemaVersion" "appId" "configVersion" "apiBase" "loginPath" "featureFlags" -}}
+{{- $allowedFlags := list "baseRuntime" "probeRefresh" -}}
+{{- if or (not .Values.target.clusterId) (not .Values.target.namespace) (not .Values.target.milestone) -}}
+{{- fail "TARGET_REQUIRED: 必须显式限定 clusterId、namespace 与 milestone" -}}
+{{- end -}}
+{{- if ne .Values.target.namespace .Release.Namespace -}}
+{{- fail "TARGET_NAMESPACE_MISMATCH: target.namespace 必须等于 Release.Namespace" -}}
+{{- end -}}
+{{- if not .Values.image.repository -}}{{- fail "IMAGE_REPOSITORY_REQUIRED" -}}{{- end -}}
+{{- if and (not .Values.image.tag) (not .Values.image.digest) -}}{{- fail "IMAGE_VERSION_REQUIRED: 缺少镜像版本或摘要" -}}{{- end -}}
+{{- if and (not .Values.frontend.repository) (not .Values.frontend.tag) -}}{{- fail "FRONTEND_IMAGE_REQUIRED" -}}{{- end -}}
+{{- if and (not .Values.frontend.tag) (not .Values.frontend.digest) -}}{{- fail "FRONTEND_VERSION_REQUIRED" -}}{{- end -}}
+{{- if not .Values.resources.limits -}}{{- fail "RESOURCE_LIMIT_REQUIRED: 禁止无上限资源" -}}{{- end -}}
+{{- range $k := list "cpu" "memory" -}}
+{{- if not (index $.Values.resources.limits $k) -}}{{- fail (printf "RESOURCE_LIMIT_REQUIRED: limits.%s" $k) -}}{{- end -}}
+{{- if not (index $.Values.resources.requests $k) -}}{{- fail (printf "RESOURCE_REQUEST_REQUIRED: requests.%s" $k) -}}{{- end -}}
+{{- end -}}
+{{- if not .Values.probes.liveness.path -}}{{- fail "LIVENESS_PROBE_REQUIRED" -}}{{- end -}}
+{{- if not .Values.probes.readiness.path -}}{{- fail "READINESS_PROBE_REQUIRED" -}}{{- end -}}
+{{- if and .Values.ingress.enabled .Values.gateway.enabled -}}{{- fail "ENTRY_EXCLUSIVE: ingress 与 gateway 不得同时启用" -}}{{- end -}}
+{{- if and .Values.ingress.enabled (not .Values.ingress.host) -}}{{- fail "INGRESS_HOST_REQUIRED" -}}{{- end -}}
+{{- if and .Values.gateway.enabled (not .Values.gateway.host) -}}{{- fail "GATEWAY_HOST_REQUIRED" -}}{{- end -}}
+{{- if or .Values.globalAdmin .Values.clusterWideBinding -}}{{- fail "GLOBAL_BINDING_FORBIDDEN: 禁止全局管理员或集群级绑定" -}}{{- end -}}
+{{- if and .Values.rbac (or .Values.rbac.createClusterRole .Values.rbac.globalAdmin) -}}{{- fail "GLOBAL_BINDING_FORBIDDEN" -}}{{- end -}}
+{{- if not (kindIs "map" .Values.runtimeConfig) -}}{{- fail "RUNTIME_CONFIG_INVALID" -}}{{- end -}}
+{{- $rc := .Values.runtimeConfig -}}
+{{- range $k, $v := $rc -}}
+{{- if not (has $k $allowedRuntime) -}}{{- fail (printf "RUNTIME_CONFIG_UNKNOWN_KEY: %s" $k) -}}{{- end -}}
+{{- end -}}
+{{- range $req := list "schemaVersion" "appId" "configVersion" "apiBase" "loginPath" "featureFlags" -}}
+{{- if not (hasKey $rc $req) -}}{{- fail (printf "RUNTIME_CONFIG_MISSING: %s" $req) -}}{{- end -}}
+{{- end -}}
+{{- if ne $rc.schemaVersion "1.0" -}}{{- fail "RUNTIME_CONFIG_VERSION_UNSUPPORTED" -}}{{- end -}}
+{{- if ne $rc.appId "sandbox-web" -}}{{- fail "RUNTIME_CONFIG_APP_NOT_ALLOWED" -}}{{- end -}}
+{{- if not (has $rc.apiBase (list "/" "/api")) -}}{{- fail "RUNTIME_CONFIG_PATH_NOT_ALLOWED" -}}{{- end -}}
+{{- if ne $rc.loginPath "/login" -}}{{- fail "RUNTIME_CONFIG_PATH_NOT_ALLOWED" -}}{{- end -}}
+{{- range $k, $v := $rc.featureFlags -}}
+{{- if not (has $k $allowedFlags) -}}{{- fail (printf "RUNTIME_CONFIG_FLAG_NOT_ALLOWED: %s" $k) -}}{{- end -}}
+{{- if not (kindIs "bool" $v) -}}{{- fail (printf "RUNTIME_CONFIG_FLAG_INVALID: %s" $k) -}}{{- end -}}
+{{- end -}}
+{{- if regexMatch "(?i)(password|passwd|secret|token|authorization|credential|api[-_]?key|private[-_]?key|bearer|cookie)" (toJson $rc) -}}
+{{- fail "PLAINTEXT_SECRET_FORBIDDEN: runtimeConfig 禁止内嵌凭据" -}}
+{{- end -}}
+{{- range $i, $s := .Values.secretRefs -}}
+{{- if or (not $s.name) (not $s.key) (not $s.env) -}}{{- fail (printf "SECRET_REF_INCOMPLETE: secretRefs[%d]" $i) -}}{{- end -}}
+{{- if hasKey $s "value" -}}{{- fail (printf "PLAINTEXT_SECRET_FORBIDDEN: secretRefs[%d]" $i) -}}{{- end -}}
+{{- if regexMatch "(?i)(password|passwd|secret|token|authorization|credential|api[-_]?key|private[-_]?key|bearer|cookie)" (toJson (omit $s "name" "key" "env")) -}}
+{{- fail "PLAINTEXT_SECRET_FORBIDDEN: secretRefs 只能引用已有 Secret 名称" -}}
+{{- end -}}
+{{- end -}}
+{{- if regexMatch "(?i)(password|passwd|secret|token|authorization|credential|api[-_]?key|private[-_]?key|bearer|cookie)" (toJson (omit .Values "secretRefs" "runtimeConfig" "image" "frontend" "target" "resources" "probes" "migrations" "modules" "ingress" "gateway" "staticPackage" "service" "deployment" "globalAdmin" "clusterWideBinding" "rbac" "Chart" "Release" "Values" "Capabilities" "Template")) -}}
+{{- fail "PLAINTEXT_SECRET_FORBIDDEN: values 禁止内嵌明文凭据字段" -}}
+{{- end -}}

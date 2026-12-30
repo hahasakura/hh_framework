@@ -1,0 +1,555 @@
+# K03 环境隔离与最小部署权限
+# 目标别名：hh-dev、hh-test（同一本地集群的两个隔离命名空间）
+# 生命周期：hh-bootstrap 为一次性引导身份，标注过期时间，初始化完成或过期后删除
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hh-deployer
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hh-readonly
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hh-runtime
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hh-bootstrap
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+  annotations:
+    hh.local/lifecycle: one-shot
+    hh.local/expires-at: "2026-12-30T23:59:59Z"
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hh-deployer
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "serviceaccounts", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hh-readonly
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "persistentvolumeclaims", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hh-bootstrap
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+  annotations:
+    hh.local/lifecycle: one-shot
+    hh.local/expires-at: "2026-12-30T23:59:59Z"
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts", "configmaps", "services", "resourcequotas", "limitranges"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hh-deployer
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+subjects:
+  - kind: ServiceAccount
+    name: hh-deployer
+    namespace: hh-dev
+roleRef:
+  kind: Role
+  name: hh-deployer
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hh-readonly
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+subjects:
+  - kind: ServiceAccount
+    name: hh-readonly
+    namespace: hh-dev
+roleRef:
+  kind: Role
+  name: hh-readonly
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hh-bootstrap
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+  annotations:
+    hh.local/lifecycle: one-shot
+    hh.local/expires-at: "2026-12-30T23:59:59Z"
+subjects:
+  - kind: ServiceAccount
+    name: hh-bootstrap
+    namespace: hh-dev
+roleRef:
+  kind: Role
+  name: hh-bootstrap
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: hh-quota
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+spec:
+  hard:
+    pods: "20"
+    requests.cpu: "1500m"
+    requests.memory: "2Gi"
+    limits.cpu: "4"
+    limits.memory: "4Gi"
+    services: "10"
+    configmaps: "20"
+    secrets: "20"
+    persistentvolumeclaims: "4"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: hh-limits
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "500m"
+        memory: "512Mi"
+      defaultRequest:
+        cpu: "50m"
+        memory: "64Mi"
+      max:
+        cpu: "2"
+        memory: "1Gi"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hh-default-deny-ingress
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hh-allow-local-and-ingress
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - port: 80
+          protocol: TCP
+        - port: 8080
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hh-allow-egress-local-dns
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector: {}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+# hh-test 与 hh-dev 使用相同的角色、配额与网络策略，互相独立绑定。
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hh-deployer
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hh-readonly
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hh-runtime
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hh-bootstrap
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+  annotations:
+    hh.local/lifecycle: one-shot
+    hh.local/expires-at: "2026-12-30T23:59:59Z"
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hh-deployer
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "serviceaccounts", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hh-readonly
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "persistentvolumeclaims", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hh-bootstrap
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+  annotations:
+    hh.local/lifecycle: one-shot
+    hh.local/expires-at: "2026-12-30T23:59:59Z"
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts", "configmaps", "services", "resourcequotas", "limitranges"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hh-deployer
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+subjects:
+  - kind: ServiceAccount
+    name: hh-deployer
+    namespace: hh-test
+roleRef:
+  kind: Role
+  name: hh-deployer
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hh-readonly
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+subjects:
+  - kind: ServiceAccount
+    name: hh-readonly
+    namespace: hh-test
+roleRef:
+  kind: Role
+  name: hh-readonly
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hh-bootstrap
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+  annotations:
+    hh.local/lifecycle: one-shot
+    hh.local/expires-at: "2026-12-30T23:59:59Z"
+subjects:
+  - kind: ServiceAccount
+    name: hh-bootstrap
+    namespace: hh-test
+roleRef:
+  kind: Role
+  name: hh-bootstrap
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: hh-quota
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+spec:
+  hard:
+    pods: "20"
+    requests.cpu: "1500m"
+    requests.memory: "2Gi"
+    limits.cpu: "4"
+    limits.memory: "4Gi"
+    services: "10"
+    configmaps: "20"
+    secrets: "20"
+    persistentvolumeclaims: "4"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: hh-limits
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "500m"
+        memory: "512Mi"
+      defaultRequest:
+        cpu: "50m"
+        memory: "64Mi"
+      max:
+        cpu: "2"
+        memory: "1Gi"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hh-default-deny-ingress
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hh-allow-local-and-ingress
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - port: 80
+          protocol: TCP
+        - port: 8080
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hh-allow-egress-local-dns
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector: {}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

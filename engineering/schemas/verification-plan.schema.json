@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hh:schema:verification-plan:1.0",
+  "title": "HH 发行验证计划 verification-plan.json",
+  "description": "发行验证计划格式：环境与目标指纹、制品与规则摘要、配置版本、就绪探针、业务场景、观察窗口、采样间隔、最少样本、指标单位与阈值、数据新鲜度、告警源、责任人、手册、兼容性和恢复路径。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "planId",
+    "environment",
+    "artifacts",
+    "ruleDigest",
+    "configVersion",
+    "readinessProbe",
+    "businessScenario",
+    "observation",
+    "metrics",
+    "alertSource",
+    "owner",
+    "runbook",
+    "compatibility",
+    "recoveryPath"
+  ],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "planId": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 64},
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "targetFingerprint"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "targetFingerprint": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "digest"],
+        "properties": {
+          "name": {"$ref": "#/$defs/nonEmpty"},
+          "digest": {"$ref": "#/$defs/digest"}
+        }
+      }
+    },
+    "ruleDigest": {"$ref": "#/$defs/digest"},
+    "configVersion": {"$ref": "#/$defs/nonEmpty"},
+    "readinessProbe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "source", "target", "expected"],
+      "properties": {
+        "type": {"enum": ["HTTP_PROBE", "CONTRACT_CHECK", "FUNCTION_CHECK"]},
+        "source": {"$ref": "#/$defs/nonEmpty"},
+        "target": {"$ref": "#/$defs/nonEmpty"},
+        "expected": {"$ref": "#/$defs/nonEmpty"}
+      }
+    },
+    "businessScenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "steps"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]*$"},
+        "source": {"$ref": "#/$defs/nonEmpty"},
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/nonEmpty"}
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["windowSeconds", "samplingIntervalSeconds", "minimumSamples", "dataFreshnessSeconds"],
+      "properties": {
+        "windowSeconds": {"type": "integer", "minimum": 1},
+        "samplingIntervalSeconds": {"type": "integer", "minimum": 1},
+        "minimumSamples": {"type": "integer", "minimum": 1},
+        "dataFreshnessSeconds": {"type": "integer", "minimum": 1}
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "unit", "source", "threshold"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "unit": {"enum": ["ratio", "ms", "s", "count", "bytes", "percent"]},
+          "source": {"$ref": "#/$defs/nonEmpty"},
+          "threshold": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["operator", "value"],
+            "properties": {
+              "operator": {"enum": [">=", "<=", ">", "<", "=="]},
+              "value": {"type": "number"}
+            }
+          }
+        }
+      }
+    },
+    "alertSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "blocking"],
+      "properties": {
+        "source": {"$ref": "#/$defs/nonEmpty"},
+        "blocking": {"type": "boolean"}
+      }
+    },
+    "owner": {"$ref": "#/$defs/nonEmpty"},
+    "runbook": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "owner"],
+      "properties": {
+        "ref": {"$ref": "#/$defs/relativePath"},
+        "owner": {"$ref": "#/$defs/nonEmpty"}
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data", "rollback"],
+      "properties": {
+        "data": {"$ref": "#/$defs/nonEmpty"},
+        "rollback": {"$ref": "#/$defs/nonEmpty"}
+      }
+    },
+    "recoveryPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "owner", "steps"],
+      "properties": {
+        "strategy": {"enum": ["ROLLBACK", "ROLL_FORWARD", "RESTORE"]},
+        "owner": {"$ref": "#/$defs/nonEmpty"},
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/nonEmpty"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nonEmpty": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^\\S(?:.*\\S)?$"},
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:/|^)\\.\\.(?:/|$))(?!.*(?:/|^)\\.(?:/|$))[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*/?$"
+    },
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+  }
+}

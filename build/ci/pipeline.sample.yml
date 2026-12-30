@@ -1,0 +1,17 @@
+# F09 流水线样本（待治理任务接入远程保护设置）
+name: hh-ci
+on: [pull_request]
+jobs:
+  offline-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controlled rules gate
+        run: |
+          test -f build/ci/approved-rules.json
+          python engineering/ci/changed.py --root . --changes changes.json --affected-units governance --executed-checks F03,F06,F07
+      - name: Registered offline checks
+        run: |
+          python -B engineering/checks/F03/check.py
+          python -B engineering/checks/F06/check.py
+          python -B engineering/checks/F07/check.py

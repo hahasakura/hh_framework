@@ -1,0 +1,428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hh:schema:hh-module:1.0",
+  "title": "HH 模块清单 hh-module.json",
+  "description": "单模块资源、能力、接口、动作、审计、迁移、配置、测试与制品来源的版本化声明。schemaVersion 主版本不兼容时拒绝加载。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "moduleId",
+    "semver",
+    "owner",
+    "paths",
+    "sources",
+    "capabilities",
+    "resources",
+    "interfaces",
+    "actions",
+    "writableDirs",
+    "artifacts",
+    "tests"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0",
+      "description": "清单格式主版本；只接受 1.0"
+    },
+    "moduleId": {
+      "$ref": "#/$defs/moduleId"
+    },
+    "semver": {
+      "$ref": "#/$defs/semver"
+    },
+    "owner": {
+      "$ref": "#/$defs/nonEmpty"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/relativePath"
+      },
+      "description": "本模块唯一维护目录；不得与其他模块路径重叠"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/relativePath"
+      },
+      "description": "可追溯来源文件；所有接口与动作的 source 必须在此声明且位于 paths 内"
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/resource"
+      },
+      "description": "单源资源树 MENU -> PAGE -> FEATURE；每个资源只出现一次"
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/interface"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "migrations": {
+      "$ref": "#/$defs/migrations"
+    },
+    "runtimeConfig": {
+      "$ref": "#/$defs/runtimeConfigRef"
+    },
+    "writableDirs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/relativePath"
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/testRef"
+      }
+    }
+  },
+  "$defs": {
+    "nonEmpty": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:/|^)\\.\\.(?:/|$))(?!.*(?:/|^)\\.(?:/|$))[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*/?$"
+    },
+    "moduleId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 96,
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$"
+    },
+    "capabilityId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 96,
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "schemaMainVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+(?:\\.[0-9]+)*$"
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["API", "SDK", "STARTER", "UI", "SERVER"],
+      "properties": {
+        "API": {"type": "boolean"},
+        "SDK": {"type": "boolean"},
+        "STARTER": {"type": "boolean"},
+        "UI": {"type": "boolean"},
+        "SERVER": {"type": "boolean"}
+      },
+      "description": "公共能力在 API、SDK、Starter、UI、服务端五类交付面的适用性；UI=false 允许纯 API 能力独立声明"
+    },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "owner",
+        "delivery",
+        "contract",
+        "authorization",
+        "errors",
+        "idempotency",
+        "timeoutMs",
+        "optionalDependencies",
+        "compatibilitySamples",
+        "health"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/capabilityId"},
+        "version": {"$ref": "#/$defs/semver"},
+        "owner": {"$ref": "#/$defs/nonEmpty"},
+        "delivery": {"$ref": "#/$defs/delivery"},
+        "contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "ref", "version", "digest"],
+          "properties": {
+            "kind": {"enum": ["OPENAPI", "JAVA_INTERFACE", "JSON_SCHEMA", "UI_CONTRACT"]},
+            "ref": {"$ref": "#/$defs/relativePath"},
+            "version": {"$ref": "#/$defs/semver"},
+            "digest": {"$ref": "#/$defs/digest"}
+          }
+        },
+        "authorization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["actions", "dataScope"],
+          "properties": {
+            "actions": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z][a-z0-9_.:-]*$"
+              }
+            },
+            "dataScope": {"enum": ["PUBLIC", "TENANT", "SELF", "SYSTEM"]}
+          }
+        },
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "retryable"],
+            "properties": {
+              "code": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+              "retryable": {"type": "boolean"}
+            }
+          }
+        },
+        "idempotency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": {"enum": ["READ_ONLY", "IDEMPOTENT", "NATURAL_KEY", "NOT_IDEMPOTENT"]},
+            "key": {"type": "string", "minLength": 1, "maxLength": 128},
+            "semantics": {"type": "string", "minLength": 1, "maxLength": 512}
+          },
+          "description": "写动作/副作用能力必须具备非空 semantics；只读能力可为 READ_ONLY"
+        },
+        "timeoutMs": {"type": "integer", "minimum": 1, "maximum": 600000},
+        "optionalDependencies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "version"],
+            "properties": {
+              "id": {"$ref": "#/$defs/capabilityId"},
+              "version": {"$ref": "#/$defs/semver"}
+            }
+          }
+        },
+        "compatibilitySamples": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "contractVersion", "request", "response"],
+            "properties": {
+              "name": {"$ref": "#/$defs/nonEmpty"},
+              "contractVersion": {"$ref": "#/$defs/semver"},
+              "request": {},
+              "response": {}
+            }
+          }
+        },
+        "health": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "target", "condition"],
+          "properties": {
+            "type": {"enum": ["HTTP_PROBE", "CONTRACT_CHECK", "FUNCTION_CHECK"]},
+            "target": {"$ref": "#/$defs/nonEmpty"},
+            "condition": {"$ref": "#/$defs/nonEmpty"}
+          }
+        }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resourceId", "type", "parentId"],
+      "properties": {
+        "resourceId": {"$ref": "#/$defs/capabilityId"},
+        "type": {"enum": ["MENU", "PAGE", "FEATURE"]},
+        "parentId": {
+          "oneOf": [
+            {"type": "null"},
+            {"$ref": "#/$defs/capabilityId"}
+          ]
+        },
+        "title": {"type": "string", "minLength": 1, "maxLength": 128},
+        "actionId": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/capabilityId"}
+        }
+      },
+      "description": "单源资源树节点；目录环、重复资源或未声明父引用将被拒绝"
+    },
+    "interface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["interfaceId", "classification", "protocol", "capabilityId", "source"],
+      "properties": {
+        "interfaceId": {"$ref": "#/$defs/capabilityId"},
+        "classification": {"enum": ["PUBLIC_PROTOCOL", "USER_OPERATION", "INTERNAL_CAPABILITY", "OPEN_CAPABILITY"]},
+        "protocol": {"enum": ["HTTP", "INTERNAL_PORT"]},
+        "method": {"enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]},
+        "path": {"type": "string", "pattern": "^/[A-Za-z0-9._~/{}-]*$"},
+        "operationId": {"type": "string", "pattern": "^[a-z][A-Za-z0-9]*$"},
+        "portName": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]*$"},
+        "capabilityId": {"$ref": "#/$defs/capabilityId"},
+        "source": {"$ref": "#/$defs/relativePath"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"protocol": {"const": "HTTP"}}, "required": ["protocol"]},
+          "then": {"required": ["method", "path", "operationId"]},
+          "else": {"required": ["portName"]}
+        }
+      ]
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actionId", "capabilityId", "kind", "primary", "source"],
+      "properties": {
+        "actionId": {"$ref": "#/$defs/capabilityId"},
+        "capabilityId": {"$ref": "#/$defs/capabilityId"},
+        "kind": {"enum": ["READ_ONLY", "SIDE_EFFECT"]},
+        "primary": {"type": "boolean"},
+        "source": {"$ref": "#/$defs/relativePath"},
+        "interfaceId": {"$ref": "#/$defs/capabilityId"},
+        "internalInterfaceId": {"$ref": "#/$defs/capabilityId"},
+        "resourceId": {"$ref": "#/$defs/capabilityId"},
+        "audit": {"$ref": "#/$defs/auditPolicy"}
+      }
+    },
+    "auditPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "owner", "resource", "fields"],
+      "properties": {
+        "mode": {"enum": ["NONE", "METADATA_ONLY", "ALLOWLIST", "CHANGE_DIFF"]},
+        "owner": {"$ref": "#/$defs/nonEmpty"},
+        "resource": {"$ref": "#/$defs/nonEmpty"},
+        "fields": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[a-z][A-Za-z0-9_.-]*$"}
+        }
+      }
+    },
+    "migrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "directory", "historyTable", "requiredDialect"],
+      "properties": {
+        "owner": {"$ref": "#/$defs/nonEmpty"},
+        "directory": {"$ref": "#/$defs/relativePath"},
+        "historyTable": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "requiredDialect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["product", "minVersion"],
+          "properties": {
+            "product": {"enum": ["postgresql"]},
+            "minVersion": {"pattern": "^[0-9]+(?:\\.[0-9]+)*$"},
+            "driver": {"type": "string", "minLength": 1},
+            "modes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "scripts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "file", "checksum"],
+            "properties": {
+              "version": {"type": "string", "pattern": "^V[0-9]+__[A-Za-z0-9_]+$"},
+              "file": {"$ref": "#/$defs/relativePath"},
+              "checksum": {"$ref": "#/$defs/digest"}
+            }
+          }
+        }
+      }
+    },
+    "runtimeConfigRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaRef", "schemaId", "schemaVersion", "digest"],
+      "properties": {
+        "schemaRef": {"$ref": "#/$defs/relativePath"},
+        "schemaId": {"type": "string", "pattern": "^urn:hh:[a-z0-9:._-]+$"},
+        "schemaVersion": {"$ref": "#/$defs/schemaMainVersion"},
+        "digest": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "ref", "digest"],
+      "properties": {
+        "name": {"$ref": "#/$defs/nonEmpty"},
+        "kind": {"enum": ["JAR", "STATIC", "IMAGE", "PACKAGE"]},
+        "ref": {"$ref": "#/$defs/relativePath"},
+        "digest": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "testRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["testId", "kind", "ref"],
+      "properties": {
+        "testId": {"type": "string", "pattern": "^[A-Z][A-Z0-9-]+$"},
+        "kind": {"enum": ["UNIT", "CONTRACT", "INTEGRATION", "E2E", "SMOKE"]},
+        "ref": {"$ref": "#/$defs/relativePath"}
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1.0",
+  "offlineChecks": [
+    {"id": "F03", "name": "所有权与改动路径检查", "command": ["python3", "-B", "engineering/checks/F03/check.py"]},
+    {"id": "F06", "name": "定义模块与工作区清单校验", "command": ["python3", "-B", "engineering/checks/F06/check.py"]},
+    {"id": "F07", "name": "应用与组合清单离线检查", "command": ["python3", "-B", "engineering/checks/F07/check.py"]}
+  ]
+}

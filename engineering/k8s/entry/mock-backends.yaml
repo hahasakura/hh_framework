@@ -1,0 +1,300 @@
+# K05 最小入口测试后端（仅用于验证 host -> 服务命中与同源 BFF，不是业务实现）
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-entry-auth-html
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh.local/entry-id: auth-center
+data:
+  index.html: "entry=auth-center\n"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-entry-app-a-html
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh.local/entry-id: app-a
+data:
+  index.html: "entry=app-a\n"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-entry-app-b-html
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh.local/entry-id: app-b
+data:
+  index.html: "entry=app-b\n"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-entry-admin-html
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh.local/entry-id: admin-console
+data:
+  index.html: "entry=admin-console\n"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hh-entry-auth
+  namespace: hh-test
+  labels:
+    app: hh-entry-auth
+    app.kubernetes.io/part-of: hh-framework
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hh-entry-auth
+  template:
+    metadata:
+      labels:
+        app: hh-entry-auth
+        app.kubernetes.io/part-of: hh-framework
+    spec:
+      serviceAccountName: hh-runtime
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: k8s-node01
+      containers:
+        - name: static-entry
+          image: registry.cn-hangzhou.aliyuncs.com/acs/nginx:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+              readOnly: true
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+      volumes:
+        - name: html
+          configMap:
+            name: hh-entry-auth-html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hh-entry-auth
+  namespace: hh-test
+  labels:
+    app: hh-entry-auth
+    app.kubernetes.io/part-of: hh-framework
+spec:
+  type: ClusterIP
+  selector:
+    app: hh-entry-auth
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hh-entry-app-a
+  namespace: hh-test
+  labels:
+    app: hh-entry-app-a
+    app.kubernetes.io/part-of: hh-framework
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hh-entry-app-a
+  template:
+    metadata:
+      labels:
+        app: hh-entry-app-a
+        app.kubernetes.io/part-of: hh-framework
+    spec:
+      serviceAccountName: hh-runtime
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: k8s-node01
+      containers:
+        - name: static-entry
+          image: registry.cn-hangzhou.aliyuncs.com/acs/nginx:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+              readOnly: true
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+      volumes:
+        - name: html
+          configMap:
+            name: hh-entry-app-a-html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hh-entry-app-a
+  namespace: hh-test
+  labels:
+    app: hh-entry-app-a
+    app.kubernetes.io/part-of: hh-framework
+spec:
+  type: ClusterIP
+  selector:
+    app: hh-entry-app-a
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hh-entry-app-b
+  namespace: hh-test
+  labels:
+    app: hh-entry-app-b
+    app.kubernetes.io/part-of: hh-framework
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hh-entry-app-b
+  template:
+    metadata:
+      labels:
+        app: hh-entry-app-b
+        app.kubernetes.io/part-of: hh-framework
+    spec:
+      serviceAccountName: hh-runtime
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: k8s-node01
+      containers:
+        - name: static-entry
+          image: registry.cn-hangzhou.aliyuncs.com/acs/nginx:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+              readOnly: true
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+      volumes:
+        - name: html
+          configMap:
+            name: hh-entry-app-b-html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hh-entry-app-b
+  namespace: hh-test
+  labels:
+    app: hh-entry-app-b
+    app.kubernetes.io/part-of: hh-framework
+spec:
+  type: ClusterIP
+  selector:
+    app: hh-entry-app-b
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hh-entry-admin
+  namespace: hh-test
+  labels:
+    app: hh-entry-admin
+    app.kubernetes.io/part-of: hh-framework
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hh-entry-admin
+  template:
+    metadata:
+      labels:
+        app: hh-entry-admin
+        app.kubernetes.io/part-of: hh-framework
+    spec:
+      serviceAccountName: hh-runtime
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: k8s-node01
+      containers:
+        - name: static-entry
+          image: registry.cn-hangzhou.aliyuncs.com/acs/nginx:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+              readOnly: true
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+      volumes:
+        - name: html
+          configMap:
+            name: hh-entry-admin-html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hh-entry-admin
+  namespace: hh-test
+  labels:
+    app: hh-entry-admin
+    app.kubernetes.io/part-of: hh-framework
+spec:
+  type: ClusterIP
+  selector:
+    app: hh-entry-admin
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

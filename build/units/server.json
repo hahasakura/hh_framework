@@ -1,0 +1,18 @@
+{
+  "unit_id": "platform-server",
+  "owner": "宿主维护人",
+  "paths": [
+    "platform/"
+  ],
+  "produces": [
+    "hh-server"
+  ],
+  "consumes": [
+    "hh-contracts",
+    "hh-framework",
+    "hh-release-lib"
+  ],
+  "entry": "platform/runtime/boot/pom.xml",
+  "version_source": "versions.platform-server",
+  "boot": "platform/runtime/boot/"
+}

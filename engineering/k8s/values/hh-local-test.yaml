@@ -1,0 +1,30 @@
+target:
+  clusterId: "local-test"
+  namespace: "hh-test"
+  milestone: "V0.1"
+image:
+  repository: "registry.local/hh/hh-server"
+  tag: "0.1.0"
+frontend:
+  repository: "registry.local/hh/hh-web"
+  tag: "0.1.0"
+staticPackage:
+  version: "0.1.0-test"
+  digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+runtimeConfig:
+  schemaVersion: "1.0"
+  appId: "sandbox-web"
+  configVersion: "test-1"
+  apiBase: "/api"
+  loginPath: "/login"
+  featureFlags:
+    baseRuntime: true
+    probeRefresh: true
+secretRefs:
+  - name: hh-db-runtime
+    key: DATABASE_URL
+    env: HH_DATABASE_URL
+ingress:
+  enabled: true
+  className: "nginx"
+  host: "hh-test.local.test"

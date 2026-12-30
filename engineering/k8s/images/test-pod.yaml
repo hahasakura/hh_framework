@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: __POD_NAME__
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh.local/check: k04-image-delivery
+spec:
+  restartPolicy: Never
+  serviceAccountName: hh-runtime
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+  containers:
+    - name: hh-server
+      image: __IMAGE_REF__
+      imagePullPolicy: Never
+      ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+      env:
+        - name: HH_PROBE
+          value: __PROBE_REF__
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "256Mi"
+        limits:
+          cpu: "1"
+          memory: "512Mi"
+      readinessProbe:
+        httpGet:
+          path: /v1/health/ready
+          port: http
+          httpHeaders:
+            - name: X-Probe-Ref
+              value: __PROBE_REF__
+        initialDelaySeconds: 10
+        periodSeconds: 2
+        timeoutSeconds: 2
+        failureThreshold: 90
+      livenessProbe:
+        httpGet:
+          path: /v1/health/live
+          port: http
+          httpHeaders:
+            - name: X-Probe-Ref
+              value: __PROBE_REF__
+        initialDelaySeconds: 90
+        periodSeconds: 10
+        timeoutSeconds: 2
+        failureThreshold: 6
+      volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+  volumes:
+    - name: tmp
+      emptyDir: {}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "imageRef": "hh-framework/hh-server:0.1.0-k04-c67cb6de2751",
+  "normalizedRef": "docker.io/hh-framework/hh-server:0.1.0-k04-c67cb6de2751",
+  "repoAlias": "hh-framework/hh-server",
+  "imageVersion": "0.1.0",
+  "immutableTag": "0.1.0-k04-c67cb6de2751",
+  "digests": {
+    "jarSha256": "sha256:5a1541b61e24337c94b43b872562dba50b9f239c17e240a1d81070ab394ee73c",
+    "staticPackageSha256": "sha256:3aba0f041a7f8e1ca96303368057f10d28c13a52a1f28b47361433968f7db2d0",
+    "combinedInputSha256": "sha256:c67cb6de2751ee74fa79167770c5eb84e47a3045b078ace7ec9c50c880ea9944",
+    "dockerImageId": "sha256:a54cfad4bceb9272b91a3f7e8658ff486cd39f04ab8d4f8d1ef6e2804a646014",
+    "containerdConfigId": "sha256:ed6a03ced457da84b6ab0fc21b31c05ad8f3563e8f98f5dd349967cee44eb94d",
+    "imageTarSha256": "fba74e25ee76a7e1fa7f8ec2fa19a3aa9f89c5c572f57615f47650def1ce4b19"
+  },
+  "labels": {
+    "hh.jar.sha256": "sha256:5a1541b61e24337c94b43b872562dba50b9f239c17e240a1d81070ab394ee73c",
+    "hh.static.sha256": "sha256:3aba0f041a7f8e1ca96303368057f10d28c13a52a1f28b47361433968f7db2d0",
+    "hh.repo.alias": "hh-framework/hh-server",
+    "hh.image.version": "0.1.0"
+  },
+  "builder": "Docker 29.10.2 on build host, local imported base postgres:15 glibc libs + jlink JRE 21.0.13.1",
+  "deliveryPath": "docker save -> local import path -> ctr -n k8s.io images import on k8s-master01/k8s-node01/k8s-node02",
+  "runtime": "containerd://2.4.1; OpenJDK 21.0.13.1",
+  "immutableTagRule": "已有标签内容不一致时必须停止且不得覆盖；同摘要复用。"
+}

@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hh-server
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hh.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+  annotations:
+    hh.local/runtime-config-digest: {{ sha256sum (.Values.runtimeConfig | toJson) | quote }}
+    hh.local/static-digest: {{ .Values.staticPackage.digest | quote }}
+spec:
+  replicas: {{ .Values.deployment.replicas }}
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hh-local
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hh-local
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: backend
+      annotations:
+        hh.local/runtime-config-digest: {{ sha256sum (.Values.runtimeConfig | toJson) | quote }}
+        hh.local/static-digest: {{ .Values.staticPackage.digest | quote }}
+    spec:
+      serviceAccountName: {{ include "hh.runtimeServiceAccount" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: hh-server
+          image: {{ include "hh.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            - name: HH_RUNTIME_CONFIG_PATH
+              value: /etc/hh/public/runtime-config.json
+            - name: HH_STATIC_MANIFEST_PATH
+              value: /etc/hh/static/static-manifest.json
+            - name: HH_MODULE_MANIFEST_PATH
+              value: /etc/hh/modules/modules.json
+            {{- range .Values.secretRefs }}
+            - name: {{ .env }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .name }}
+                  key: {{ .key }}
+            {{- end }}
+          resources:
+            requests:
+              cpu: {{ .Values.resources.requests.cpu | quote }}
+              memory: {{ .Values.resources.requests.memory | quote }}
+            limits:
+              cpu: {{ .Values.resources.limits.cpu | quote }}
+              memory: {{ .Values.resources.limits.memory | quote }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.liveness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.readiness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+          volumeMounts:
+            - name: runtime-config
+              mountPath: /etc/hh/public
+              readOnly: true
+            - name: static-manifest
+              mountPath: /etc/hh/static
+              readOnly: true
+            - name: module-manifest
+              mountPath: /etc/hh/modules
+              readOnly: true
+      volumes:
+        - name: runtime-config
+          configMap:
+            name: hh-runtime-config
+        - name: static-manifest
+          configMap:
+            name: hh-static-manifest
+        - name: module-manifest
+          configMap:
+            name: hh-module-manifest

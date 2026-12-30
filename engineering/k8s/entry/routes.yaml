@@ -1,0 +1,200 @@
+# K05 浏览器入口路由表：host, entry_id, tls_ref -> HTTPS 路由
+# 目标环境：hh-dev / hh-test；本卡在 hh-test 验收；入口实现：ingress-nginx NodePort HTTPS 30290
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-entry-route-table
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh.local/component: browser-entry
+data:
+  routes.json: |
+    {
+      "schemaVersion": "1.0",
+      "ingressImplementation": "nginx",
+      "tlsRef": "hh-entry-tls-k05",
+      "nodeIp": "192.168.213.133",
+      "httpsNodePort": 30290,
+      "dnsMode": "nip.io",
+      "workstationHosts": [
+        "auth.192.168.213.133.nip.io",
+        "app-a.192.168.213.133.nip.io",
+        "app-b.192.168.213.133.nip.io",
+        "admin.192.168.213.133.nip.io"
+      ],
+      "clusterDns": "CoreDNS 上游解析 + nip.io 通配映射到 192.168.213.133",
+      "logPolicy": {"queryString": "not_logged", "credentials": "never_logged", "accessLog": "disabled_per_ingress"},
+      "routes": [
+        {
+          "host": "auth.192.168.213.133.nip.io",
+          "entry_id": "auth-center",
+          "namespace": "hh-test",
+          "service": "hh-entry-auth",
+          "tls_ref": "hh-entry-tls-k05",
+          "sameOriginBff": true,
+          "loginCallback": "/bff/auth/callback",
+          "logoutCallback": "/bff/auth/logout-callback",
+          "sessionCookie": "__Host-hh-session; Path=/; Secure; HttpOnly; SameSite=Lax"
+        },
+        {
+          "host": "app-a.192.168.213.133.nip.io",
+          "entry_id": "app-a",
+          "namespace": "hh-test",
+          "service": "hh-entry-app-a",
+          "tls_ref": "hh-entry-tls-k05",
+          "sameOriginBff": true,
+          "loginCallback": "/bff/auth/callback",
+          "logoutCallback": "/bff/auth/logout-callback",
+          "sessionCookie": "__Host-hh-session; Path=/; Secure; HttpOnly; SameSite=Lax"
+        },
+        {
+          "host": "app-b.192.168.213.133.nip.io",
+          "entry_id": "app-b",
+          "namespace": "hh-test",
+          "service": "hh-entry-app-b",
+          "tls_ref": "hh-entry-tls-k05",
+          "sameOriginBff": true,
+          "loginCallback": "/bff/auth/callback",
+          "logoutCallback": "/bff/auth/logout-callback",
+          "sessionCookie": "__Host-hh-session; Path=/; Secure; HttpOnly; SameSite=Lax"
+        },
+        {
+          "host": "admin.192.168.213.133.nip.io",
+          "entry_id": "admin-console",
+          "namespace": "hh-test",
+          "service": "hh-entry-admin",
+          "tls_ref": "hh-entry-tls-k05",
+          "sameOriginBff": true,
+          "loginCallback": "/bff/auth/callback",
+          "logoutCallback": "/bff/auth/logout-callback",
+          "sessionCookie": "__Host-hh-session; Path=/; Secure; HttpOnly; SameSite=Lax"
+        }
+      ],
+      "callbacks": [
+        "https://auth.192.168.213.133.nip.io:30290/bff/auth/callback",
+        "https://auth.192.168.213.133.nip.io:30290/bff/auth/logout-callback",
+        "https://app-a.192.168.213.133.nip.io:30290/bff/auth/callback",
+        "https://app-a.192.168.213.133.nip.io:30290/bff/auth/logout-callback",
+        "https://app-b.192.168.213.133.nip.io:30290/bff/auth/callback",
+        "https://app-b.192.168.213.133.nip.io:30290/bff/auth/logout-callback",
+        "https://admin.192.168.213.133.nip.io:30290/bff/auth/callback",
+        "https://admin.192.168.213.133.nip.io:30290/bff/auth/logout-callback"
+      ]
+    }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hh-entry-auth
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh.local/entry-id: auth-center
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/enable-access-log: "false"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["auth.192.168.213.133.nip.io"]
+      secretName: hh-entry-tls-k05
+  rules:
+    - host: auth.192.168.213.133.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hh-entry-auth
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hh-entry-app-a
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh.local/entry-id: app-a
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/enable-access-log: "false"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["app-a.192.168.213.133.nip.io"]
+      secretName: hh-entry-tls-k05
+  rules:
+    - host: app-a.192.168.213.133.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hh-entry-app-a
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hh-entry-app-b
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh.local/entry-id: app-b
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/enable-access-log: "false"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["app-b.192.168.213.133.nip.io"]
+      secretName: hh-entry-tls-k05
+  rules:
+    - host: app-b.192.168.213.133.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hh-entry-app-b
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hh-entry-admin
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh.local/entry-id: admin-console
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/enable-access-log: "false"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["admin.192.168.213.133.nip.io"]
+      secretName: hh-entry-tls-k05
+  rules:
+    - host: admin.192.168.213.133.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hh-entry-admin
+                port:
+                  number: 80

@@ -1,0 +1,183 @@
+{
+  "schemaVersion": "1.0",
+  "moduleId": "hh.sandbox.ui",
+  "semver": "1.0.0",
+  "owner": "前端维护人",
+  "description": "沙箱双端应用：Web 基础运行页与同源探针读取",
+  "paths": [
+    "applications/sandbox-web/"
+  ],
+  "sources": [
+    "applications/sandbox-web/src/pages/Home.tsx",
+    "applications/sandbox-web/src/services/runtime.ts",
+    "applications/sandbox-web/config/config.ts"
+  ],
+  "capabilities": [
+    {
+      "id": "hh.sandbox.home",
+      "version": "1.0.0",
+      "delivery": {
+        "API": true,
+        "SDK": false,
+        "STARTER": false,
+        "UI": true,
+        "SERVER": true
+      },
+      "contract": {
+        "kind": "UI_CONTRACT",
+        "ref": "applications/sandbox-web/src/services/runtime.ts",
+        "version": "1.0.0",
+        "digest": "sha256:dbd4c4ccb563bfae05ffb50da77997c7af697b9e34b42b7eac289bdc7636fc7a"
+      },
+      "authorization": {
+        "actions": [
+          "probe.read",
+          "note.submit"
+        ],
+        "dataScope": "TENANT"
+      },
+      "errors": [
+        {
+          "code": "NOT_VISIBLE",
+          "retryable": false
+        },
+        {
+          "code": "UNAVAILABLE",
+          "retryable": true
+        }
+      ],
+      "idempotency": {
+        "mode": "IDEMPOTENT",
+        "key": "actionId",
+        "semantics": "同一 actionId 与规范化备注摘要重放时返回首次提交结果，不重复产生副作用"
+      },
+      "timeoutMs": 2000,
+      "optionalDependencies": [
+        {
+          "id": "hh.probe.read",
+          "version": "1.0.0"
+        }
+      ],
+      "compatibilitySamples": [
+        {
+          "name": "home-ready-v1",
+          "contractVersion": "1.0.0",
+          "request": {
+            "method": "GET",
+            "path": "/v1/version"
+          },
+          "response": {
+            "status": 200,
+            "version": "0.1.0"
+          }
+        }
+      ],
+      "health": {
+        "type": "HTTP_PROBE",
+        "target": "/v1/health/ready",
+        "condition": "status == 200"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "resourceId": "menu.home",
+      "type": "MENU",
+      "parentId": null,
+      "title": "基础运行"
+    },
+    {
+      "resourceId": "page.home",
+      "type": "PAGE",
+      "parentId": "menu.home",
+      "title": "基础运行页"
+    },
+    {
+      "resourceId": "feature.home",
+      "type": "FEATURE",
+      "parentId": "page.home",
+      "title": "查看基础运行",
+      "actionId": [
+        "sandbox.home.read",
+        "sandbox.home.submit"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "interfaceId": "http.version",
+      "classification": "PUBLIC_PROTOCOL",
+      "protocol": "HTTP",
+      "method": "GET",
+      "path": "/v1/version",
+      "operationId": "getVersion",
+      "capabilityId": "hh.sandbox.home",
+      "source": "applications/sandbox-web/src/services/runtime.ts"
+    },
+    {
+      "interfaceId": "http.note.submit",
+      "classification": "USER_OPERATION",
+      "protocol": "HTTP",
+      "method": "POST",
+      "path": "/v1/notes",
+      "operationId": "submitNote",
+      "capabilityId": "hh.sandbox.home",
+      "source": "applications/sandbox-web/src/services/runtime.ts"
+    },
+    {
+      "interfaceId": "internal.audit",
+      "classification": "INTERNAL_CAPABILITY",
+      "protocol": "INTERNAL_PORT",
+      "portName": "audit.record",
+      "capabilityId": "hh.sandbox.home",
+      "source": "applications/sandbox-web/src/pages/Home.tsx"
+    }
+  ],
+  "actions": [
+    {
+      "actionId": "sandbox.home.read",
+      "capabilityId": "hh.sandbox.home",
+      "kind": "READ_ONLY",
+      "primary": true,
+      "source": "applications/sandbox-web/src/pages/Home.tsx",
+      "interfaceId": "http.version",
+      "resourceId": "feature.home"
+    },
+    {
+      "actionId": "sandbox.home.submit",
+      "capabilityId": "hh.sandbox.home",
+      "kind": "SIDE_EFFECT",
+      "primary": false,
+      "source": "applications/sandbox-web/src/pages/Home.tsx",
+      "interfaceId": "http.note.submit",
+      "internalInterfaceId": "internal.audit",
+      "resourceId": "feature.home",
+      "audit": {
+        "mode": "ALLOWLIST",
+        "owner": "前端维护人",
+        "resource": "sandbox.note",
+        "fields": [
+          "remark"
+        ]
+      }
+    }
+  ],
+  "writableDirs": [
+    "applications/sandbox-web/"
+  ],
+  "artifacts": [
+    {
+      "name": "sandbox-web",
+      "kind": "STATIC",
+      "ref": "applications/sandbox-web/package.json",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "tests": [
+    {
+      "testId": "TEST-006-AC01",
+      "kind": "E2E",
+      "ref": "applications/sandbox-web/tests/home.test.tsx"
+    }
+  ]
+}

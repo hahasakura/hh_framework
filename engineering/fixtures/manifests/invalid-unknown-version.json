@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "2.0",
+  "moduleId": "hh.probe.api",
+  "semver": "1.0.0",
+  "owner": "宿主维护人",
+  "description": "无 UI 的探针 API 模块",
+  "paths": [
+    "contracts/",
+    "platform/runtime/boot/"
+  ],
+  "sources": [
+    "contracts/src/main/java/hh/contracts/Probe.java",
+    "platform/runtime/boot/src/main/java/hh/boot/Bootstrap.java",
+    "platform/runtime/boot/src/test/java/hh/boot/ShellTest.java"
+  ],
+  "capabilities": [
+    {
+      "id": "hh.probe.read",
+      "version": "1.0.0",
+      "owner": "宿主维护人",
+      "delivery": {
+        "API": true,
+        "SDK": true,
+        "STARTER": true,
+        "UI": false,
+        "SERVER": true
+      },
+      "contract": {
+        "kind": "JAVA_INTERFACE",
+        "ref": "contracts/src/main/java/hh/contracts/Probe.java",
+        "version": "1.0.0",
+        "digest": "sha256:ae99c14b420669e201dbb520f252dd828dd15c211353aa7dffdf0fe3dfe126ef"
+      },
+      "authorization": {
+        "actions": [
+          "probe.read"
+        ],
+        "dataScope": "PUBLIC"
+      },
+      "errors": [
+        {
+          "code": "INVALID_INPUT",
+          "retryable": false
+        },
+        {
+          "code": "UNAVAILABLE",
+          "retryable": true
+        }
+      ],
+      "idempotency": {
+        "mode": "READ_ONLY",
+        "semantics": "只读探针不产生副作用"
+      },
+      "timeoutMs": 1000,
+      "optionalDependencies": [],
+      "compatibilitySamples": [
+        {
+          "name": "live-probe-v1",
+          "contractVersion": "1.0.0",
+          "request": {
+            "method": "GET",
+            "path": "/v1/health/live"
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "status": "UP"
+            }
+          }
+        }
+      ],
+      "health": {
+        "type": "HTTP_PROBE",
+        "target": "/v1/health/live",
+        "condition": "status == 200"
+      }
+    }
+  ],
+  "resources": [],
+  "interfaces": [
+    {
+      "interfaceId": "http.live",
+      "classification": "PUBLIC_PROTOCOL",
+      "protocol": "HTTP",
+      "method": "GET",
+      "path": "/v1/health/live",
+      "operationId": "getLive",
+      "capabilityId": "hh.probe.read",
+      "source": "platform/runtime/boot/src/main/java/hh/boot/Bootstrap.java"
+    }
+  ],
+  "actions": [
+    {
+      "actionId": "probe.read",
+      "capabilityId": "hh.probe.read",
+      "kind": "READ_ONLY",
+      "primary": true,
+      "source": "platform/runtime/boot/src/main/java/hh/boot/Bootstrap.java",
+      "interfaceId": "http.live"
+    }
+  ],
+  "migrations": {
+    "owner": "宿主维护人",
+    "directory": "platform/runtime/boot/",
+    "historyTable": "flyway_schema_history",
+    "requiredDialect": {
+      "product": "postgresql",
+      "minVersion": "16",
+      "driver": "org.postgresql:postgresql:42.7.4",
+      "modes": [
+        "READ_COMMITTED"
+      ]
+    }
+  },
+  "writableDirs": [
+    "platform/runtime/boot/"
+  ],
+  "artifacts": [
+    {
+      "name": "hh-server",
+      "kind": "JAR",
+      "ref": "platform/runtime/boot/pom.xml",
+      "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  ],
+  "tests": [
+    {
+      "testId": "TEST-005-AC01",
+      "kind": "INTEGRATION",
+      "ref": "platform/runtime/boot/src/test/java/hh/boot/ShellTest.java"
+    }
+  ]
+}

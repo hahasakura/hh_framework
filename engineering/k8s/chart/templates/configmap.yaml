@@ -1,0 +1,36 @@
+{{- $runtimeJson := .Values.runtimeConfig | toJson -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-runtime-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hh.labels" . | nindent 4 }}
+  annotations:
+    hh.local/config-schema: "urn:hh:web:runtime-config:1.0"
+    hh.local/config-digest: {{ sha256sum $runtimeJson | quote }}
+data:
+  runtime-config.json: |
+{{ $runtimeJson | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-static-manifest
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hh.labels" . | nindent 4 }}
+data:
+  static-manifest.json: |
+    {{ dict "version" .Values.staticPackage.version "digest" .Values.staticPackage.digest "frontendImage" (include "hh.frontendImage" .) | toJson | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-module-manifest
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hh.labels" . | nindent 4 }}
+data:
+  modules.json: |
+    {{ dict "milestone" .Values.target.milestone "enabled" .Values.modules.enabled "readiness" "/readyz" "migrationRoles" .Values.migrations.moduleRoles | toJson | indent 4 }}

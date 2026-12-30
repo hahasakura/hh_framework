@@ -1,0 +1,294 @@
+{
+  "schema": 1,
+  "units": {
+    "contracts": "contracts.json",
+    "framework": "framework.json",
+    "governance": "governance.json",
+    "release": "release.json",
+    "server": "server.json",
+    "ui": "ui.json"
+  },
+  "modules": {
+    "iam": {
+      "unit": "platform-server",
+      "sources": [
+        "platform/identity/"
+      ],
+      "port": "iam.api",
+      "allows": [],
+      "migration": "platform/identity/migrations/",
+      "role": "hh_iam_writer",
+      "flag": "modules.iam.enabled",
+      "present": false,
+      "assembly": "hh-server.lock#iam"
+    },
+    "basic": {
+      "unit": "platform-server",
+      "sources": [
+        "platform/dictionary/",
+        "platform/settings/",
+        "platform/numbering/"
+      ],
+      "port": "basic.api",
+      "allows": [],
+      "migration": "platform/dictionary/migrations/",
+      "role": "hh_basic_writer",
+      "flag": "modules.basic.enabled",
+      "present": false,
+      "assembly": "hh-server.lock#basic"
+    },
+    "file": {
+      "unit": "platform-server",
+      "sources": [
+        "platform/file/",
+        "platform/data-transfer/"
+      ],
+      "port": "file.api",
+      "allows": [],
+      "migration": "platform/file/migrations/",
+      "role": "hh_file_writer",
+      "flag": "modules.file.enabled",
+      "present": false,
+      "assembly": "hh-server.lock#file"
+    },
+    "message": {
+      "unit": "platform-server",
+      "sources": [
+        "platform/messaging/",
+        "platform/realtime/"
+      ],
+      "port": "message.api",
+      "allows": [],
+      "migration": "platform/messaging/migrations/",
+      "role": "hh_message_writer",
+      "flag": "modules.message.enabled",
+      "present": false,
+      "assembly": "hh-server.lock#message"
+    },
+    "workflow": {
+      "unit": "platform-server",
+      "sources": [
+        "platform/approval/"
+      ],
+      "port": "workflow.api",
+      "allows": [
+        "iam"
+      ],
+      "migration": "platform/approval/migrations/",
+      "role": "hh_workflow_writer",
+      "flag": "modules.workflow.enabled",
+      "present": false,
+      "assembly": "hh-server.lock#workflow"
+    },
+    "open": {
+      "unit": "platform-server",
+      "sources": [
+        "platform/open-platform/",
+        "platform/gateway/"
+      ],
+      "port": "open.api",
+      "allows": [],
+      "migration": "platform/open-platform/migrations/",
+      "role": "hh_open_writer",
+      "flag": "modules.open.enabled",
+      "present": false,
+      "assembly": "hh-server.lock#open"
+    },
+    "ops": {
+      "unit": "platform-server",
+      "sources": [
+        "platform/audit/",
+        "platform/jobs/",
+        "platform/events/",
+        "platform/runtime/observability/"
+      ],
+      "port": "ops.api",
+      "allows": [],
+      "migration": "platform/audit/migrations/",
+      "role": "hh_ops_writer",
+      "flag": "modules.ops.enabled",
+      "present": false,
+      "assembly": "hh-server.lock#ops"
+    },
+    "release": {
+      "unit": "platform-release",
+      "sources": [
+        "release/"
+      ],
+      "port": "release.api",
+      "allows": [],
+      "migration": "release/migrations/",
+      "role": "hh_release_writer",
+      "flag": "modules.release.enabled",
+      "present": false,
+      "assembly": "hh-server.lock#release"
+    }
+  },
+  "centers": [
+    {
+      "name": "应用管理",
+      "writer": "iam",
+      "capability": "应用与客户端登记",
+      "writes": [
+        "iam.application"
+      ],
+      "decision": "仅开放公开端口，拆分前复核写权和版本兼容"
+    },
+    {
+      "name": "身份认证",
+      "writer": "iam",
+      "capability": "主体与令牌签发",
+      "writes": [
+        "iam.principal"
+      ],
+      "decision": "仅开放公开端口，拆分前复核写权和版本兼容"
+    },
+    {
+      "name": "组织与权限",
+      "writer": "iam",
+      "capability": "成员与授权",
+      "writes": [
+        "iam.membership"
+      ],
+      "decision": "仅开放公开端口，拆分前复核写权和版本兼容"
+    },
+    {
+      "name": "基础数据",
+      "writer": "basic",
+      "capability": "字典与编号",
+      "writes": [
+        "basic.dictionary"
+      ],
+      "decision": "仅开放公开端口，拆分前复核写权和版本兼容"
+    },
+    {
+      "name": "通用业务",
+      "writer": "file",
+      "capability": "文件与数据交换",
+      "writes": [
+        "file.file_object"
+      ],
+      "decision": "仅开放公开端口，拆分前复核写权和版本兼容"
+    },
+    {
+      "name": "消息通知",
+      "writer": "message",
+      "capability": "消息与收件箱",
+      "writes": [
+        "message.inbox"
+      ],
+      "decision": "仅开放公开端口，拆分前复核写权和版本兼容"
+    },
+    {
+      "name": "流程协同",
+      "writer": "workflow",
+      "capability": "流程与待办",
+      "writes": [
+        "workflow.work_item"
+      ],
+      "decision": "仅开放公开端口，拆分前复核写权和版本兼容"
+    },
+    {
+      "name": "开放集成",
+      "writer": "open",
+      "capability": "能力授予",
+      "writes": [
+        "open.capability_grant"
+      ],
+      "decision": "仅开放公开端口，拆分前复核写权和版本兼容"
+    },
+    {
+      "name": "安全治理",
+      "writer": "ops",
+      "capability": "审计与事件投递",
+      "writes": [
+        "ops.audit_event"
+      ],
+      "decision": "仅开放公开端口，拆分前复核写权和版本兼容"
+    },
+    {
+      "name": "版本中心",
+      "writer": "release",
+      "capability": "兼容判定与部署回执",
+      "writes": [
+        "release.deployment_receipt"
+      ],
+      "decision": "仅开放公开端口，拆分前复核写权和版本兼容"
+    }
+  ],
+  "entries": [
+    {
+      "code": "IAM",
+      "route": "/admin",
+      "prefix": "iam",
+      "modules": [
+        "iam"
+      ],
+      "unit": "platform-ui"
+    },
+    {
+      "code": "BASIC",
+      "route": "/basic",
+      "prefix": "basic",
+      "modules": [
+        "basic"
+      ],
+      "unit": "platform-ui"
+    },
+    {
+      "code": "COMMON",
+      "route": "/common",
+      "prefix": "common",
+      "modules": [
+        "file",
+        "message"
+      ],
+      "unit": "platform-ui"
+    },
+    {
+      "code": "WORKFLOW",
+      "route": "/workflow",
+      "prefix": "workflow",
+      "modules": [
+        "workflow"
+      ],
+      "unit": "platform-ui"
+    },
+    {
+      "code": "OPEN",
+      "route": "/open",
+      "prefix": "open",
+      "modules": [
+        "open"
+      ],
+      "unit": "platform-ui"
+    },
+    {
+      "code": "OPS",
+      "route": "/ops",
+      "prefix": "ops",
+      "modules": [
+        "ops"
+      ],
+      "unit": "platform-ui"
+    },
+    {
+      "code": "RELEASE",
+      "route": "/release",
+      "prefix": "release",
+      "modules": [
+        "release"
+      ],
+      "unit": "platform-release"
+    }
+  ],
+  "distribution": {
+    "after": [
+      "hh-server",
+      "hh-ui",
+      "release-web",
+      "hh-checks"
+    ],
+    "owner": "platform-release"
+  }
+}

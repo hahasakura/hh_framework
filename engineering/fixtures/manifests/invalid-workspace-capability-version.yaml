@@ -1,0 +1,24 @@
+schemaVersion: '1.0'
+workspaceId: hh-sample
+owner: 宿主维护人
+framework:
+  name: hh-framework
+  version: 0.1.0
+template:
+  id: ant-design-pro
+  version: 6.0.3
+apps:
+- appId: sandbox-web
+  manifest: engineering/fixtures/manifests/invalid-capability-version.yaml
+modules:
+- moduleId: hh.sandbox.ui
+  manifest: engineering/fixtures/manifests/module-dual.json
+- moduleId: hh.probe.api
+  manifest: engineering/fixtures/manifests/module-api-only.json
+inputs:
+- engineering/fixtures/manifests/invalid-capability-version.yaml
+- engineering/fixtures/manifests/module-dual.json
+- engineering/fixtures/manifests/module-api-only.json
+allowedWritePaths:
+- applications/sandbox-web/
+- platform/runtime/boot/
