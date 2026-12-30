@@ -22,7 +22,7 @@ jobs:
       - name: Install Python dependencies
         run: pip install jsonschema pyyaml
       - name: Setup Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v5
         with:
           version: v3.18.4
       - name: Check docs
