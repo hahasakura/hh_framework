@@ -209,12 +209,12 @@ def run(context):
     ns = {"m": "http://maven.apache.org/POM/4.0.0"}
     pom = ET.parse(POM).getroot()
     projects = pom.findall("m:project", ns)
-    if len(projects) != 5 or projects[0].findtext("m:parent/m:version", namespaces=ns) != "3.5.13":
+    if len(projects) != 5 or projects[0].findtext("m:parent/m:version", namespaces=ns) != "4.2.1":
         raise AssertionError("effective pom projects")
     if projects[0].findtext("m:properties/m:java.version", namespaces=ns) != "21":
         raise AssertionError("effective pom java version")
     versions = {e.text for e in pom.findall(".//m:plugin/m:version", ns) if e.text}
-    for needed in ("3.14.1", "3.5.5", "3.5.13"):
+    for needed in ("3.16.0", "3.5.2", "4.2.1"):
         if needed not in versions:
             raise AssertionError(f"plugin version missing {needed}")
     groups["AC01"]["build_record"] = "passed"

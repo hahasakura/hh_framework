@@ -10,6 +10,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.availability.*;
 import org.springframework.boot.system.ApplicationHome;
+import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.bind.annotation.*;
 
@@ -49,7 +50,7 @@ public class Bootstrap {
     }
 
     @RestController
-    static class Probes implements org.springframework.boot.web.servlet.error.ErrorController {
+    static class Probes implements ErrorController {
         private final Bootstrap boot;
         private final Requests requests;
         private final ApplicationAvailability availability;
