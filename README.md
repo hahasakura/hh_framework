@@ -1,5 +1,10 @@
 # HH Framework · 企业级应用开发底座
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Website](https://img.shields.io/badge/Website-hahasakura.github.io%2Fhh--framework-254eec)](https://hahasakura.github.io/hh-framework/)
+[![Java 21](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/)
+[![React 19](https://img.shields.io/badge/React-19-149eca.svg)](https://react.dev/)
+
 <img align="right" width="180" alt="HH Framework 模块化架构插画" src="https://hahasakura.github.io/hh-framework/assets/modules.png">
 
 HH Framework 让企业内的多个应用共用身份认证、权限管理、审批和消息服务。各应用保留自己的业务数据与决策权，通过公开接口和事件协作。
@@ -95,3 +100,15 @@ python docs/plan/plan.py prompt F01   # 示例，替换为已指派的任务编�
 ```
 
 日常开发只使用现行文档和任务卡。历史资料不参与任务派发、构建或验收。
+
+## 参与贡献
+
+欢迎通过 Issue 和 Pull Request 参与 HH Framework。开始前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)、[AGENTS.md](AGENTS.md) 和 [Agent 总执行规范](docs/08-Agent执行规范/Agent总执行规范.md)，并遵循任务卡的可写范围与验收要求。
+
+## 安全
+
+发现安全漏洞请按 [SECURITY.md](SECURITY.md) 私下报告，不要在公开 Issue 中披露漏洞细节或完整凭据。
+
+## 许可
+
+本项目基于 [MIT License](LICENSE) 开源。

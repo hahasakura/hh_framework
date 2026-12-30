@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 项目文档与官网
+    url: https://hahasakura.github.io/hh-framework/
+    about: 查看产品介绍、交互演示和技术架构
+  - name: 文档索引
+    url: https://github.com/hahasakura/hh_framework/blob/main/docs/00-项目总览/文档索引.md
+    about: 从文档索引入门，查找 PRD、架构、计划和验收资料
+  - name: 私密报告安全问题
+    url: https://github.com/hahasakura/hh_framework/security/advisories/new
+    about: 请勿在公开 Issue 中披露漏洞细节
