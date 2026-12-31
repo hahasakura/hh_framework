@@ -112,7 +112,7 @@ public final class CachedGatewayAuthority implements GatewayAuthority {
 
     public List<MemberView> members(String poolId, String subject, Instant now) {
         List<MemberView> loaded = cached("members|" + poolId + "|" + subject, now,
-                () -> List.copyOf(source.members(poolId, subject)));
+                () -> List.copyOf(source.members(poolId, subject, now)));
         return loaded == null ? List.of() : loaded;
     }
 

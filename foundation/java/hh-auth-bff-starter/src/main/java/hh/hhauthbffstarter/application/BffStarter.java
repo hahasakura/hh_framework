@@ -44,6 +44,16 @@ public final class BffStarter {
     public record Response(int status, Map<String, String> headers, String body) {
     }
 
+    /**
+     * P15 应用与用户池绑定的生产只读端口（R13）：登录发起与回调前确认当前池/客户端存在有效绑定；
+     * 由集成装配的 P15 适配器实现，默认静态配置模式仅用于既有单测/参考场景。
+     */
+    public interface PoolBindingDirectory {
+        boolean clientPoolBound(String poolId, String clientId);
+
+        PoolBindingDirectory ALLOW_CONFIGURED = (poolId, clientId) -> true;
+    }
+
     private static final class LoginTransaction {
         final String poolId;
         final String state;
@@ -72,6 +82,7 @@ public final class BffStarter {
     private final OidcClient oidc;
     private final SessionStore sessions;
     private final SessionRenewalPort renewalPort;
+    private final PoolBindingDirectory bindingDirectory;
     private final Map<String, LoginTransaction> transactions = new ConcurrentHashMap<>();
     /** 同一会话并发续期合并：同会话只允许一个在途上游续期，其余请求等待并复用结果。 */
     private final Map<String, CompletableFuture<RenewalDecision>> inflightRenewals = new ConcurrentHashMap<>();
@@ -83,13 +94,19 @@ public final class BffStarter {
     }
 
     public BffStarter(Config config, OidcClient oidc, SessionStore sessions, SessionRenewalPort renewalPort) {
-        if (config == null || oidc == null || sessions == null || renewalPort == null) {
+        this(config, oidc, sessions, renewalPort, PoolBindingDirectory.ALLOW_CONFIGURED);
+    }
+
+    public BffStarter(Config config, OidcClient oidc, SessionStore sessions, SessionRenewalPort renewalPort,
+                      PoolBindingDirectory bindingDirectory) {
+        if (config == null || oidc == null || sessions == null || renewalPort == null || bindingDirectory == null) {
             throw new IllegalArgumentException("bff dependencies required");
         }
         this.config = config;
         this.oidc = oidc;
         this.sessions = sessions;
         this.renewalPort = renewalPort;
+        this.bindingDirectory = bindingDirectory;
     }
 
     public Config config() {
@@ -114,6 +131,11 @@ public final class BffStarter {
         PoolConfig pool = config.pools().get(poolId);
         if (pool == null) {
             return error(400, "UNKNOWN_POOL", poolId);
+        }
+        // R13：生产装配经 P15 正式绑定判定该池/客户端是否有效；默认静态配置仅用于参考场景
+        if (!bindingDirectory.clientPoolBound(poolId, pool.clientId())) {
+            log("LOGIN_REJECT pool=" + poolId + " reason=POOL_BINDING_DENIED");
+            return error(403, "POOL_BINDING_DENIED", poolId);
         }
         String target = returnTo == null || returnTo.isBlank() ? "/" : returnTo;
         if (!safeReturnPath(target)) {
@@ -163,6 +185,10 @@ public final class BffStarter {
         PoolConfig pool = config.pools().get(callbackPoolId);
         if (pool == null) {
             return error(400, "UNKNOWN_POOL", callbackPoolId);
+        }
+        if (!bindingDirectory.clientPoolBound(poolIdOf(pool, callbackPoolId), pool.clientId())) {
+            log("LOGIN_REJECT pool=" + callbackPoolId + " reason=POOL_BINDING_DENIED");
+            return error(403, "POOL_BINDING_DENIED", callbackPoolId);
         }
         Map<String, String> q = query == null ? Map.of() : query;
         // 拒绝前端自报池归属：回调参数中不允许出现池/issuer 覆盖字段
@@ -387,6 +413,8 @@ public final class BffStarter {
                     log("SESSION_RENEWAL_STALE_IGNORED pool=" + session.poolId() + " subject=" + session.subject());
                     decision = RenewalDecision.keep("STALE_RESULT");
                 } else {
+                    // 持久化续期结果（凭据代次/到期时间），供重启或多副本恢复；存储实现按代次防旧值覆盖
+                    sessions.save(session);
                     log("SESSION_RENEWED pool=" + session.poolId() + " subject=" + session.subject()
                             + " reason=" + safeReason(decision.reason()));
                 }

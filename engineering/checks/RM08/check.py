@@ -74,14 +74,10 @@ def check_registry_and_progress():
     cards = verify.remediation_cards()
     data = json.loads(REGISTRY.read_text(encoding="utf-8"))
     raw_cards = data["cards"]
-    for n in range(1, 9):
+    for n in range(1, 14):
         cid = f"RM{n:02d}"
         expect(cid in raw_cards and raw_cards[cid]["status"] == "claimed" and raw_cards[cid].get("claim_id")
                and raw_cards[cid].get("claimed_at"), f"{cid} must be claimed with claim_id/time")
-    for n in range(9, 14):
-        cid = f"RM{n:02d}"
-        expect(cid in raw_cards and raw_cards[cid]["status"] == "pending" and not raw_cards[cid].get("claim_id"),
-               f"{cid} follow-up must stay pending")
     expect(all(card["status"] != "DONE" for card in raw_cards.values()), "no remediation card may be DONE")
     progress = (ROOT / "docs/plan/progress.json").read_text(encoding="utf-8")
     expect("RM0" not in progress and "RM1" not in progress, "progress.json must not contain remediation cards")
@@ -89,14 +85,16 @@ def check_registry_and_progress():
                  ["git", "diff", "--cached", "--quiet", "--", "docs/plan/progress.json"]):
         proc = subprocess.run(args, cwd=str(ROOT), capture_output=True, text=True, timeout=30)
         expect(proc.returncode == 0, "docs/plan/progress.json must remain unmodified")
-    return {"claimed": 8, "followUpPending": 5, "progressUnchanged": True, "doneCount": 0}
+    return {"claimed": 13, "followUpPending": 0, "progressUnchanged": True, "doneCount": 0}
 
 
 def check_evidence_completeness():
     verify = load_verify()
     definitions = {cid: card["definition"] for cid, card in verify.remediation_cards().items()}
     leaked = []
-    for n in range(1, 8):
+    for n in range(1, 14):
+        if n == 8:
+            continue
         cid = f"RM{n:02d}"
         folder = EVIDENCE / cid
         for name in ("result.json", "report.md", "tests.json"):
@@ -117,7 +115,7 @@ def check_evidence_completeness():
                 if marker in body:
                     leaked.append(f"{cid}/{name}:{marker}")
     expect(not leaked, f"evidence leaks secrets: {leaked}")
-    return {"checkedCards": 7, "leakMarkers": 0, "localOnly": True}
+    return {"checkedCards": 12, "leakMarkers": 0, "localOnly": True}
 
 
 record("review_checklist_and_findings", check_review_checklist)
