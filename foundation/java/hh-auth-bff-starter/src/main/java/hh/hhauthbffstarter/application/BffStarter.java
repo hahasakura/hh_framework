@@ -156,6 +156,8 @@ public final class BffStarter {
         String redirectUri = publicOrigin().replaceAll("/+$", "") + pool.callbackPath();
         LoginTransaction txn = new LoginTransaction(poolId, state, nonce, verifier, target, redirectUri, now,
                 now.plus(config.transactionTtl()));
+        // 清理已过期的登录事务，避免放弃登录或重复发起导致事务表无限增长
+        transactions.entrySet().removeIf(entry -> !now.isBefore(entry.getValue().expiresAt));
         transactions.put(state, txn);
         Map<String, String> params = new LinkedHashMap<>();
         params.put("response_type", "code");
