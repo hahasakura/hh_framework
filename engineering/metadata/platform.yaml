@@ -1,0 +1,21 @@
+apiVersion: hh.platform/v1
+kind: Platform
+metadata:
+  name: sample-platform
+  description: 声明目标样本（脱敏），声明列来自 platform.yaml，构建列来自有效 POM/依赖/前端锁/构建记录，观测列来自 K8s 部署回执
+environments:
+  - app_id: A
+    env: test
+    owner_id: team1
+    revision_id: rev1
+    baseline: 1.0.0
+    capabilities:
+      - messages.bulk
+  - app_id: A
+    env: prod
+    owner_id: team1
+    revision_id: rev1
+    baseline: 1.1.0
+    capabilities:
+      - messages.bulk
+      - messages.priority
