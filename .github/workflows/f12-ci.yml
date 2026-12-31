@@ -1,0 +1,97 @@
+name: F12 boundary CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  f12:
+    name: F12 boundary verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          # Disposable CI-only database; never use deployment credentials.
+          POSTGRES_DB: hh_f12_ci
+          POSTGRES_USER: f12_ci
+          POSTGRES_PASSWORD: f12-ci-disposable
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U f12_ci -d hh_f12_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install jsonschema pyyaml
+      - name: Run F12 against disposable PostgreSQL
+        env:
+          HH_F12_ADMIN_JDBC_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/hh_f12_ci
+          HH_F12_ADMIN_USER: f12_ci
+          HH_F12_ADMIN_PASSWORD: f12-ci-disposable
+          KUBECONFIG: /dev/null
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Explicit inputs prevent the checker's local K8s fallback.
+          test -n "$HH_F12_ADMIN_USER"
+          test -n "$HH_F12_ADMIN_PASSWORD"
+          [[ "$HH_F12_ADMIN_JDBC_URL" =~ ^jdbc:postgresql://127\.0\.0\.1:[0-9]+/hh_f12_ci$ ]]
+          chmod +x mvnw
+          python -B engineering/checks/F12/check.py | tee "$RUNNER_TEMP/f12-result.json"
+      - name: Verify coverage and unskipped Java cases
+        shell: bash
+        run: |
+          python -B - <<'PY'
+          import json
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          from docs.plan import plan
+          from engineering.verify import normalize, validate
+          from engineering.checks.F12.check import JAVA_CASES
+
+          result = json.loads((Path(os.environ["RUNNER_TEMP"]) / "f12-result.json").read_text(encoding="utf-8"))
+          if result.get("task") != "F12" or result.get("ok") is not True or result.get("errors"):
+              raise SystemExit("F12 checker failed")
+          groups = normalize(result)
+          validate(plan.read_cards()["F12"], groups)
+          expected = {"AC01": 9, "AC02": 10, "AC03": 17, "V3-B01": 3, "EC331": 8}
+          counts = {key: len(cases) for key, cases in groups.items()}
+          # Frozen baseline: all 47 evidence cases must be present.
+          if counts != expected or result.get("total_cases") != 47 or result.get("total_passed") != 47:
+              raise SystemExit(f"F12 coverage mismatch: {counts!r}")
+
+          reports = Path("foundation/java/database/boundary/target/surefire-reports")
+          cases = {}
+          for report in sorted(reports.glob("TEST-*.xml")):
+              for case in ET.parse(report).getroot().findall("testcase"):
+                  name = case.attrib["name"].split("(")[0]
+                  if name in cases or any(case.find(tag) is not None for tag in ("skipped", "error", "failure")):
+                      raise SystemExit(f"Duplicate, skipped or failed Java case: {name}")
+                  cases[name] = True
+          missing = set(JAVA_CASES) - set(cases)
+          if missing:
+              raise SystemExit(f"Missing Java boundary cases: {sorted(missing)}")
+          print(f"F12: 47/47 evidence cases; {len(cases)} Java cases, none skipped")
+          PY
