@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "DesiredDeployment",
+  "target": {
+    "clusterUid": "__TARGET_UID__",
+    "namespace": "hh-test",
+    "release": "k08-live-probe"
+  },
+  "selector": {
+    "labels": {
+      "app": "postgres"
+    }
+  },
+  "resources": [
+    {
+      "kind": "Deployment",
+      "name": "postgres",
+      "labels": {
+        "app": "postgres",
+        "app.kubernetes.io/part-of": "hh-framework",
+        "hh-framework/owner": "platform"
+      },
+      "image": "docker.m.daocloud.io/library/postgres:16",
+      "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "replicas": 1,
+      "resources": {
+        "requests": {"cpu": "100m", "memory": "256Mi"},
+        "limits": {"cpu": "600m", "memory": "512Mi"}
+      }
+    },
+    {
+      "kind": "Service",
+      "name": "postgres",
+      "labels": {
+        "app": "postgres",
+        "app.kubernetes.io/part-of": "hh-framework",
+        "hh-framework/owner": "platform"
+      },
+      "port": 5432,
+      "targetPort": 5432
+    }
+  ],
+  "config": {},
+  "migrations": [],
+  "permissions": [],
+  "routes": [],
+  "deletions": []
+}

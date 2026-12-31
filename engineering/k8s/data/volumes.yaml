@@ -1,0 +1,77 @@
+# K06 本地数据卷与恢复点配置表
+# 入口：storage_class, db_size, file_size -> 独立数据库卷、独立附件卷与恢复点
+# 目标空间：hh-test（本地 K8s 静态 hostPath PV，存储类 hh-local-retain）
+# 约定：只有 hh-framework 自有 PVC/PV 可被引用；不接管既有 MySQL、PVC 或其他项目数据。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-data-volume-table
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+    hh.local/component: local-data
+data:
+  volumes.json: |
+    {
+      "schemaVersion": "1.0",
+      "task": "K06",
+      "entry": {
+        "storage_class": "hh-local-retain",
+        "db_size": "3Gi",
+        "file_size": "1Gi"
+      },
+      "policy": {
+        "provisioner": "kubernetes.io/no-provisioner",
+        "reclaimPolicy": "Retain",
+        "volumeBindingMode": "WaitForFirstConsumer",
+        "allowedNamespace": "hh-test",
+        "node": "k8s-node01"
+      },
+      "volumes": {
+        "database": {
+          "kind": "database",
+          "pvc": "hh-postgres-data",
+          "pv": "hh-test-postgres-pv",
+          "size": "3Gi",
+          "storageClass": "hh-local-retain",
+          "hostPath": "/var/lib/hh-framework/hh-test/postgres",
+          "node": "k8s-node01",
+          "mountPath": "/var/lib/postgresql/data",
+          "reclaimPolicy": "Retain"
+        },
+        "files": {
+          "kind": "attachments",
+          "pvc": "hh-files-data",
+          "pv": "hh-test-files-pv",
+          "size": "1Gi",
+          "storageClass": "hh-local-retain",
+          "hostPath": "/var/lib/hh-framework/hh-test/files",
+          "node": "k8s-node01",
+          "mountPath": "/var/lib/hh-framework/files",
+          "reclaimPolicy": "Retain"
+        }
+      },
+      "restorePoint": {
+        "strategy": "logical-dump-to-dedicated-temporary-target",
+        "namespace": "hh-test",
+        "pvPrefix": "hh-k06-restore-pv-",
+        "pvcPrefix": "hh-k06-restore-",
+        "podPrefix": "hh-k06-restore-",
+        "size": "1Gi",
+        "hostPathPrefix": "/var/lib/hh-framework/hh-test/restore/",
+        "onMissingTarget": "abort-without-deleting-volumes",
+        "deleteSourceOnFailure": false
+      },
+      "retention": {
+        "reclaimPolicy": "Retain",
+        "keepOnPodReplacement": true,
+        "keepWhenRestoreTargetMissing": true,
+        "deleteSourceOnRestoreFailure": false
+      },
+      "externalAlternative": {
+        "enabled": false,
+        "endpointRef": "hh-external-data",
+        "note": "可选外部专用 PostgreSQL 或对象存储；默认关闭，不借用其他项目数据库或凭据"
+      }
+    }

@@ -21,8 +21,9 @@ class Entry(unittest.TestCase):
     def test_empty_workspace(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
+            card = verify.plan.read_cards()["F02"]
             with self.assertRaises(ValueError):
-                verify.snapshot(root, verify.plan.read_cards()["F02"])
+                verify.snapshot(root, card, verify.card_sources(root, card))
             self.assertEqual(list(root.iterdir()), [])
 
     def test_write_and_repeat(self):
@@ -47,7 +48,7 @@ class Entry(unittest.TestCase):
     def test_missing_tool(self):
         with patch.object(subprocess, "run", side_effect=FileNotFoundError("fake-secret")):
             with self.assertRaisesRegex(ValueError, "^runner unavailable$"):
-                verify.execute()
+                verify.execute("engineering/checks/F02/check.py")
 
     def test_rejections(self):
         for cases in [{}, {"one": "skipped"}, {"one": "failed"}]:
@@ -59,7 +60,53 @@ class Entry(unittest.TestCase):
         fake = subprocess.CompletedProcess([], 1, "fake-secret", "fake-secret")
         with patch.object(subprocess, "run", return_value=fake):
             with self.assertRaisesRegex(ValueError, "^runner exit 1$"):
-                verify.execute()
+                verify.execute("engineering/checks/F02/check.py")
+
+
+class Generic(unittest.TestCase):
+    """通用单卡验证：两种检查器输出归一化与覆盖范围校验。"""
+
+    CARD = {"id": "X99", "required_checks": ["AC01", "V3-X01"],
+            "scenario_ids": {"V3-X01": ["keep", "deny"]}}
+
+    def test_normalize_map(self):
+        payload = {"AC01": {"a": "passed"}, "V3-X01": {"keep": "passed", "deny": "passed"}}
+        groups = verify.normalize(payload)
+        self.assertEqual(groups["AC01"], {"a": "passed"})
+        verify.validate(self.CARD, groups)
+
+    def test_normalize_envelope(self):
+        payload = {"task": "X99", "ok": True, "groups": {
+            "AC01": {"a": {"status": "passed", "detail": 1}},
+            "V3-X01": {"keep": {"status": "passed"}, "deny": {"status": "passed"}}}}
+        groups = verify.normalize(payload)
+        self.assertEqual(groups["AC01"], {"a": "passed"})
+        verify.validate(self.CARD, groups)
+
+    def test_envelope_failure(self):
+        payload = {"task": "X99", "ok": False, "groups": {"AC01": {"a": {"status": "passed"}}}}
+        with self.assertRaises(ValueError):
+            verify.normalize(payload)
+
+    def test_coverage_and_scenarios(self):
+        # 缺必需检查键、多出未声明键、场景用例缺失都必须拒绝
+        with self.assertRaises(ValueError):
+            verify.validate(self.CARD, {"AC01": {"a": "passed"}})
+        with self.assertRaises(ValueError):
+            verify.validate(self.CARD, {"AC01": {"a": "passed"}, "V3-X01": {"keep": "passed", "deny": "passed"}, "EXTRA": {"b": "passed"}})
+        with self.assertRaises(ValueError):
+            verify.validate(self.CARD, {"AC01": {"a": "passed"}, "V3-X01": {"keep": "passed"}})
+
+    def test_sources_scoped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "engineering/checks/X99").mkdir(parents=True)
+            (root / "engineering/checks/X99/check.py").write_text("print(1)", encoding="utf8")
+            (root / "engineering/checks/X99/__pycache__").mkdir()
+            (root / "engineering/checks/X99/__pycache__/x.pyc").write_bytes(b"x")
+            (root / "other.txt").write_text("x", encoding="utf8")
+            card = {"id": "X99", "risk": "R2", "paths": ["engineering/checks/X99/"]}
+            self.assertEqual(verify.card_sources(root, card), ["engineering/checks/X99/check.py"])
 
 
 class Evidence(test_plan.PlanTests):

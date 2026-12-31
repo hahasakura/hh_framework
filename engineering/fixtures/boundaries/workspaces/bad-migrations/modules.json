@@ -1,0 +1,8 @@
+{
+  "name": "bad-migrations",
+  "comment": "F12 反例夹具：跨域外键（beta 引用 alpha_fact）与双所有者建表（shared_fact）。",
+  "modules": [
+    {"id": "alpha", "base": "alpha", "root": "modules/alpha", "allows": []},
+    {"id": "beta", "base": "beta", "root": "modules/beta", "allows": []}
+  ]
+}

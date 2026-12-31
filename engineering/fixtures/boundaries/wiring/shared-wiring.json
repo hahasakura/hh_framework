@@ -1,0 +1,15 @@
+{
+  "name": "shared-wiring",
+  "comment": "F12 EC331 错误共享装配反例：导出与治理执行器共用 IAM 线程池，应被装配门禁拒绝。",
+  "replicas": 1,
+  "totalConnections": 32,
+  "operationsReserve": 4,
+  "executors": [
+    {"workload": "iam", "pool": "hh-iam", "threads": 4, "queue": 8, "connections": 4, "deadlineMs": 1000},
+    {"workload": "export", "pool": "hh-iam", "threads": 1, "queue": 1, "connections": 1, "deadlineMs": 500},
+    {"workload": "file", "pool": "hh-file", "threads": 2, "queue": 2, "connections": 2, "deadlineMs": 5000},
+    {"workload": "job", "pool": "hh-job", "threads": 2, "queue": 4, "connections": 2, "deadlineMs": 3000},
+    {"workload": "sse", "pool": "hh-sse", "threads": 2, "queue": 2, "connections": 2, "deadlineMs": 5000},
+    {"workload": "governance", "pool": "hh-iam", "threads": 1, "queue": 1, "connections": 1, "deadlineMs": 1000}
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "task": "K08",
+  "allowedNamespaces": ["hh-dev", "hh-test"],
+  "protectedNamespaces": [
+    "kube-system",
+    "kube-public",
+    "kube-node-lease",
+    "default",
+    "argocd",
+    "ingress-nginx",
+    "shared-infra",
+    "kubesphere-system",
+    "kubernetes-dashboard"
+  ],
+  "readOnlyVerbs": ["get"],
+  "forbiddenWriteVerbs": [
+    "apply", "create", "delete", "patch", "replace", "edit", "rollout", "scale",
+    "set", "label", "annotate", "exec", "cp", "run", "expose", "drain", "cordon"
+  ],
+  "sensitiveKeyPattern": "(?i)(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|credential|authorization)",
+  "unverifiedOffline": [
+    "clusterFingerprint:observed-from-supplied-snapshot",
+    "liveClusterState:not-queried",
+    "imageDigests:not-verified-in-registry",
+    "rbacEffective:not-live-verified",
+    "routeReachability:not-live-verified",
+    "migrationHistory:not-live-verified",
+    "writeAuthorization:not-verified"
+  ],
+  "unverifiedReadonly": [
+    "imageDigests:not-verified-in-registry",
+    "rbacEffective:not-enforced-probe",
+    "routeReachability:not-live-verified",
+    "migrationHistory:not-live-verified",
+    "writeAuthorization:not-verified",
+    "mutation:not-performed"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "bad-cycle",
+  "comment": "F12 反例夹具：alpha 与 beta 互相依赖形成模块循环。",
+  "modules": [
+    {"id": "alpha", "base": "alpha", "root": "modules/alpha", "port": "alpha.api", "allows": ["beta"]},
+    {"id": "beta", "base": "beta", "root": "modules/beta", "port": "beta.api", "allows": ["alpha"]}
+  ]
+}

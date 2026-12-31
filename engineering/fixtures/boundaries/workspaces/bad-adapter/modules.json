@@ -1,0 +1,7 @@
+{
+  "name": "bad-adapter",
+  "comment": "F12 反例夹具：远程适配器公开方法泄露内部实体类型。",
+  "modules": [
+    {"id": "alpha", "base": "alpha", "root": "modules/alpha", "port": "alpha.api", "allows": []}
+  ]
+}
