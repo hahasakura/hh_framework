@@ -299,7 +299,10 @@ REAL_UNITS = (
     ("database-api", ("hh.database",), ()),
     ("events", ("hh.events",), ()),
     # 身份域各子模块的包统一归属 iam 单元（对应 build/units/units.json 的 iam 模块）
-    ("iam", ("hh.pools", "hh.accounts", "hh.keys", "hh.credentials", "hh.sso", "hh.directory"), ()),
+    ("iam", (
+        "hh.pools", "hh.accounts", "hh.keys", "hh.credentials", "hh.sso", "hh.directory",
+        "hh.catalog", "hh.authorizationcode", "hh.tokens", "hh.factors",
+    ), ()),
 )
 
 
