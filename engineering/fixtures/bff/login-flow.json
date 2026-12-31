@@ -1,0 +1,37 @@
+{
+  "contract": "P02 同源 BFF Starter 会话与协议契约（脱敏样本）",
+  "pools": [
+    {"pool_id": "p", "client_id": "bff-p", "callback_path": "/bff/p/callback", "auth_method": "client_secret_basic"},
+    {"pool_id": "q", "client_id": "bff-q", "callback_path": "/bff/q/callback", "auth_method": "client_secret_basic"}
+  ],
+  "pkce": {"code_challenge_method": "S256", "verifier_bytes": 48},
+  "cookie": {
+    "name": "HH_SID",
+    "attributes": ["Path=/", "HttpOnly", "Secure", "SameSite=Lax", "Max-Age=1800"],
+    "serverSessionFields": ["authenticated", "subject", "displayName", "poolId", "expiresAt"]
+  },
+  "callback": {
+    "requiredQueryParams": ["code", "state", "iss"],
+    "rejectedFrontendPoolClaims": ["pool", "pool_id", "issuer"]
+  },
+  "returnTo": {"allowedPrefixes": ["/", "/workspace", "/orders", "/profile"], "rejectAbsoluteAndProtocolRelative": true},
+  "proxy": {
+    "trustedProxies": ["127.0.0.1"],
+    "allowedHosts": ["bff.example.invalid", "bff-internal.example.invalid"],
+    "allowedOrigin": "https://bff.example.invalid"
+  },
+  "rejections": {
+    "missingIss": "ISSUER_MISSING",
+    "mismatchIss": "ISSUER_MISMATCH",
+    "crossPoolCallback": "CROSS_POOL_CALLBACK",
+    "frontendPoolClaim": "POOL_CLAIM_REJECTED",
+    "stateMismatch": "STATE_MISMATCH",
+    "transactionExpired": "TRANSACTION_EXPIRED",
+    "tokenVerificationFailed": "TOKEN_VERIFICATION_FAILED",
+    "csrfFailed": "CSRF_FAILED",
+    "originNotAllowed": "ORIGIN_NOT_ALLOWED",
+    "untrustedForwardedHeader": "UNTRUSTED_FORWARDED_HEADER",
+    "proxyTargetNotAllowed": "PROXY_TARGET_NOT_ALLOWED",
+    "invalidReturnTo": "INVALID_RETURN_TO"
+  }
+}
