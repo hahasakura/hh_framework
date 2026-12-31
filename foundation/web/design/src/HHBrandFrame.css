@@ -1,0 +1,85 @@
+.hh-brand-frame {
+  --hh-space-1: clamp(4px, 0.5vw, 8px);
+  --hh-space-2: clamp(8px, 1vw, 16px);
+  --hh-space-3: clamp(12px, 1.5vw, 20px);
+  --hh-space-4: clamp(16px, 2vw, 24px);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  color: var(--hh-text, #1f2329);
+}
+
+.hh-brand-frame *,
+.hh-brand-frame *::before,
+.hh-brand-frame *::after { box-sizing: border-box; min-width: 0; }
+
+.hh-brand-frame :focus-visible {
+  outline: 2px solid var(--hh-brand-primary, #1677ff);
+  outline-offset: 2px;
+}
+
+.hh-brand-header,
+.hh-frame-actions,
+.hh-frame-footer,
+.hh-org-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hh-space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hh-brand-heading { display: flex; flex-direction: column; min-width: 0; }
+
+.hh-org-name {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.hh-frame-actions { flex: 0 0 auto; flex-shrink: 0; margin-left: auto; }
+
+.hh-error {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
+  padding: var(--hh-space-2);
+  border-radius: 6px;
+  background: #fff2f0;
+  color: #a8071a;
+}
+
+.hh-state,
+.hh-empty { padding: var(--hh-space-3); color: #646a73; }
+
+.hh-frame-body { display: flex; flex-direction: column; gap: var(--hh-space-3); min-width: 0; width: 100%; }
+
+.hh-hosted-shell { min-height: 100vh; padding: var(--hh-space-3); min-width: 0; }
+
+.hh-hosted-auth .hh-auth-frame { width: 100%; min-height: 280px; border: 0; }
+
+.hh-layout-hosted .hh-frame-actions { justify-content: flex-end; }
+
+@media (max-width: 1023px) {
+  .hh-brand-header { align-items: flex-start; }
+  .hh-brand-switch { width: 100%; display: flex; flex-wrap: wrap; gap: var(--hh-space-1); }
+  .hh-org-bar { align-items: flex-start; }
+  .hh-org-name { flex-basis: 100%; }
+  .hh-frame-actions { width: 100%; margin-left: 0; justify-content: stretch; }
+  .hh-frame-actions > button { flex: 1 1 0; min-height: 40px; }
+}
+
+@media (max-width: 480px) {
+  .hh-hosted-shell { padding: var(--hh-space-2); }
+  .hh-frame-body { gap: var(--hh-space-2); }
+  .hh-error { font-size: 13px; }
+  .hh-brand-heading strong,
+  .hh-brand-heading span { overflow-wrap: anywhere; }
+}
