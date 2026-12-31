@@ -331,7 +331,7 @@ const html = `<!doctype html>
         </div>
       </div>
       <div class="asset">
-        <div class="tile">${gridSvg.replace('<svg ', '<svg ').replace('width="16" height="16" ', '')}</div>
+        <div class="tile">${gridSvg.replace('width="16" height="16" ', '')}</div>
         <div class="info">
           <b>应用导航九宫格（自绘内联 SVG）</b>
           <code>assets/icons/app-grid-9dots.svg</code>
