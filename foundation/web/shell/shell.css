@@ -1,0 +1,309 @@
+/* U03 统一后台导航与九宫格弹层样式：仅消费 U02 语义变量，窄屏不横向溢出 */
+.hh-shell,
+.hh-plain-auth,
+.hh-shell-empty {
+  --hh-shell-header: 50px;
+  --hh-shell-sider: 218px;
+  --hh-shell-launcher-width: 360px;
+  --hh-shell-grid-gap: 12px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--hh-color-ink, #141c30);
+}
+
+.hh-shell .ant-pro-layout-content,
+.hh-shell-content,
+.hh-shell-body {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hh-shell-content {
+  overflow-x: hidden;
+  padding: clamp(12px, 2vw, var(--hh-px-page, 24px));
+}
+
+.hh-shell-content :focus-visible,
+.hh-launcher :focus-visible,
+.hh-shell-empty :focus-visible {
+  outline: 2px solid var(--hh-color-primary, #245be7);
+  outline-offset: 2px;
+}
+
+.hh-shell-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--hh-px-corner, 8px);
+  background: var(--hh-color-primary, #245be7);
+  color: var(--hh-color-panel, #ffffff);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hh-shell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(4px, 1vw, var(--hh-px-space, 8px));
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hh-entry-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--hh-color-selected, #eaf0ff);
+  color: var(--hh-color-primary, #245be7);
+  font-size: var(--hh-px-note, 12px);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.hh-account-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hh-account-name,
+.hh-account-tenant {
+  font-size: var(--hh-px-note, 12px);
+  color: var(--hh-color-text, #475168);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hh-account-tenant {
+  color: var(--hh-color-muted, #596277);
+}
+
+.hh-account-button,
+.hh-launcher-trigger,
+.hh-launcher-close,
+.hh-shell-back {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--hh-color-border, #e9ebf0);
+  border-radius: var(--hh-px-corner, 8px);
+  background: var(--hh-color-panel, #ffffff);
+  color: var(--hh-color-ink, #141c30);
+  font-size: var(--hh-px-note, 12px);
+  cursor: pointer;
+}
+
+.hh-launcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.hh-launcher-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hh-launcher-dots {
+  display: grid;
+  grid-template-columns: repeat(3, 4px);
+  gap: 2px;
+}
+
+.hh-launcher-dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--hh-color-primary, #245be7);
+}
+
+.hh-launcher-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  width: min(var(--hh-shell-launcher-width, 360px), calc(100vw - 24px));
+  max-width: calc(100vw - 16px);
+  padding: 16px;
+  border: 1px solid var(--hh-color-border, #e9ebf0);
+  border-radius: var(--hh-px-radius, 12px);
+  background: var(--hh-color-panel, #ffffff);
+  box-shadow: 0 12px 32px rgba(20, 28, 48, 0.16);
+}
+
+.hh-launcher-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: var(--hh-px-body, 14px);
+}
+
+.hh-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hh-shell-grid-gap, 12px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hh-launcher-item {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px;
+  border: 1px solid var(--hh-color-border, #e9ebf0);
+  border-radius: var(--hh-px-corner, 8px);
+  background: var(--hh-color-panel, #ffffff);
+  color: var(--hh-color-ink, #141c30);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.hh-launcher-item:hover,
+.hh-launcher-item:focus-visible {
+  border-color: var(--hh-color-primary, #245be7);
+  background: var(--hh-color-hover, #f5f8fc);
+}
+
+.hh-launcher-item-active {
+  border-color: var(--hh-color-primary, #245be7);
+  background: var(--hh-color-selected, #eaf0ff);
+}
+
+.hh-launcher-item-title {
+  font-size: var(--hh-px-label, 13px);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.hh-launcher-item-meta {
+  font-size: 11px;
+  color: var(--hh-color-muted, #596277);
+}
+
+.hh-launcher-empty {
+  margin: 0;
+  padding: 16px 8px;
+  color: var(--hh-color-muted, #596277);
+  font-size: var(--hh-px-label, 13px);
+  text-align: center;
+}
+
+.hh-breadcrumb {
+  margin-bottom: 12px;
+}
+
+.hh-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--hh-px-note, 12px);
+  color: var(--hh-color-muted, #596277);
+}
+
+.hh-breadcrumb li + li::before {
+  content: '/';
+  margin-right: 6px;
+  color: var(--hh-color-outline, #cbceda);
+}
+
+.hh-breadcrumb [aria-current='page'] {
+  color: var(--hh-color-ink, #141c30);
+  font-weight: 600;
+}
+
+.hh-plain-auth {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: clamp(12px, 2vw, 24px);
+}
+
+.hh-shell-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 320px;
+  padding: clamp(16px, 3vw, 32px);
+  text-align: center;
+}
+
+.hh-shell-empty h1 {
+  margin: 0;
+  font-size: clamp(18px, 2vw, 24px);
+}
+
+.hh-shell-empty p {
+  margin: 0;
+  color: var(--hh-color-muted, #596277);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1023px) {
+  .hh-shell-panel,
+  .hh-launcher-panel {
+    max-width: calc(100vw - 24px);
+  }
+
+  .hh-shell-actions {
+    justify-content: flex-start;
+  }
+
+  .hh-entry-badge {
+    max-width: 160px;
+  }
+}
+
+@media (max-width: 767px) {
+  .hh-launcher-panel {
+    position: fixed;
+    top: 56px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+  }
+
+  .hh-shell-actions {
+    width: 100%;
+  }
+
+  .hh-account-name,
+  .hh-account-tenant {
+    max-width: 120px;
+  }
+}
