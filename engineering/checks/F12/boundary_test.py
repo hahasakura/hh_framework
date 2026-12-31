@@ -302,7 +302,11 @@ REAL_UNITS = (
     ("iam", (
         "hh.pools", "hh.accounts", "hh.keys", "hh.credentials", "hh.sso", "hh.directory",
         "hh.catalog", "hh.authorizationcode", "hh.tokens", "hh.factors", "hh.refresh",
+        # P05 角色授予、H10 服务账号、P07 策略决策、P09 撤权诊断子模块
+        "hh.grants", "hh.serviceaccounts", "hh.policy", "hh.diagnostics",
     ), ()),
+    # 字段策略基础库（foundation/java/field-policy）独立成单元
+    ("field-policy", ("hh.fieldpolicy",), ()),
     # 同源 BFF 启动器（foundation/java/hh-auth-bff-starter）独立成单元
     ("auth-bff-starter", ("hh.hhauthbffstarter",), ()),
 )
