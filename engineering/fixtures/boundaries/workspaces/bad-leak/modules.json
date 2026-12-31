@@ -1,0 +1,7 @@
+{
+  "name": "bad-leak",
+  "comment": "F12 反例夹具：公开端口方法签名泄露内部实体类型。",
+  "modules": [
+    {"id": "alpha", "base": "alpha", "root": "modules/alpha", "port": "alpha.api", "allows": []}
+  ]
+}

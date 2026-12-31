@@ -1,0 +1,8 @@
+{
+  "name": "bad-write",
+  "comment": "F12 反例夹具：beta 的 SQL 写入 alpha 拥有的私有表 alpha_fact。",
+  "modules": [
+    {"id": "alpha", "base": "alpha", "root": "modules/alpha", "allows": []},
+    {"id": "beta", "base": "beta", "root": "modules/beta", "allows": ["alpha"]}
+  ]
+}

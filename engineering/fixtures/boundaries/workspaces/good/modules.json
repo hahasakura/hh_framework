@@ -1,0 +1,9 @@
+{
+  "name": "good",
+  "comment": "F12 正例夹具：beta 只经 alpha 公开端口调用，boot 为唯一启动入口；应通过全部边界规则并可编译运行。",
+  "modules": [
+    {"id": "alpha", "base": "alpha", "root": "modules/alpha", "port": "alpha.api", "allows": []},
+    {"id": "beta", "base": "beta", "root": "modules/beta", "port": "beta.app", "allows": ["alpha"]},
+    {"id": "boot", "base": "boot", "root": "modules/boot", "allows": ["alpha", "beta"]}
+  ]
+}

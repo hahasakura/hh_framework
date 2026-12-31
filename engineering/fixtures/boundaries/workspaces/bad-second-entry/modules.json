@@ -1,0 +1,8 @@
+{
+  "name": "bad-second-entry",
+  "comment": "F12 反例夹具：除 boot 外出现第二个 @SpringBootApplication 启动入口。",
+  "modules": [
+    {"id": "boot", "base": "boot", "root": "modules/boot", "allows": []},
+    {"id": "extra", "base": "extra", "root": "modules/extra", "allows": []}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "bad-domain-dialect",
+  "comment": "F12 反例夹具：领域对象直接依赖 JDBC 方言实现（PostgresDialect）。",
+  "modules": [
+    {"id": "alpha", "base": "alpha", "root": "modules/alpha", "allows": []}
+  ]
+}

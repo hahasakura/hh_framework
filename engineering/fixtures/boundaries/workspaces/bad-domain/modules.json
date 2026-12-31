@@ -1,0 +1,8 @@
+{
+  "name": "bad-domain",
+  "comment": "F12 反例夹具：领域层分别直接引用 Spring、JDBC、HTTP DTO 与跨上下文内部包。",
+  "modules": [
+    {"id": "alpha", "base": "alpha", "root": "modules/alpha", "allows": ["beta"]},
+    {"id": "beta", "base": "beta", "root": "modules/beta", "allows": []}
+  ]
+}

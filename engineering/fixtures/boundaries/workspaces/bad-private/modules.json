@@ -1,0 +1,8 @@
+{
+  "name": "bad-private",
+  "comment": "F12 反例夹具：beta 导入 alpha 的包私有内部实体，javac 编译必须失败。",
+  "modules": [
+    {"id": "alpha", "base": "alpha", "root": "modules/alpha", "port": "alpha.api", "allows": []},
+    {"id": "beta", "base": "beta", "root": "modules/beta", "port": "beta.api", "allows": ["alpha"]}
+  ]
+}
