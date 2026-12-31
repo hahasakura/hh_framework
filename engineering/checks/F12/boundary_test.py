@@ -299,8 +299,16 @@ REAL_UNITS = (
     ("database-api", ("hh.database",), ()),
     ("events", ("hh.events",), ()),
     # 身份域各子模块的包统一归属 iam 单元（对应 build/units/units.json 的 iam 模块）
-    ("iam", ("hh.pools", "hh.accounts", "hh.keys", "hh.credentials", "hh.sso", "hh.directory"), ()),
+    ("iam", (
+        "hh.pools", "hh.accounts", "hh.keys", "hh.credentials", "hh.sso", "hh.directory",
+        "hh.catalog", "hh.authorizationcode", "hh.tokens", "hh.factors",
+    ), ()),
+    # 同源 BFF 启动器（foundation/java/hh-auth-bff-starter）独立成单元
+    ("auth-bff-starter", ("hh.hhauthbffstarter",), ()),
 )
+
+# 允许直接引用 HTTP 客户端的单元：BFF Starter 需访问外部 OIDC issuer，不属于模块间回环调用
+HTTP_CLIENT_ALLOWED_UNITS = {"auth-bff-starter"}
 
 
 def _real_unit_of(package: str):
@@ -349,11 +357,12 @@ def analyze_real() -> dict:
                                    "detail": f"单元 {unit} 导入 {imp}（单元 {target} 未在允许依赖内）"})
         if "@SpringBootApplication" in text or "SpringApplication.run(" in text:
             entries.append(rel)
-        for imp in parsed.imports:
-            if imp.startswith(HTTP_CLIENT_IMPORTS) or "HttpURLConnection" in text:
-                violations.append({"code": "LOOPBACK_HTTP_CALL", "module": unit, "file": rel,
-                                   "detail": f"模块直接引用 HTTP 客户端 {imp}"})
-                break
+        if unit not in HTTP_CLIENT_ALLOWED_UNITS:
+            for imp in parsed.imports:
+                if imp.startswith(HTTP_CLIENT_IMPORTS) or "HttpURLConnection" in text:
+                    violations.append({"code": "LOOPBACK_HTTP_CALL", "module": unit, "file": rel,
+                                       "detail": f"模块直接引用 HTTP 客户端 {imp}"})
+                    break
         if _is_domain(parsed.package):
             for imp in parsed.imports:
                 for code, test in DOMAIN_IMPORT_RULES:
