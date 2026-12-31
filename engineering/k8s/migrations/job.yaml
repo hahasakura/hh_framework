@@ -1,0 +1,195 @@
+# K07 独立迁移步骤入口：target, migration_ver, deadline -> migration_receipt
+# 契约 ConfigMap + Job 模板 ConfigMap；check.py 只读解析、渲染并执行，不隐式发布或切换应用。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-migration-contract
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+    hh.local/component: migration
+data:
+  contract.json: |
+    {
+      "schemaVersion": "1.0",
+      "task": "K07",
+      "entry": {
+        "target": "hh-test/hh",
+        "migration_ver": "2",
+        "deadline": "120s"
+      },
+      "migrations": {
+        "scriptLocation": "/migrations",
+        "goodVersion": "2",
+        "badScript": "V2__add_k07_item_note.sql",
+        "flywayLocations": "filesystem:/migrations"
+      },
+      "runtime": {
+        "image": "hh-framework/hh-server:0.1.0-k04-c67cb6de2751",
+        "imagePullPolicy": "Never",
+        "java": "/opt/jre/bin/java",
+        "classpath": "/runtime/classes:/runtime/lib/*",
+        "mainClass": "hh.migrate.Main"
+      },
+      "job": {
+        "namespace": "hh-test",
+        "namePrefix": "hh-migrate-k07-",
+        "serviceAccount": "hh-runtime",
+        "restartPolicy": "Never",
+        "backoffLimit": 0,
+        "activeDeadlineSeconds": 120,
+        "lock": "flyway-postgres-advisory-lock"
+      },
+      "privileges": {
+        "migratorSecret": "hh-db-migrator",
+        "runtimeSecret": "hh-db-runtime",
+        "migratorRole": "hh_migrator",
+        "runtimeRole": "hh_app",
+        "runtimeCanMigrate": false
+      },
+      "receipt": {
+        "marker": "HH_MIGRATION_RECEIPT ",
+        "format": "json-log-line",
+        "requiredFields": [
+          "task", "status", "schema", "requestedVersion", "currentVersion", "applied",
+          "historyRows", "history", "failedVersion", "errorCode", "deadlineSeconds"
+        ]
+      },
+      "releaseGate": {
+        "allowOnlyStatus": "succeeded",
+        "requireCurrentVersionEqualsRequested": true,
+        "requireHistoryAllSuccess": true,
+        "onFailure": "block-switch"
+      }
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-migration-job-template
+  namespace: hh-test
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: platform
+    hh.local/component: migration
+data:
+  job.json: |
+    {
+      "apiVersion": "batch/v1",
+      "kind": "Job",
+      "metadata": {
+        "name": "__JOB_NAME__",
+        "namespace": "hh-test",
+        "labels": {
+          "app.kubernetes.io/part-of": "hh-framework",
+          "hh-framework/owner": "platform",
+          "hh.local/component": "migration",
+          "hh.local/migration-schema": "__SCHEMA__"
+        }
+      },
+      "spec": {
+        "backoffLimit": 0,
+        "activeDeadlineSeconds": "__DEADLINE_SECONDS__",
+        "template": {
+          "metadata": {
+            "labels": {
+              "app.kubernetes.io/part-of": "hh-framework",
+              "app.kubernetes.io/component": "migration",
+              "hh.local/component": "migration",
+              "hh.local/migration-schema": "__SCHEMA__"
+            }
+          },
+          "spec": {
+            "restartPolicy": "Never",
+            "serviceAccountName": "hh-runtime",
+            "automountServiceAccountToken": false,
+            "terminationGracePeriodSeconds": 1,
+            "nodeSelector": {
+              "kubernetes.io/hostname": "k8s-node01"
+            },
+            "securityContext": {
+              "runAsNonRoot": true,
+              "runAsUser": 65532,
+              "runAsGroup": 65532,
+              "fsGroup": 65532
+            },
+            "containers": [
+              {
+                "name": "migrate",
+                "image": "hh-framework/hh-server:0.1.0-k04-c67cb6de2751",
+                "imagePullPolicy": "Never",
+                "command": [
+                  "/opt/jre/bin/java",
+                  "-Djava.io.tmpdir=/tmp",
+                  "-cp",
+                  "/runtime/classes:/runtime/lib/*",
+                  "hh.migrate.Main",
+                  "--schema",
+                  "__SCHEMA__",
+                  "--target",
+                  "__TARGET__",
+                  "--locations",
+                  "__LOCATIONS__",
+                  "--deadline-seconds",
+                  "__DEADLINE_SECONDS__"
+                ],
+                "envFrom": [
+                  {
+                    "secretRef": {
+                      "name": "__SECRET_NAME__"
+                    }
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "128Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "384Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "runtime",
+                    "mountPath": "/runtime",
+                    "readOnly": true
+                  },
+                  {
+                    "name": "migrations",
+                    "mountPath": "__LOCATIONS__",
+                    "readOnly": true
+                  },
+                  {
+                    "name": "tmp",
+                    "mountPath": "/tmp"
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "runtime",
+                "persistentVolumeClaim": {
+                  "claimName": "__RUNTIME_PVC__",
+                  "readOnly": true
+                }
+              },
+              {
+                "name": "migrations",
+                "configMap": {
+                  "name": "__MIGRATIONS_CM__",
+                  "defaultMode": 292
+                }
+              },
+              {
+                "name": "tmp",
+                "emptyDir": {}
+              }
+            ]
+          }
+        }
+      }
+    }

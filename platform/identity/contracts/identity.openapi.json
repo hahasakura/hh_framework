@@ -1,0 +1,3510 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HH IAM 产品与身份契约",
+    "version": "1.0.0",
+    "description": "P01 交付的自研 OIDC 协议面与产品/身份映射契约。只定义目标合同与合成样本，不代表已完成部署或联调；配置对账仅走内部 ProviderPort，不新增 HTTP 地址。"
+  },
+  "servers": [
+    {
+      "url": "https://id.example.invalid",
+      "description": "合成目标入口；首期单域名分路径，保留分域部署能力"
+    }
+  ],
+  "tags": [
+    {
+      "name": "OIDC",
+      "description": "自研 HH IAM OIDC 协议端点 OI01–OI09"
+    },
+    {
+      "name": "IdentityContract",
+      "description": "P01 映射与配置契约"
+    }
+  ],
+  "x-hh-contract-version": "1.0.0",
+  "x-hh-audit-event-version": "1.0",
+  "x-hh-client-kinds": [
+    "BFF",
+    "PUBLIC",
+    "SERVICE"
+  ],
+  "x-hh-protocol-matrix": {
+    "OI01": {
+      "method": "GET",
+      "path": "/.well-known/openid-configuration",
+      "access": "anonymous",
+      "sample": "issuer + endpoints + supported algorithms"
+    },
+    "OI02": {
+      "method": "GET",
+      "path": "/oauth2/jwks",
+      "access": "anonymous",
+      "sample": "kid -> public signing keys only"
+    },
+    "OI03": {
+      "method": "GET",
+      "path": "/oauth2/authorize",
+      "access": "registered-client",
+      "sample": "response_type=code + exact redirect_uri + S256 challenge"
+    },
+    "OI04": {
+      "method": "POST",
+      "path": "/oauth2/token",
+      "access": "client-authenticated",
+      "sample": "grant_type=authorization_code + code_verifier"
+    },
+    "OI05": {
+      "method": "GET",
+      "path": "/oauth2/userinfo",
+      "access": "bearer-access-token",
+      "sample": "sub and scope-limited claims"
+    },
+    "OI06": {
+      "method": "POST",
+      "path": "/oauth2/token",
+      "access": "confidential-client",
+      "sample": "grant_type=refresh_token rotation"
+    },
+    "OI07": {
+      "method": "POST",
+      "path": "/oauth2/token",
+      "access": "service-client",
+      "sample": "grant_type=client_credentials"
+    },
+    "OI08": {
+      "method": "POST",
+      "path": "/oauth2/revoke",
+      "access": "client-authenticated",
+      "sample": "idempotent revoke owned token"
+    },
+    "OI09": {
+      "method": "POST",
+      "path": "/oauth2/end-session",
+      "access": "trusted-session+csrf",
+      "sample": "registered post_logout_redirect_uri"
+    }
+  },
+  "x-hh-account-commands": {
+    "account.create": {
+      "command": "account.create",
+      "version": "v1",
+      "aggregate": "Account",
+      "permission": "pool.account.manage",
+      "idempotent": false
+    },
+    "account.bind_login": {
+      "command": "account.bind_login",
+      "version": "v1",
+      "aggregate": "Account",
+      "permission": "pool.account.manage",
+      "idempotent": false
+    },
+    "account.change_status": {
+      "command": "account.change_status",
+      "version": "v1",
+      "aggregate": "Account",
+      "permission": "pool.account.manage",
+      "idempotent": false
+    },
+    "account.unlink_login": {
+      "command": "account.unlink_login",
+      "version": "v1",
+      "aggregate": "Account",
+      "permission": "pool.account.manage",
+      "idempotent": false
+    },
+    "credential.initialize": {
+      "command": "credential.initialize",
+      "version": "v1",
+      "aggregate": "Credential",
+      "permission": "self.or.bootstrap",
+      "idempotent": false
+    },
+    "credential.change_password": {
+      "command": "credential.change_password",
+      "version": "v1",
+      "aggregate": "Credential",
+      "permission": "self.recent-strong-auth",
+      "idempotent": false
+    },
+    "credential.start_reset": {
+      "command": "credential.start_reset",
+      "version": "v1",
+      "aggregate": "Credential",
+      "permission": "pool.account.manage",
+      "idempotent": false
+    },
+    "credential.confirm_reset": {
+      "command": "credential.confirm_reset",
+      "version": "v1",
+      "aggregate": "Credential",
+      "permission": "single-use-grant",
+      "idempotent": false
+    },
+    "factor.enroll": {
+      "command": "factor.enroll",
+      "version": "v1",
+      "aggregate": "AuthenticationFactor",
+      "permission": "self.recent-strong-auth",
+      "idempotent": false
+    },
+    "factor.verify": {
+      "command": "factor.verify",
+      "version": "v1",
+      "aggregate": "MfaChallenge",
+      "permission": "challenge-ref",
+      "idempotent": false
+    },
+    "factor.replace": {
+      "command": "factor.replace",
+      "version": "v1",
+      "aggregate": "AuthenticationFactor",
+      "permission": "self.recent-strong-auth",
+      "idempotent": false
+    },
+    "session.revoke_all": {
+      "command": "session.revoke_all",
+      "version": "v1",
+      "aggregate": "SessionFamily",
+      "permission": "self.high-privilege",
+      "idempotent": true
+    },
+    "account.view_self": {
+      "command": "account.view_self",
+      "version": "v1",
+      "aggregate": "Account",
+      "permission": "self",
+      "idempotent": true
+    }
+  },
+  "x-hh-login-modes": {
+    "DEFAULT": {
+      "mode": "DEFAULT",
+      "credential_owner": "IAM",
+      "trusted_form": true,
+      "executable_script_allowed": false
+    },
+    "THEME": {
+      "mode": "THEME",
+      "credential_owner": "IAM",
+      "trusted_form": true,
+      "executable_script_allowed": false
+    },
+    "CUSTOM": {
+      "mode": "CUSTOM",
+      "credential_owner": "IAM",
+      "trusted_form": true,
+      "executable_script_allowed": false
+    }
+  },
+  "x-hh-field-ownership": {
+    "app.*": "APP_IDENTITY_CENTER",
+    "entry.*": "APP_IDENTITY_CENTER",
+    "client.desired.*": "APP_IDENTITY_CENTER",
+    "client.actual.*": "IAM_AUTH_MODULE",
+    "pool.definition": "IAM_AUTH_MODULE",
+    "pool.mapping.issuer": "APP_IDENTITY_CENTER",
+    "pool.mapping.stable_external_id": "APP_IDENTITY_CENTER",
+    "pool.mapping.trust_policy": "APP_IDENTITY_CENTER",
+    "signing_key.*": "IAM_AUTH_MODULE",
+    "token_family.*": "IAM_AUTH_MODULE",
+    "sso_session.*": "IAM_AUTH_MODULE",
+    "account.password": "IAM_AUTH_MODULE",
+    "factor.*": "IAM_AUTH_MODULE",
+    "tenant.*": "ORG_PERMISSION_CENTER",
+    "member.*": "ORG_PERMISSION_CENTER",
+    "assignment.*": "ORG_PERMISSION_CENTER",
+    "role.*": "ORG_PERMISSION_CENTER",
+    "grant.*": "ORG_PERMISSION_CENTER",
+    "bff.session.*": "ENTRY_BFF",
+    "bff.login_transaction.*": "ENTRY_BFF",
+    "bff.token_handle.*": "ENTRY_BFF"
+  },
+  "x-hh-auth-audit-event-types": [
+    "LOGIN_STARTED",
+    "LOGIN_SUCCEEDED",
+    "LOGIN_FAILED",
+    "TOKEN_EXCHANGED",
+    "TOKEN_REFRESHED",
+    "TOKEN_REFRESH_REUSED",
+    "LOGOUT_LOCAL",
+    "LOGOUT_EXTENDED",
+    "CONTEXT_CREATED",
+    "CONFIG_DIFFED",
+    "CONFIG_RECONCILED",
+    "CONFIG_DISABLED",
+    "PROVIDER_FAILURE"
+  ],
+  "x-hh-provider-port": {
+    "interface": "hh.contracts.api.IdentityContract.ProviderPort",
+    "actions": [
+      "create",
+      "read",
+      "diff",
+      "disable",
+      "reconcile"
+    ],
+    "failure_classes": [
+      "INVALID_REQUEST",
+      "NOT_FOUND",
+      "CONFLICT",
+      "DENIED",
+      "UNSUPPORTED",
+      "DRIFT_DETECTED",
+      "REMOTE_UNAVAILABLE",
+      "PARTIAL_FAILURE",
+      "UNKNOWN_RESULT",
+      "IDEMPOTENCY_CONFLICT",
+      "DISABLE_REFUSED"
+    ],
+    "semantics": {
+      "create": "按幂等键创建；同键同参返回原回执，同键异参 IDEMPOTENCY_CONFLICT；expected_version 创建为 0；未知结果先读回，不重复写。",
+      "read": "只读非敏感投影；不返回密钥、密码、令牌或完整 MFA 值；不可核验返回 UNAVAILABLE。",
+      "diff": "预览期望与现场差异；未知/部分失败不启用新授权或回调。",
+      "disable": "先本地生效；重试幂等；拒绝覆盖外部停用；部分失败返回 PARTIAL_FAILURE 并保留追踪。",
+      "reconcile": "按稳定标识对账；先预览后执行；覆盖式同步不得重新开启外部停用客户端；超时先查结果。"
+    }
+  },
+  "x-hh-pool-rules": {
+    "mapping_key": [
+      "issuer",
+      "sub"
+    ],
+    "pool_subject_key": [
+      "pool_id",
+      "user_id"
+    ],
+    "mapping_fields": [
+      "issuer",
+      "stable_external_id",
+      "trust_policy"
+    ],
+    "contact_merge": "FORBIDDEN",
+    "tenant_auto_pool": false,
+    "rules": [
+      "同邮箱或手机号跨池/跨 sub 不自动合并",
+      "池与可信 issuer 一一绑定",
+      "租户不自动创建用户池",
+      "服务身份不能作为用户"
+    ]
+  },
+  "x-hh-client-rules": {
+    "PUBLIC": "授权码 + PKCE S256；禁止配置密钥与客户端凭据授权；禁止 implicit/password；Web 登录和退出回调逐客户端逐环境精确登记。",
+    "BFF": "机密客户端；仅授权码 + PKCE S256，使用秘密引用而非明文；浏览器不接收令牌。",
+    "SERVICE": "机器身份；仅 client_credentials，无 PKCE、无回调、无用户池、不能委托用户或作为用户。",
+    "PKCE": "授权码客户端必须且只能 S256；拒绝缺失、plain、none。",
+    "CALLBACK_RULES": "逐环境精确登记、禁止通配、禁止重复和错误归属；受控 local-dev 例外须显式登记且仅 localhost。"
+  },
+  "paths": {
+    "/v1/auth/start": {
+      "get": {
+        "operationId": "API-004",
+        "summary": "登录跳转",
+        "tags": [
+          "P02"
+        ],
+        "x-role": "匿名",
+        "x-caller": "PAGE-002、PAGE-026",
+        "x-db": "DB-017",
+        "security": [],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "example": "webA"
+          },
+          {
+            "name": "pool_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "example": "P"
+          },
+          {
+            "name": "return_key",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "example": "home"
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "登录跳转",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                },
+                "example": "https://id.example.invalid/P/authorize"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/INVALID_INPUT"
+          },
+          "401": {
+            "$ref": "#/components/responses/SESSION_REQUIRED"
+          },
+          "403": {
+            "$ref": "#/components/responses/DENIED"
+          },
+          "404": {
+            "$ref": "#/components/responses/NOT_VISIBLE"
+          },
+          "409": {
+            "$ref": "#/components/responses/CONFLICT"
+          },
+          "429": {
+            "$ref": "#/components/responses/QUOTA"
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/v1/auth/callback": {
+      "get": {
+        "operationId": "API-005",
+        "summary": "核验回调",
+        "tags": [
+          "P02"
+        ],
+        "x-role": "协议",
+        "x-caller": "PAGE-002",
+        "x-db": "DB-017、DB-018",
+        "security": [],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "required": true,
+            "example": "sample1"
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://",
+              "maxLength": 2048
+            },
+            "required": true,
+            "example": "https://id.example.invalid/P"
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "required": false,
+            "example": "one-use"
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": false,
+            "example": "sample1"
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "核验回调",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/switch"
+              },
+              "Set-Cookie": {
+                "description": "仅 BFF 成功回调设置绑定主机的会话 Cookie，禁止在响应体或日志中返回。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/INVALID_INPUT"
+          },
+          "401": {
+            "$ref": "#/components/responses/SESSION_REQUIRED"
+          },
+          "403": {
+            "$ref": "#/components/responses/DENIED"
+          },
+          "404": {
+            "$ref": "#/components/responses/NOT_VISIBLE"
+          },
+          "409": {
+            "$ref": "#/components/responses/CONFLICT"
+          },
+          "429": {
+            "$ref": "#/components/responses/QUOTA"
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        },
+        "description": "成功返回 code，协议拒绝返回 error，两者必须且只能出现一项。先比对 state 和已登记的 iss。"
+      }
+    },
+    "/v1/contexts": {
+      "post": {
+        "operationId": "API-011",
+        "summary": "创建标签上下文",
+        "tags": [
+          "P06"
+        ],
+        "x-role": "会话",
+        "x-caller": "PAGE-003、PAGE-026",
+        "x-db": "DB-019",
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "example": "csrf1"
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "example": "attempt1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entry_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "tenant_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "member_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "org_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "entry_id",
+                  "tenant_id",
+                  "member_id",
+                  "org_id"
+                ]
+              },
+              "example": {
+                "entry_id": "webA",
+                "tenant_id": "T1",
+                "member_id": "m1",
+                "org_id": "o1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "创建标签上下文",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "context_ref": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2048
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "app_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "context_ref",
+                    "expires_at",
+                    "revision",
+                    "app_id",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "context_ref": "sample1",
+                  "expires_at": "2027-01-01T00:00:00Z",
+                  "revision": 1,
+                  "app_id": "A",
+                  "request_id": "req-1"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/INVALID_INPUT"
+          },
+          "401": {
+            "$ref": "#/components/responses/SESSION_REQUIRED"
+          },
+          "403": {
+            "$ref": "#/components/responses/DENIED"
+          },
+          "404": {
+            "$ref": "#/components/responses/NOT_VISIBLE"
+          },
+          "409": {
+            "$ref": "#/components/responses/CONFLICT"
+          },
+          "429": {
+            "$ref": "#/components/responses/QUOTA"
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/v1/apps/save": {
+      "post": {
+        "operationId": "API-020",
+        "summary": "登记或开通",
+        "tags": [
+          "P04"
+        ],
+        "x-role": "接入管理",
+        "x-caller": "PAGE-007",
+        "x-db": "DB-011、DB-012、DB-013、DB-058",
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-HH-Context",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "example": "ctx1"
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "example": "csrf1"
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "example": "attempt1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "app": {
+                    "type": "object",
+                    "properties": {
+                      "app_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "owner_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "app_id",
+                      "name",
+                      "owner_id",
+                      "enabled",
+                      "version"
+                    ]
+                  },
+                  "client": {
+                    "type": "object",
+                    "properties": {
+                      "entry_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "client_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "env": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "BFF",
+                          "PUBLIC",
+                          "SERVICE"
+                        ]
+                      },
+                      "app_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "callbacks": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uri",
+                          "pattern": "^https://",
+                          "maxLength": 2048
+                        },
+                        "maxItems": 100
+                      },
+                      "logout_uris": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uri",
+                          "pattern": "^https://",
+                          "maxLength": 2048
+                        },
+                        "maxItems": 100
+                      },
+                      "audience": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "scopes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "maxItems": 100
+                      },
+                      "pool_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "maxItems": 100
+                      },
+                      "grants": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "maxItems": 100
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "entry_id",
+                      "client_id",
+                      "env",
+                      "kind",
+                      "app_id",
+                      "callbacks",
+                      "logout_uris",
+                      "audience",
+                      "scopes",
+                      "pool_ids",
+                      "grants"
+                    ]
+                  },
+                  "enable": {
+                    "type": "boolean"
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "tenant_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "app",
+                  "client",
+                  "enable",
+                  "expected_version",
+                  "tenant_id"
+                ]
+              },
+              "example": {
+                "app": {
+                  "app_id": "A",
+                  "name": "研发组",
+                  "owner_id": "team1",
+                  "enabled": true,
+                  "version": 1
+                },
+                "client": {
+                  "entry_id": "webA",
+                  "client_id": "c1",
+                  "env": "test",
+                  "kind": "BFF",
+                  "app_id": "A",
+                  "callbacks": [
+                    "https://a.example.invalid/callbacks"
+                  ],
+                  "logout_uris": [
+                    "https://a.example.invalid/logout_uris"
+                  ],
+                  "audience": "hh-api",
+                  "scopes": [
+                    "openid"
+                  ],
+                  "pool_ids": [
+                    "P"
+                  ],
+                  "grants": [
+                    "authorization_code"
+                  ]
+                },
+                "enable": true,
+                "expected_version": 1,
+                "tenant_id": "T1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "登记或开通",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "status": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "version",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "version": 2,
+                  "status": "ACTIVE",
+                  "request_id": "req-1"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/INVALID_INPUT"
+          },
+          "401": {
+            "$ref": "#/components/responses/SESSION_REQUIRED"
+          },
+          "403": {
+            "$ref": "#/components/responses/DENIED"
+          },
+          "404": {
+            "$ref": "#/components/responses/NOT_VISIBLE"
+          },
+          "409": {
+            "$ref": "#/components/responses/CONFLICT"
+          },
+          "429": {
+            "$ref": "#/components/responses/QUOTA"
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/v1/bindings/sync": {
+      "post": {
+        "operationId": "API-024",
+        "summary": "收窄或同步池",
+        "tags": [
+          "P15"
+        ],
+        "x-role": "接入管理",
+        "x-caller": "PAGE-007",
+        "x-db": "DB-015",
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-HH-Context",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "example": "ctx1"
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "example": "csrf1"
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "example": "attempt1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "app_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "env": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "client_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "pools": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "maxItems": 100,
+                    "uniqueItems": true
+                  },
+                  "client_pools": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "maxItems": 100,
+                    "uniqueItems": true
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "PREVIEW",
+                      "APPLY"
+                    ]
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "app_id",
+                  "env",
+                  "client_id",
+                  "pools",
+                  "client_pools",
+                  "mode",
+                  "expected_version"
+                ]
+              },
+              "example": {
+                "app_id": "A",
+                "env": "test",
+                "client_id": "c1",
+                "pools": [
+                  "P"
+                ],
+                "client_pools": [
+                  "P"
+                ],
+                "mode": "PREVIEW",
+                "expected_version": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "收窄或同步池",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "diff": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "maxItems": 100
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "status",
+                    "version",
+                    "diff",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "status": "MATCHED",
+                  "version": 1,
+                  "diff": [],
+                  "request_id": "req-1"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/INVALID_INPUT"
+          },
+          "401": {
+            "$ref": "#/components/responses/SESSION_REQUIRED"
+          },
+          "403": {
+            "$ref": "#/components/responses/DENIED"
+          },
+          "404": {
+            "$ref": "#/components/responses/NOT_VISIBLE"
+          },
+          "409": {
+            "$ref": "#/components/responses/CONFLICT"
+          },
+          "429": {
+            "$ref": "#/components/responses/QUOTA"
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/.well-known/openid-configuration": {
+      "get": {
+        "operationId": "OI01",
+        "x-hh-protocol-id": "OI01",
+        "tags": [
+          "OIDC"
+        ],
+        "summary": "发现文档",
+        "description": "仅返回已开放池的 issuer、端点、实际支持的算法和能力；未开放池返回 404，不宣告未交付能力。",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "发现文档",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcDiscovery"
+                },
+                "example": {
+                  "issuer": "https://id.example.invalid/P",
+                  "authorization_endpoint": "https://id.example.invalid/P/oauth2/authorize",
+                  "token_endpoint": "https://id.example.invalid/P/oauth2/token",
+                  "jwks_uri": "https://id.example.invalid/P/oauth2/jwks",
+                  "userinfo_endpoint": "https://id.example.invalid/P/oauth2/userinfo",
+                  "revocation_endpoint": "https://id.example.invalid/P/oauth2/revoke",
+                  "end_session_endpoint": "https://id.example.invalid/P/oauth2/end-session",
+                  "response_types_supported": [
+                    "code"
+                  ],
+                  "grant_types_supported": [
+                    "authorization_code",
+                    "refresh_token",
+                    "client_credentials"
+                  ],
+                  "code_challenge_methods_supported": [
+                    "S256"
+                  ],
+                  "token_endpoint_auth_methods_supported": [
+                    "client_secret_basic",
+                    "private_key_jwt"
+                  ],
+                  "id_token_signing_alg_values_supported": [
+                    "ES256",
+                    "RS256"
+                  ],
+                  "subject_types_supported": [
+                    "public"
+                  ],
+                  "scopes_supported": [
+                    "openid",
+                    "profile"
+                  ],
+                  "claims_supported": [
+                    "sub",
+                    "iss",
+                    "aud",
+                    "exp",
+                    "iat",
+                    "nonce"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NOT_FOUND"
+          }
+        }
+      }
+    },
+    "/oauth2/jwks": {
+      "get": {
+        "operationId": "OI02",
+        "x-hh-protocol-id": "OI02",
+        "tags": [
+          "OIDC"
+        ],
+        "summary": "公钥集",
+        "description": "按 kid 返回公开签名键及缓存窗口；禁止私钥和跨池公钥，紧急停用同步失效。",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "公钥集",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "public, max-age=60"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Jwks"
+                },
+                "example": {
+                  "keys": [
+                    {
+                      "kty": "RSA",
+                      "kid": "p-key-1",
+                      "use": "sig",
+                      "alg": "RS256",
+                      "n": "c2FtcGxlLW1vZHVsdXMtbG9uZy1lbm91Z2g",
+                      "e": "AQAB"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/oauth2/authorize": {
+      "get": {
+        "operationId": "OI03",
+        "x-hh-protocol-id": "OI03",
+        "tags": [
+          "OIDC"
+        ],
+        "summary": "授权码授权端点",
+        "description": "仅支持 response_type=code、精确登记 redirect_uri、state、nonce 与 PKCE S256；缺失挑战、plain、隐式或密码授权拒绝。回调无效本地拒绝不跳转；合法回调拒绝只返回 error、state、iss。",
+        "security": [],
+        "parameters": [
+          {
+            "name": "response_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "code"
+              ]
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "redirect_uri",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^https://[^?#*\\s@]+$",
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "nonce",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "code_challenge",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43,128}$"
+            }
+          },
+          {
+            "name": "code_challenge_method",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "S256"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "成功带 code、state、iss 跳转；合法回调拒绝带 error、state、iss",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "无效请求或非法回调本地拒绝（不跳转）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcError"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SESSION_REQUIRED"
+          },
+          "403": {
+            "$ref": "#/components/responses/DENIED"
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/oauth2/token": {
+      "post": {
+        "operationId": "OI04",
+        "x-hh-operation-ids": [
+          "OI04",
+          "OI06",
+          "OI07"
+        ],
+        "x-hh-protocol-id": [
+          "OI04",
+          "OI06",
+          "OI07"
+        ],
+        "tags": [
+          "OIDC"
+        ],
+        "summary": "换码、刷新与服务令牌端点",
+        "description": "表单提交。OI04 authorization_code 需要机密客户端认证、code、精确 redirect_uri 与 code_verifier；OI06 refresh_token 强制轮换与重用检测；OI07 client_credentials 仅已登记服务端，受众与范围最小化。禁止 implicit/password；响应禁止缓存。",
+        "security": [
+          {
+            "clientCredentials": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OidcTokenRequest"
+              },
+              "example": {
+                "grant_type": "authorization_code",
+                "code": "one-use-code",
+                "redirect_uri": "https://a.example.invalid/callbacks",
+                "code_verifier": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "令牌响应；ID Token 与访问令牌不写日志、不落浏览器",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              },
+              "Pragma": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-cache"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcTokenResponse"
+                },
+                "example": {
+                  "access_token": "sample-access-token-value",
+                  "token_type": "Bearer",
+                  "expires_in": 900,
+                  "refresh_token": "sample-refresh-token-value",
+                  "id_token": "sample-id-token-value",
+                  "scope": "openid profile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request / invalid_grant / invalid_client / unsupported_grant_type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "invalid_client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcError"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/DENIED"
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/oauth2/userinfo": {
+      "get": {
+        "operationId": "OI05",
+        "x-hh-protocol-id": "OI05",
+        "tags": [
+          "OIDC"
+        ],
+        "summary": "用户信息端点",
+        "description": "仅 Bearer 访问令牌，按范围返回 sub 等声明；禁止 ID Token 替代；响应禁止缓存。",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "用户信息",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcUserInfo"
+                },
+                "example": {
+                  "sub": "u-1234567890abcdef",
+                  "name": "合成用户",
+                  "preferred_username": "user-a",
+                  "email": "same@example.invalid",
+                  "email_verified": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "无效或过期访问令牌",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "范围不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcError"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/oauth2/revoke": {
+      "post": {
+        "operationId": "OI08",
+        "x-hh-protocol-id": "OI08",
+        "tags": [
+          "OIDC"
+        ],
+        "summary": "撤销令牌",
+        "description": "认证客户端提交所属令牌；成功或已失效均幂等返回，不暴露令牌存活性；客户端错误拒绝。",
+        "security": [
+          {
+            "clientCredentials": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OidcRevokeRequest"
+              },
+              "example": {
+                "token": "sample-refresh-token-value",
+                "token_type_hint": "refresh_token"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已撤销或已失效，幂等成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeResponse"
+                },
+                "example": {
+                  "status": "REVOKED",
+                  "request_id": "req-1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "invalid_client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcError"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/DENIED"
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/oauth2/end-session": {
+      "post": {
+        "operationId": "OI09",
+        "x-hh-protocol-id": "OI09",
+        "tags": [
+          "OIDC"
+        ],
+        "summary": "发起退出",
+        "description": "可信会话与防 CSRF；post_logout_redirect_uri 必须在注册退出回调中精确登记，错误回调不跳转；记录关联退出回执并逐端验证去重。",
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OidcEndSessionRequest"
+              },
+              "example": {
+                "client_id": "c-webA",
+                "post_logout_redirect_uri": "https://a.example.invalid/logout",
+                "state": "logout-state-1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "退出完成并记录退出回执",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndSessionResponse"
+                },
+                "example": {
+                  "status": "ENDED",
+                  "request_id": "req-1"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "跳转到已登记退出回调",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "错误回调不跳转或请求无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcError"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SESSION_REQUIRED"
+          },
+          "403": {
+            "$ref": "#/components/responses/DENIED"
+          },
+          "409": {
+            "$ref": "#/components/responses/CONFLICT"
+          },
+          "503": {
+            "$ref": "#/components/responses/UNAVAILABLE"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-hh"
+      },
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "bootstrap": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-bootstrap"
+      },
+      "probe": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Probe-Ref"
+      },
+      "clientCredentials": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "机密客户端认证：client_secret_basic 或表单/私钥 JWT 断言；公共客户端不得使用。"
+      }
+    },
+    "responses": {
+      "INVALID_INPUT": {
+        "description": "INVALID_INPUT",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "INVALID_INPUT"
+                  ]
+                },
+                "request_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "retryable": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "request_id",
+                "message",
+                "retryable"
+              ]
+            },
+            "example": {
+              "code": "INVALID_INPUT",
+              "request_id": "req-1",
+              "message": "操作未完成，请凭请求号核对",
+              "retryable": false
+            }
+          }
+        }
+      },
+      "SESSION_REQUIRED": {
+        "description": "SESSION_REQUIRED",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "SESSION_REQUIRED"
+                  ]
+                },
+                "request_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "retryable": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "request_id",
+                "message",
+                "retryable"
+              ]
+            },
+            "example": {
+              "code": "SESSION_REQUIRED",
+              "request_id": "req-1",
+              "message": "操作未完成，请凭请求号核对",
+              "retryable": false
+            }
+          }
+        }
+      },
+      "DENIED": {
+        "description": "DENIED",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "DENIED"
+                  ]
+                },
+                "request_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "retryable": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "request_id",
+                "message",
+                "retryable"
+              ]
+            },
+            "example": {
+              "code": "DENIED",
+              "request_id": "req-1",
+              "message": "操作未完成，请凭请求号核对",
+              "retryable": false
+            }
+          }
+        }
+      },
+      "NOT_VISIBLE": {
+        "description": "NOT_VISIBLE",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "NOT_VISIBLE"
+                  ]
+                },
+                "request_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "retryable": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "request_id",
+                "message",
+                "retryable"
+              ]
+            },
+            "example": {
+              "code": "NOT_VISIBLE",
+              "request_id": "req-1",
+              "message": "操作未完成，请凭请求号核对",
+              "retryable": false
+            }
+          }
+        }
+      },
+      "CONFLICT": {
+        "description": "CONFLICT",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "CONFLICT"
+                  ]
+                },
+                "request_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "retryable": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "request_id",
+                "message",
+                "retryable"
+              ]
+            },
+            "example": {
+              "code": "CONFLICT",
+              "request_id": "req-1",
+              "message": "操作未完成，请凭请求号核对",
+              "retryable": false
+            }
+          }
+        }
+      },
+      "TOO_LARGE": {
+        "description": "TOO_LARGE",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "TOO_LARGE"
+                  ]
+                },
+                "request_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "retryable": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "request_id",
+                "message",
+                "retryable"
+              ]
+            },
+            "example": {
+              "code": "TOO_LARGE",
+              "request_id": "req-1",
+              "message": "操作未完成，请凭请求号核对",
+              "retryable": false
+            }
+          }
+        }
+      },
+      "QUOTA": {
+        "description": "QUOTA",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "QUOTA"
+                  ]
+                },
+                "request_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "retryable": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "request_id",
+                "message",
+                "retryable"
+              ]
+            },
+            "example": {
+              "code": "QUOTA",
+              "request_id": "req-1",
+              "message": "操作未完成，请凭请求号核对",
+              "retryable": true
+            }
+          }
+        }
+      },
+      "UNAVAILABLE": {
+        "description": "UNAVAILABLE",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "UNAVAILABLE"
+                  ]
+                },
+                "request_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "retryable": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "request_id",
+                "message",
+                "retryable"
+              ]
+            },
+            "example": {
+              "code": "UNAVAILABLE",
+              "request_id": "req-1",
+              "message": "操作未完成，请凭请求号核对",
+              "retryable": true
+            }
+          }
+        }
+      },
+      "NOT_FOUND": {
+        "description": "NOT_FOUND",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "request_id",
+          "message",
+          "retryable"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_INPUT",
+              "SESSION_REQUIRED",
+              "DENIED",
+              "NOT_VISIBLE",
+              "CONFLICT",
+              "TOO_LARGE",
+              "QUOTA",
+              "UNAVAILABLE"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OidcError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "invalid_client",
+              "invalid_grant",
+              "unauthorized_client",
+              "unsupported_grant_type",
+              "access_denied",
+              "invalid_scope",
+              "server_error"
+            ]
+          },
+          "error_description": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "iss": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "OidcDiscovery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "issuer",
+          "authorization_endpoint",
+          "token_endpoint",
+          "jwks_uri",
+          "userinfo_endpoint",
+          "revocation_endpoint",
+          "end_session_endpoint",
+          "response_types_supported",
+          "grant_types_supported",
+          "code_challenge_methods_supported",
+          "token_endpoint_auth_methods_supported",
+          "id_token_signing_alg_values_supported",
+          "subject_types_supported",
+          "scopes_supported",
+          "claims_supported"
+        ],
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "authorization_endpoint": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "token_endpoint": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "jwks_uri": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "userinfo_endpoint": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "revocation_endpoint": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "end_session_endpoint": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "response_types_supported": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "code"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "grant_types_supported": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "authorization_code",
+                "refresh_token",
+                "client_credentials"
+              ]
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          "code_challenge_methods_supported": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "const": "S256"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "token_endpoint_auth_methods_supported": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "client_secret_basic",
+                "client_secret_post",
+                "private_key_jwt",
+                "tls_client_auth"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "id_token_signing_alg_values_supported": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "RS256",
+                "ES256",
+                "PS256"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "subject_types_supported": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "public"
+              ]
+            },
+            "minItems": 1
+          },
+          "scopes_supported": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "claims_supported": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "introspection_endpoint": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          }
+        }
+      },
+      "Jwk": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kty",
+          "kid",
+          "use",
+          "alg"
+        ],
+        "properties": {
+          "kty": {
+            "type": "string",
+            "enum": [
+              "RSA",
+              "EC"
+            ]
+          },
+          "kid": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "use": {
+            "type": "string",
+            "const": "sig"
+          },
+          "alg": {
+            "type": "string",
+            "enum": [
+              "RS256",
+              "ES256",
+              "PS256"
+            ]
+          },
+          "n": {
+            "type": "string",
+            "minLength": 16
+          },
+          "e": {
+            "type": "string",
+            "minLength": 1
+          },
+          "crv": {
+            "type": "string",
+            "enum": [
+              "P-256"
+            ]
+          },
+          "x": {
+            "type": "string",
+            "minLength": 16
+          },
+          "y": {
+            "type": "string",
+            "minLength": 16
+          }
+        }
+      },
+      "Jwks": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "keys"
+        ],
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Jwk"
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        }
+      },
+      "OidcTokenRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "grant_type"
+        ],
+        "properties": {
+          "grant_type": {
+            "type": "string",
+            "enum": [
+              "authorization_code",
+              "refresh_token",
+              "client_credentials"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "redirect_uri": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+/[^?#*\\s@]+$",
+            "maxLength": 2048
+          },
+          "code_verifier": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._~-]{43,128}$"
+          },
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "client_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "grant_type": {
+                  "const": "authorization_code"
+                }
+              },
+              "required": [
+                "grant_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "code",
+                "redirect_uri",
+                "code_verifier"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "grant_type": {
+                  "const": "refresh_token"
+                }
+              },
+              "required": [
+                "grant_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "refresh_token"
+              ]
+            }
+          }
+        ]
+      },
+      "OidcTokenResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "minLength": 16
+          },
+          "token_type": {
+            "type": "string",
+            "const": "Bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600
+          },
+          "id_token": {
+            "type": "string",
+            "minLength": 16
+          },
+          "refresh_token": {
+            "type": "string",
+            "minLength": 16
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "OidcUserInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sub"
+        ],
+        "properties": {
+          "sub": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "preferred_username": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "email_verified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OidcRevokeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "token_type_hint": {
+            "type": "string",
+            "enum": [
+              "access_token",
+              "refresh_token"
+            ]
+          },
+          "client_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "OidcEndSessionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "client_id",
+          "post_logout_redirect_uri"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "post_logout_redirect_uri": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+/[^?#*\\s@]+$",
+            "maxLength": 2048
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "id_token_hint": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 4096
+          }
+        }
+      },
+      "EndSessionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "request_id"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ENDED"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "RevokeResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "request_id"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "REVOKED"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "Pool": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pool_id",
+          "issuer",
+          "trust_policy_id",
+          "active"
+        ],
+        "properties": {
+          "pool_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "issuer": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "trust_policy_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PoolSubject": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pool_id",
+          "user_id"
+        ],
+        "properties": {
+          "pool_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+          }
+        }
+      },
+      "ExternalIdentity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pool_id",
+          "issuer",
+          "sub",
+          "user_id",
+          "trust_policy_id"
+        ],
+        "properties": {
+          "pool_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "issuer": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "sub": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "trust_policy_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "LoginMode": {
+        "type": "string",
+        "enum": [
+          "DEFAULT",
+          "THEME",
+          "CUSTOM"
+        ]
+      },
+      "Entry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "env",
+          "app_id",
+          "origin",
+          "login_mode"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "env": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "app_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "origin": {
+            "type": "string",
+            "pattern": "^https://[^?#*\\s@]+$"
+          },
+          "login_mode": {
+            "$ref": "#/components/schemas/LoginMode"
+          }
+        }
+      },
+      "SessionPolicy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "authorization_code_ttl_seconds",
+          "login_transaction_ttl_seconds",
+          "access_token_ttl_seconds",
+          "refresh_token_ttl_seconds",
+          "idle_timeout_seconds",
+          "absolute_timeout_seconds",
+          "signing_key_rotation_seconds",
+          "clock_skew_seconds"
+        ],
+        "properties": {
+          "authorization_code_ttl_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600
+          },
+          "login_transaction_ttl_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600
+          },
+          "access_token_ttl_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "refresh_token_ttl_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "idle_timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "absolute_timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "signing_key_rotation_seconds": {
+            "type": "integer",
+            "minimum": 60
+          },
+          "clock_skew_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 300
+          }
+        }
+      },
+      "Client": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "client_id",
+          "env",
+          "kind",
+          "app_id",
+          "callbacks",
+          "logout_uris",
+          "audience",
+          "scopes",
+          "pool_ids",
+          "grants",
+          "pkce_methods",
+          "secret_configured",
+          "secret_ref",
+          "allow_user_delegation",
+          "session_policy",
+          "version"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "client_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "env": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "BFF",
+              "PUBLIC",
+              "SERVICE"
+            ]
+          },
+          "app_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "callbacks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https://[^?#*\\s@]+/[^?#*\\s@]+$"
+            },
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "logout_uris": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https://[^?#*\\s@]+/[^?#*\\s@]+$"
+            },
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "audience": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"
+            },
+            "uniqueItems": true
+          },
+          "pool_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            },
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "grants": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "enum": [
+                "authorization_code",
+                "client_credentials"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "pkce_methods": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "S256"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "secret_configured": {
+            "type": "boolean"
+          },
+          "secret_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(vault|secret|env)://[A-Za-z0-9._/-]{1,200}$"
+          },
+          "allow_user_delegation": {
+            "type": "boolean"
+          },
+          "session_policy": {
+            "$ref": "#/components/schemas/SessionPolicy"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "PUBLIC"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "secret_configured": {
+                  "const": false
+                },
+                "secret_ref": {
+                  "type": "null"
+                },
+                "grants": {
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "const": "authorization_code"
+                  }
+                },
+                "pkce_methods": {
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "const": "S256"
+                  }
+                },
+                "callbacks": {
+                  "minItems": 1
+                },
+                "logout_uris": {
+                  "minItems": 1
+                },
+                "allow_user_delegation": {
+                  "const": true
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "BFF"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "secret_configured": {
+                  "const": true
+                },
+                "grants": {
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "const": "authorization_code"
+                  }
+                },
+                "pkce_methods": {
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "const": "S256"
+                  }
+                },
+                "callbacks": {
+                  "minItems": 1
+                },
+                "logout_uris": {
+                  "minItems": 1
+                },
+                "allow_user_delegation": {
+                  "const": true
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "SERVICE"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "secret_configured": {
+                  "const": true
+                },
+                "grants": {
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "const": "client_credentials"
+                  }
+                },
+                "pkce_methods": {
+                  "maxItems": 0
+                },
+                "callbacks": {
+                  "maxItems": 0
+                },
+                "logout_uris": {
+                  "maxItems": 0
+                },
+                "pool_ids": {
+                  "maxItems": 0
+                },
+                "allow_user_delegation": {
+                  "const": false
+                }
+              }
+            }
+          }
+        ]
+      },
+      "TrustedContext": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request_id",
+          "trace_id",
+          "app_id",
+          "entry_id",
+          "client_id",
+          "principal_kind",
+          "purpose",
+          "revision",
+          "context_ref",
+          "expires_at"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "trace_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "app_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "entry_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "client_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "issuer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pool_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "principal_kind": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "SERVICE"
+            ]
+          },
+          "tenant_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "member_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "org_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "context_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "principal_kind": {
+                  "const": "USER"
+                }
+              },
+              "required": [
+                "principal_kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "issuer",
+                "pool_id",
+                "user_id",
+                "tenant_id",
+                "member_id",
+                "org_id"
+              ]
+            }
+          }
+        ]
+      },
+      "ContextResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "context_ref",
+          "expires_at",
+          "revision",
+          "app_id",
+          "request_id"
+        ],
+        "properties": {
+          "context_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "app_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "DiffItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pool_id",
+          "change"
+        ],
+        "properties": {
+          "pool_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "ADDED",
+              "REMOVED",
+              "MATCHED"
+            ]
+          }
+        }
+      },
+      "BindingSyncRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "app_id",
+          "env",
+          "client_id",
+          "pools",
+          "client_pools",
+          "mode",
+          "expected_version"
+        ],
+        "properties": {
+          "app_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "env": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "client_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "pools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "client_pools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "PREVIEW",
+              "APPLY"
+            ]
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "BindingSyncResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "version",
+          "diff",
+          "request_id"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "MATCHED",
+              "DIFF",
+              "CHANGED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "diff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiffItem"
+            }
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "ProviderError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "failure_class",
+          "code",
+          "retryable",
+          "request_id"
+        ],
+        "properties": {
+          "failure_class": {
+            "type": "string",
+            "enum": [
+              "INVALID_REQUEST",
+              "NOT_FOUND",
+              "CONFLICT",
+              "DENIED",
+              "UNSUPPORTED",
+              "DRIFT_DETECTED",
+              "REMOTE_UNAVAILABLE",
+              "PARTIAL_FAILURE",
+              "UNKNOWN_RESULT",
+              "IDEMPOTENCY_CONFLICT",
+              "DISABLE_REFUSED"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "AuthAuditEventV1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "event_type",
+          "request_id",
+          "actor_id",
+          "pool_id",
+          "outcome",
+          "occurred_at"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "const": "1.0"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "LOGIN_STARTED",
+              "LOGIN_SUCCEEDED",
+              "LOGIN_FAILED",
+              "TOKEN_EXCHANGED",
+              "TOKEN_REFRESHED",
+              "TOKEN_REFRESH_REUSED",
+              "LOGOUT_LOCAL",
+              "LOGOUT_EXTENDED",
+              "CONTEXT_CREATED",
+              "CONFIG_DIFFED",
+              "CONFIG_RECONCILED",
+              "CONFIG_DISABLED",
+              "PROVIDER_FAILURE"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "actor_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "pool_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "outcome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

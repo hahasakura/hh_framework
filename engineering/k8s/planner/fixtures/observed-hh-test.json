@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "ObservedClusterState",
+  "target": {
+    "clusterUid": "11111111-1111-1111-1111-111111111111",
+    "namespace": "hh-test"
+  },
+  "source": "synthetic-offline",
+  "resources": [
+    {
+      "kind": "Deployment",
+      "name": "hh-server",
+      "labels": {
+        "app.kubernetes.io/instance": "hh-local-test",
+        "app.kubernetes.io/part-of": "hh-framework"
+      },
+      "image": "registry.local/hh/hh-server:0.0.9",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "replicas": 1,
+      "resources": {
+        "requests": {"cpu": "100m", "memory": "256Mi"},
+        "limits": {"cpu": "400m", "memory": "512Mi"}
+      }
+    },
+    {
+      "kind": "ConfigMap",
+      "name": "hh-server-runtime",
+      "labels": {
+        "app.kubernetes.io/instance": "hh-local-test",
+        "app.kubernetes.io/part-of": "hh-framework"
+      },
+      "data": {
+        "apiBase": "/api",
+        "appId": "sandbox-old"
+      }
+    }
+  ],
+  "config": {
+    "runtimeConfigVersion": "0.0.9",
+    "logLevel": "INFO",
+    "sessionCookieMode": "__Host-session"
+  },
+  "migrations": [
+    {"version": "1", "script": "V1__init.sql", "checksum": "sha256:1111111111111111111111111111111111111111111111111111111111111111"}
+  ],
+  "permissions": [],
+  "routes": [
+    {"host": "app-a.192.168.213.133.nip.io", "path": "/", "service": "hh-server-old", "port": 8080, "tls": true}
+  ]
+}
