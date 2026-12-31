@@ -302,11 +302,17 @@ REAL_UNITS = (
     ("iam", (
         "hh.pools", "hh.accounts", "hh.keys", "hh.credentials", "hh.sso", "hh.directory",
         "hh.catalog", "hh.authorizationcode", "hh.tokens", "hh.factors", "hh.refresh",
-        # P05 角色授予、H10 服务账号、P07 策略决策、P09 撤权诊断子模块
-        "hh.grants", "hh.serviceaccounts", "hh.policy", "hh.diagnostics",
+        # P05 角色授予、H10 服务账号、P07 策略决策、P09 撤权诊断、P13 安装激活子模块
+        "hh.grants", "hh.serviceaccounts", "hh.policy", "hh.diagnostics", "hh.bootstrap",
     ), ()),
     # 字段策略基础库（foundation/java/field-policy）独立成单元
     ("field-policy", ("hh.fieldpolicy",), ()),
+    # 业务模块归属与 build/units/units.json 一致，不增加跨单元依赖。
+    ("ops", ("hh.audit", "hh.jobs"), ()),
+    ("open", ("hh.gateway",), ()),
+    ("basic", ("hh.numbering",), ()),
+    # 身份链路集成装配模块（platform/identity/integration）显式声明可依赖的单元
+    ("identity-integration", ("hh.integration",), ("iam", "open", "auth-bff-starter")),
     # 同源 BFF 启动器（foundation/java/hh-auth-bff-starter）独立成单元
     ("auth-bff-starter", ("hh.hhauthbffstarter",), ()),
 )
@@ -323,24 +329,26 @@ def _real_unit_of(package: str):
     return None, ()
 
 
-def _real_main_java_files():
-    bases = [ROOT / "contracts/src/main/java"]
-    bases += sorted((ROOT / "foundation/java").glob("*/src/main/java"))
-    bases += sorted((ROOT / "platform").glob("*/*/src/main/java"))
+def _real_main_java_files(root: Path = ROOT):
+    bases = [root / "contracts/src/main/java"]
+    bases += sorted((root / "foundation/java").glob("*/src/main/java"))
+    # 平台既有直接模块（如 audit/gateway/numbering），也有 identity/runtime 等子模块。
+    bases += sorted((root / "platform").glob("*/src/main/java"))
+    bases += sorted((root / "platform").glob("*/*/src/main/java"))
     for base in bases:
         if base.is_dir():
             yield from sorted(base.rglob("*.java"))
 
 
-def analyze_real() -> dict:
+def analyze_real(root: Path = ROOT) -> dict:
     """扫描真实仓库的生产 Java 源码与迁移，验证当前边界无违规。"""
     violations: list[dict] = []
     edges: set[tuple[str, str]] = set()
     entries: list[str] = []
     files = []
-    for path in _real_main_java_files():
+    for path in _real_main_java_files(root):
         text = path.read_text(encoding="utf-8")
-        rel = path.relative_to(ROOT).as_posix()
+        rel = path.relative_to(root).as_posix()
         parsed = _parse_java(path, rel, "", text)
         unit, allowed = _real_unit_of(parsed.package)
         if unit is None:
@@ -389,8 +397,8 @@ def analyze_real() -> dict:
     # 真实迁移：路径中的模块名取 platform 下的第一段（platform/identity -> iam）
     owners: dict[str, set[str]] = {}
     refs = []
-    for sql_path in sorted((ROOT / "platform").glob("*/**/src/main/resources/db/migration/**/*.sql")):
-        rel = sql_path.relative_to(ROOT).as_posix()
+    for sql_path in sorted((root / "platform").glob("*/**/src/main/resources/db/migration/**/*.sql")):
+        rel = sql_path.relative_to(root).as_posix()
         module = rel.split("/")[1]
         sql = sql_path.read_text(encoding="utf-8")
         for table in CREATE_TABLE_RE.findall(sql):

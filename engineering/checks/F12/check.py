@@ -232,7 +232,43 @@ def main() -> int:
         def ac01_real_gate():
             expect(not real["violations"], f"真实仓库存在违规: {real['violations']}")
             expect(len(real["entries"]) == 1, f"真实仓库启动入口数={len(real['entries'])}")
-            return {"edges": real["edges"], "entries": real["entries"], "modules": real["modules"]}
+
+            # 回归：直接平台模块与两层平台模块均须进入扫描，未知归属和未声明依赖仍拒绝。
+            expected_owners = {
+                "hh.grants.domain": "iam", "hh.policy.domain": "iam",
+                "hh.diagnostics.infrastructure": "iam", "hh.serviceaccounts.application": "iam",
+                "hh.fieldpolicy.domain": "field-policy", "hh.audit.infrastructure": "ops",
+                "hh.gateway.interfaces": "open", "hh.numbering.domain": "basic",
+                "hh.jobs.domain": "ops", "hh.bootstrap.application": "iam",
+                "hh.integration": "identity-integration",
+            }
+            for package, owner in expected_owners.items():
+                expect(bt._real_unit_of(package)[0] == owner, f"包归属回归: {package} -> {owner}")
+
+            layout = work / "real-layout"
+            unknown_path = "platform/unknown-module/src/main/java/Unknown.java"
+            crossing_path = "platform/numbering/src/main/java/Numbering.java"
+            snippets = {
+                "platform/runtime/boot/src/main/java/Boot.java":
+                    "package hh.boot;\n@SpringBootApplication\nclass Boot {}\n",
+                "platform/identity/grants/src/main/java/Grant.java":
+                    "package hh.grants.domain;\nclass Grant {}\n",
+                unknown_path: "package hh.unregistered.domain;\nclass Unknown {}\n",
+                crossing_path: "package hh.numbering.domain;\nimport hh.grants.domain.Grant;\nclass Numbering {}\n",
+            }
+            for rel, source in snippets.items():
+                path = layout / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source, encoding="utf-8")
+            scanned = {p.relative_to(layout).as_posix() for p in bt._real_main_java_files(layout)}
+            expect(scanned == set(snippets), f"真实扫描布局遗漏: {sorted(set(snippets) - scanned)}")
+            fixture = bt.analyze_real(layout)
+            actual = {(item["code"], item["file"]) for item in fixture["violations"]}
+            expected = {("UNKNOWN_PACKAGE_UNIT", unknown_path),
+                        ("UNDECLARED_MODULE_DEPENDENCY", crossing_path)}
+            expect(actual == expected, f"真实扫描反例未严格拒绝: {fixture['violations']}")
+            return {"edges": real["edges"], "entries": real["entries"], "modules": real["modules"],
+                    "layoutRegression": {"scanned": len(scanned), "rejected": len(actual)}}
         check("AC01", "real_workspace_boundary_gate_clean", ac01_real_gate)
 
         # ---------- AC02 ----------
