@@ -1,0 +1,111 @@
+{
+  "frameworkDigest": "sha256:ecc92edc5cf7ff9a39914e568f7ce9a71bcf30a448146fc229f5c071ad55d636",
+  "package": "hh-framework-foundation",
+  "packageVersion": "0.1.0",
+  "ruleVersion": "hh-governance/3.3.5",
+  "schemaVersion": "1.0",
+  "units": [
+    {
+      "artifactDigest": "sha256:cefff84dd7444b8390ccc9f31389f77005248c54fc19e4e1add673f1489665ea",
+      "consumes": [],
+      "entry": "contracts/pom.xml",
+      "entryAvailable": true,
+      "inputFiles": 10,
+      "inputsDigest": "sha256:e1cde18c1c19c90042e383f8487a9352e4220c99a1f03bb9376099d9b789a426",
+      "key": "contracts",
+      "mode": "maven-jar",
+      "produces": [
+        "hh-contracts"
+      ],
+      "unitId": "platform-contracts",
+      "version": "0.1.0"
+    },
+    {
+      "artifactDigest": "sha256:ab4dc3f518f96d7086f6e73ba989b5faf1c6265b3473e0faa62c911176c4c90b",
+      "consumes": [
+        "hh-contracts"
+      ],
+      "entry": "pom.xml",
+      "entryAvailable": true,
+      "inputFiles": 47,
+      "inputsDigest": "sha256:091c0393c19e84a95bc92132fc57f94209a212bdcb5bd52d9a26db4697332487",
+      "key": "framework",
+      "mode": "maven-jar",
+      "produces": [
+        "hh-framework"
+      ],
+      "unitId": "platform-framework",
+      "version": "0.1.0"
+    },
+    {
+      "artifactDigest": "sha256:50b1ab0f5782b0be05654ebbd898c8cfa6c79b1ffd4734cfde5b76d22b865a49",
+      "consumes": [],
+      "entry": "engineering/verify.py",
+      "entryAvailable": true,
+      "inputFiles": 544,
+      "inputsDigest": "sha256:c22ca30ec739c3732f85a4c3795b2cfbdfe87cc0b8fdf6683cd21ef5648fb118",
+      "key": "governance",
+      "mode": "governance-entry",
+      "produces": [
+        "hh-checks"
+      ],
+      "unitId": "platform-governance",
+      "version": "3.3.5"
+    },
+    {
+      "artifactDigest": "sha256:523cb64680e9cb9f19782b4909f237801ee58d1f08bf8e0186d3ac08417fa895",
+      "consumes": [
+        "hh-contracts",
+        "hh-framework"
+      ],
+      "entry": "release/pom.xml",
+      "entryAvailable": false,
+      "inputFiles": 48,
+      "inputsDigest": "sha256:31312c4087f89b828a0670092deda17b3e4eeb137a9de74e43fc66b7b86d27b4",
+      "key": "release",
+      "mode": "minimal-contract-sample",
+      "produces": [
+        "hh-release-lib",
+        "release-web"
+      ],
+      "unitId": "platform-release",
+      "version": "0.1.0"
+    },
+    {
+      "artifactDigest": "sha256:b72974b0930f5fe1d1d7e3f65266d84ca15c6da6cd7a7970c2b5d563476dd85c",
+      "consumes": [
+        "hh-contracts",
+        "hh-framework",
+        "hh-release-lib"
+      ],
+      "entry": "platform/runtime/boot/pom.xml",
+      "entryAvailable": true,
+      "inputFiles": 14,
+      "inputsDigest": "sha256:d87f29225004f8bcf31dd88628309dc4976a71411a5666a7743253f928b890cc",
+      "key": "server",
+      "mode": "maven-jar",
+      "produces": [
+        "hh-server"
+      ],
+      "unitId": "platform-server",
+      "version": "0.1.0"
+    },
+    {
+      "artifactDigest": "sha256:c6ecb87dea0a3b43cb7ae21b96e1134501cb936007f1f5246942908ed05b522b",
+      "consumes": [
+        "hh-contracts"
+      ],
+      "entry": "package.json",
+      "entryAvailable": true,
+      "inputFiles": 74,
+      "inputsDigest": "sha256:f0d79daa668da64fcedc6801f33ae920662ce7721c6f0892e03e36e40370a28c",
+      "key": "ui",
+      "mode": "web-workspace",
+      "produces": [
+        "hh-ui"
+      ],
+      "unitId": "platform-ui",
+      "version": "0.1.0"
+    }
+  ]
+}
