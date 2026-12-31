@@ -1,0 +1,31 @@
+{
+  "contract": "P15 应用与用户池多对多绑定（脱敏样本：A={P}, B={P,Q}, client 子集；P/Q 同手机号两主体）",
+  "api023Sample": {
+    "request": {"app_id": "A", "client_id": "c1", "env": "test"},
+    "expected": {"desired": ["P"], "observed": ["P"], "version": 1, "request_id": "req-1"}
+  },
+  "api024Sample": {
+    "request": {"app_id": "B", "env": "test", "client_id": "c2", "pools": ["P", "Q"], "client_pools": ["P", "Q"], "mode": "APPLY", "expected_version": 0},
+    "expected": {"status": "ENABLED", "version": 1, "added": ["P", "Q"]}
+  },
+  "api082Sample": {"request": {"app_id": "B"}, "expected": {"items": ["P", "Q"]}},
+  "bindings": {
+    "A": {"product_pools": ["P"], "client_pools": {"c1": ["P"]}},
+    "B": {"product_pools": ["P", "Q"], "client_pools": {"c1": ["P"], "c2": ["P", "Q"]}}
+  },
+  "isolatedAccounts": [
+    {"pool": "P", "phone": "13800000001", "subject": "sub-997d8ce743d3", "tenant": "T1", "tenant_name": "研发部", "role": "member"},
+    {"pool": "Q", "phone": "13800000001", "subject": "sub-f8ad8111730a", "tenant": "T2", "tenant_name": "研发部", "role": "admin"}
+  ],
+  "crossPoolCounterexamples": [
+    {"name": "client-pool-not-subset", "app": "A", "client": "c1", "client_pools": ["P", "Q"], "product_pools": ["P"], "expectedError": "CLIENT_POOL_NOT_SUBSET"},
+    {"name": "app-a-pool-q-denied", "app": "A", "client": "c1", "pool": "Q", "expectedError": "POOL_NOT_BOUND_FOR_APP"},
+    {"name": "disabled-binding", "expectedError": "BINDING_DISABLED"},
+    {"name": "stale-cache", "expectedError": "STALE_CACHE"},
+    {"name": "guessed-member", "expectedError": "MEMBER_NOT_FOUND"},
+    {"name": "drift-growth-blocked", "expectedError": "DRIFT_GROWTH_BLOCKED"},
+    {"name": "callback-issuer-mismatch", "expectedError": "ISSUER_MISMATCH"},
+    {"name": "provider-unavailable", "expectedError": "PROVIDER_UNAVAILABLE"},
+    {"name": "provider-rejected", "expectedError": "PROVIDER_REJECTED"}
+  ]
+}
