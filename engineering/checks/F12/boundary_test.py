@@ -301,7 +301,7 @@ REAL_UNITS = (
     # 身份域各子模块的包统一归属 iam 单元（对应 build/units/units.json 的 iam 模块）
     ("iam", (
         "hh.pools", "hh.accounts", "hh.keys", "hh.credentials", "hh.sso", "hh.directory",
-        "hh.catalog", "hh.authorizationcode", "hh.tokens", "hh.factors",
+        "hh.catalog", "hh.authorizationcode", "hh.tokens", "hh.factors", "hh.refresh",
     ), ()),
     # 同源 BFF 启动器（foundation/java/hh-auth-bff-starter）独立成单元
     ("auth-bff-starter", ("hh.hhauthbffstarter",), ()),
