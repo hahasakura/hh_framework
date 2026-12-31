@@ -1,0 +1,18 @@
+{
+  "operation": "API-071",
+  "method": "POST",
+  "path": "/v1/declarations",
+  "request": {
+    "app_id": "A",
+    "env": "test",
+    "revision_id": "rev1",
+    "owner_id": "team1",
+    "baseline": "1.0.0",
+    "capabilities": ["messages.bulk"]
+  },
+  "expected": {
+    "id": "decl-a218e38d319a",
+    "version": 1,
+    "request_id": "req-1"
+  }
+}

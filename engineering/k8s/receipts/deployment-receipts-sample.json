@@ -1,0 +1,58 @@
+{
+  "operation": "API-073",
+  "method": "POST",
+  "path": "/v1/receipts",
+  "sanitized": true,
+  "note": "脱敏部署回执样本：两批次不同摘要同时在线，按真实流量记录占比（0.7/0.3），混合状态断言为 MIXED",
+  "receipts": [
+    {
+      "app_id": "A",
+      "env": "test",
+      "batch_id": "batch-1",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "registry.local/hh/app@aaaaaaaa",
+      "config_digest": "cfg-aaaaaaaa",
+      "migration": "mig-aaaaaaaa",
+      "ready_replicas": 3,
+      "desired_replicas": 3,
+      "traffic_measured": true,
+      "traffic_ratio": 0.7,
+      "traffic_source": "gateway-access-log",
+      "latest_pod_only": false,
+      "receipt_ref": "receipt-batch-1",
+      "source": "k8s-verify",
+      "source_trusted": true,
+      "observed_at": "2026-12-31T00:00:10Z",
+      "expires_at": "2026-12-31T01:00:10Z"
+    },
+    {
+      "app_id": "A",
+      "env": "test",
+      "batch_id": "batch-2",
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "image": "registry.local/hh/app@bbbbbbbb",
+      "config_digest": "cfg-bbbbbbbb",
+      "migration": "mig-bbbbbbbb",
+      "ready_replicas": 3,
+      "desired_replicas": 3,
+      "traffic_measured": true,
+      "traffic_ratio": 0.3,
+      "traffic_source": "gateway-access-log",
+      "latest_pod_only": false,
+      "receipt_ref": "receipt-batch-2",
+      "source": "k8s-verify",
+      "source_trusted": true,
+      "observed_at": "2026-12-31T00:00:11Z",
+      "expires_at": "2026-12-31T01:00:11Z"
+    }
+  ],
+  "mixedStateAssertion": {
+    "expectedState": "MIXED",
+    "expectedMeasuredTotalRatio": 1.0,
+    "expectedFullSwitchProven": false,
+    "batches": [
+      {"batch_id": "batch-1", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "traffic_ratio": 0.7},
+      {"batch_id": "batch-2", "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "traffic_ratio": 0.3}
+    ]
+  }
+}
