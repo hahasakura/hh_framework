@@ -311,6 +311,8 @@ REAL_UNITS = (
     ("ops", ("hh.audit", "hh.jobs"), ()),
     ("open", ("hh.gateway",), ()),
     ("basic", ("hh.numbering",), ()),
+    # 文件服务模块（platform/file，P11）归属与 build/units/units.json 一致
+    ("file", ("hh.file",), ()),
     # 身份链路集成装配模块（platform/identity/integration）显式声明可依赖的单元
     ("identity-integration", ("hh.integration",), ("iam", "open", "auth-bff-starter")),
     # 同源 BFF 启动器（foundation/java/hh-auth-bff-starter）独立成单元
