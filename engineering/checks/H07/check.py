@@ -27,6 +27,7 @@ ENV_KEYS = [
 ]
 EXPECTED = {
     "ac01IndependentVerifierRejectsTamperedSignatureWrongKeyAndSubstitutes",
+    "ac01AccessTokenCarriesTrustedPoolAndNoTenantClaim",
     "ac01ExpiryAudienceNonceAndSubjectConsistency",
     "ac02InvalidClientAndCodeRejectionsReturnNoPartialCredentials",
     "ac02SigningFailureReturnsNoPartialCredentials",
@@ -127,6 +128,9 @@ def run_java_tests():
     env = os.environ.copy()
     forward = None
     logs = []
+    started = time.time()
+    if SUREFIRE.parent.exists():
+        shutil.rmtree(SUREFIRE.parent, ignore_errors=True)
     try:
         if not all(env.get(k) for k in ENV_KEYS):
             k8s_env, forward = _setup_k8s_env()
@@ -145,7 +149,7 @@ def run_java_tests():
             logs.append({"command": " ".join(cmd), "rc": proc.returncode,
                          "tail": ((proc.stdout or "")[-2500:] + (proc.stderr or "")[-800:])})
             expect(proc.returncode == 0, f"command failed rc={proc.returncode}: {' '.join(cmd)} | {logs[-1]['tail']}")
-        expect(SUREFIRE.is_file(), f"missing surefire report {SUREFIRE}")
+        expect(SUREFIRE.is_file() and SUREFIRE.stat().st_mtime + 1.0 >= started, f"missing or stale surefire report {SUREFIRE}")
         root = ET.parse(SUREFIRE).getroot()
         total = int(root.attrib.get("tests", "0"))
         failures = int(root.attrib.get("failures", "0"))
@@ -192,8 +196,14 @@ def main() -> int:
 
     def ac01_crypto_types_nonce_audience_expiry():
         for token in ("RS256", "at+jwt", "token_use", "nonce", "aud",
-                      "ID_TOKEN_TTL", "ACCESS_TOKEN_TTL", "signer.verify(raw)", "WRONG_TOKEN_TYPE"):
+                      "ID_TOKEN_TTL", "ACCESS_TOKEN_TTL", "signer.verify(raw)", "WRONG_TOKEN_TYPE",
+                      "CLAIM_POOL", "AccessTokenPort", "SCOPE_ESCALATION", "DUPLICATE_ISSUE"):
             expect(token in src, f"Tokens.java missing {token}")
+        v2_path = ROOT / MODULE / "src/main/resources/db/migration/tokens/V2__oauth_issue_ref.sql"
+        v2 = v2_path.read_text(encoding="utf-8") if v2_path.is_file() else ""
+        for token in ("ADD COLUMN issue_ref", "CREATE UNIQUE INDEX oauth_token_issue_ref_idx",
+                      "WHERE issue_ref IS NOT NULL AND status = 'ACTIVE'"):
+            expect(token in v2, f"V2 tokens migration missing {token}")
         for token in ("RS256", "SHA256withRSA", "id_token+jwt", "at+jwt", "publicJwk", "\"kid\"", "\"typ\""):
             expect(token in signer_src, f"RsaJwtSigner.java missing {token}")
         expect("Signature" in signer_src and "verify(" in signer_src, "independent verification primitive missing")

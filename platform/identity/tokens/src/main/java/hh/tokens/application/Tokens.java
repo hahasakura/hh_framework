@@ -31,13 +31,15 @@ import java.util.regex.Pattern;
  * H07 令牌域：机密客户端认证、授权码换令牌（ID Token + 访问令牌）、用户信息与撤销端口。
  * 通过公开端口消费 H06 授权码与校验会话存活，不直接改写其他聚合；令牌权威状态保存于本域 PostgreSQL 表。
  */
-public final class Tokens {
+public final class Tokens implements AccessTokenPort {
     private static final Pattern SCHEMA = Pattern.compile("^[a-z_][a-z0-9_]{0,62}$");
     private static final Pattern SCOPE_TOKEN = Pattern.compile("^[A-Za-z0-9_.:-]{1,64}$");
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Duration ID_TOKEN_TTL = Duration.ofSeconds(300);
     private static final Duration ACCESS_TOKEN_TTL = Duration.ofSeconds(600);
     private static final String RESOURCE_SERVER_AUDIENCE_FALLBACK = "hh-api";
+    /** 访问令牌必填身份声明：用户池标识，来自签发端可信客户端登记，不来自浏览器。 */
+    public static final String CLAIM_POOL = "pool";
 
     private final String jdbcUrl;
     private final String user;
@@ -265,6 +267,8 @@ public final class Tokens {
         Map<String, Object> accessClaims = new LinkedHashMap<>();
         accessClaims.put("iss", client.issuer());
         accessClaims.put("sub", grant.principalId());
+        // R01：访问令牌携带签名保护的用户池身份，资源服务据此核对成员归属；租户/企业由独立操作上下文解析
+        accessClaims.put("pool", client.poolId());
         accessClaims.put("aud", audience);
         accessClaims.put("iat", iat);
         accessClaims.put("exp", now.plus(ACCESS_TOKEN_TTL).getEpochSecond());
@@ -761,6 +765,146 @@ public final class Tokens {
             return "-";
         }
         return value.length() > 80 ? value.substring(0, 80) : value;
+    }
+
+    // ---------- R02：公开访问令牌签发/撤销端口（H09 刷新域经此复用正式签发能力） ----------
+
+    /**
+     * 按正式契约签发访问令牌：校验机密客户端登记与授权范围（只能缩小/保持，不扩大）、RS256 签名，
+     * 并在本域事务写入 oauth_token（含幂等 issue_ref）。失败不返回令牌，错误事件脱敏。
+     */
+    @Override
+    public IssuedAccessToken issue(IssueCommand command) {
+        if (command == null || isBlank(command.poolId()) || isBlank(command.subject()) || isBlank(command.clientId())
+                || isBlank(command.scope()) || command.now() == null) {
+            throw new IssueRejected("INVALID_INPUT");
+        }
+        ClientCredential client = registry.find(command.clientId());
+        if (client == null || !client.confidential() || !client.clientId().equals(command.clientId())
+                || !client.poolId().equals(command.poolId()) || !signer.knowsPool(client.poolId())
+                || !signer.issuer(client.poolId()).equals(client.issuer())) {
+            throw new IssueRejected("UNKNOWN_CLIENT");
+        }
+        Set<String> requested = new TreeSet<>();
+        for (String raw : command.scope().trim().split("\\s+")) {
+            if (!raw.isEmpty()) {
+                // 刷新不得扩大原授权范围：任何未登记范围直接拒绝，不静默丢弃后继续签发
+                if (!SCOPE_TOKEN.matcher(raw).matches() || client.registeredScopes() == null
+                        || !client.registeredScopes().contains(raw)) {
+                    throw new IssueRejected("SCOPE_ESCALATION");
+                }
+                requested.add(raw);
+            }
+        }
+        if (requested.isEmpty()) {
+            throw new IssueRejected("INVALID_SCOPE");
+        }
+        String grantedScope = String.join(" ", requested);
+        String audience = signer.resourceAudience(client.poolId()) == null
+                ? RESOURCE_SERVER_AUDIENCE_FALLBACK : signer.resourceAudience(client.poolId());
+        String jti = newId();
+        long iat = command.now().getEpochSecond();
+        Instant expiresAt = command.now().plus(ACCESS_TOKEN_TTL);
+        Map<String, Object> claims = new LinkedHashMap<>();
+        claims.put("iss", client.issuer());
+        claims.put("sub", command.subject());
+        claims.put(CLAIM_POOL, client.poolId());
+        claims.put("aud", audience);
+        claims.put("iat", iat);
+        claims.put("exp", expiresAt.getEpochSecond());
+        claims.put("token_use", "access");
+        claims.put("jti", jti);
+        claims.put("client_id", client.clientId());
+        claims.put("scope", grantedScope);
+        String token;
+        try {
+            token = signer.sign(client.poolId(), "access", claims);
+        } catch (RuntimeException failure) {
+            recordEvent(client.poolId(), client.clientId(), "TOKEN", "ERROR", "SIGN_FAILED");
+            throw new IssueRejected("SIGN_FAILED");
+        }
+        String tokenHash = sha256Hex(token);
+        try (Connection connection = connect()) {
+            boolean previousAuto = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            try {
+                try (PreparedStatement insert = connection.prepareStatement("INSERT INTO " + table("oauth_token")
+                        + " (jti, token_use, token_hash, pool_id, subject, client_id, scope, audience, issuer, session_ref, "
+                        + "nonce, issued_at, expires_at, status, version, issue_ref) "
+                        + "VALUES (?, 'access', ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, 'ACTIVE', 1, ?)")) {
+                    insert.setString(1, jti);
+                    insert.setString(2, tokenHash);
+                    insert.setString(3, client.poolId());
+                    insert.setString(4, command.subject());
+                    insert.setString(5, client.clientId());
+                    insert.setString(6, grantedScope);
+                    insert.setString(7, audience);
+                    insert.setString(8, client.issuer());
+                    insert.setString(9, command.sessionRef());
+                    insert.setTimestamp(10, Timestamp.from(command.now()));
+                    insert.setTimestamp(11, Timestamp.from(expiresAt));
+                    insert.setString(12, isBlank(command.issueRef()) ? null : command.issueRef());
+                    insert.executeUpdate();
+                }
+                connection.commit();
+            } catch (SQLException failure) {
+                connection.rollback();
+                boolean conflict = failure.getSQLState() != null && failure.getSQLState().startsWith("23");
+                try {
+                    recordEvent(client.poolId(), client.clientId(), "TOKEN", "ERROR",
+                            conflict ? "DUPLICATE_ISSUE" : "PERSIST_FAILED");
+                } catch (RuntimeException ignoredEvent) {
+                    // 审计失败不掩盖原始签发失败
+                }
+                throw new IssueRejected(conflict ? "DUPLICATE_ISSUE" : "PERSIST_FAILED");
+            } finally {
+                connection.setAutoCommit(previousAuto);
+            }
+        } catch (SQLException failure) {
+            throw new IssueRejected("PERSIST_FAILED");
+        }
+        recordEvent(client.poolId(), client.clientId(), "TOKEN", "SUCCESS", "ACCESS_ISSUED");
+        return new IssuedAccessToken(token, jti, "Bearer", ACCESS_TOKEN_TTL.getSeconds(), expiresAt, grantedScope,
+                audience, tokenHash);
+    }
+
+    /** 按 jti 撤销已签发访问令牌：幂等，仅作用于 access 类型 ACTIVE 记录。 */
+    @Override
+    public void revokeIssued(String jti, String reason, Instant now) {
+        if (isBlank(jti) || now == null) {
+            throw new IllegalArgumentException("invalid revocation request");
+        }
+        String why = isBlank(reason) ? "REVOKED" : reason;
+        int changed;
+        try (Connection connection = connect()) {
+            connection.setAutoCommit(false);
+            try {
+                try (PreparedStatement update = connection.prepareStatement("UPDATE " + table("oauth_token")
+                        + " SET status = 'REVOKED', revoked_at = ?, revoked_reason = ? "
+                        + "WHERE jti = ? AND token_use = 'access' AND status = 'ACTIVE'")) {
+                    update.setTimestamp(1, Timestamp.from(now));
+                    update.setString(2, why);
+                    update.setString(3, jti);
+                    changed = update.executeUpdate();
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException failure) {
+                connection.rollback();
+                throw failure;
+            }
+        } catch (SQLException failure) {
+            throw new IllegalStateException("revocation failed");
+        }
+        recordEvent("-", "-", "REVOKE", changed > 0 ? "SUCCESS" : "NOOP", changed > 0 ? "REVOKED" : "NO_MATCH");
+    }
+
+    /** 按会话撤销访问令牌：复用本域 SESSION 选择器，仅作用于本池本会话。 */
+    @Override
+    public void revokeBySession(String poolId, String sessionRef, String reason, Instant now) {
+        if (isBlank(poolId) || isBlank(sessionRef) || now == null) {
+            throw new IllegalArgumentException("invalid revocation request");
+        }
+        revoke(new RevocationRequest(poolId, "SESSION", sessionRef, null, reason), now);
     }
 
     // ---------- 迁移入口 ----------

@@ -1,0 +1,378 @@
+{
+  "schema": 1,
+  "baseline": {
+    "reference_commit": "a0a960a8ae0aa638d90f3f7fc0a4ac1729f3e6f8",
+    "initial_head": "4c50383",
+    "initial_branch": "chore/frontend-dep-security-overrides",
+    "main_commit": "55bb3a128a8172c4a133370f814cb45dca9f4184",
+    "remediation_branch": "fix/identity-chain-remediation",
+    "formal_registry_note": "progress.json 仅登记 F01；H06/H07/H08/H09/P02/P06/P15 尚无有效签收，正式领取被拒；按本地开发例外执行，不写 progress.json、不伪造签名"
+  },
+  "cards": {
+    "RM01": {
+      "title": "统一访问令牌契约",
+      "modules": [
+        "platform/identity/tokens",
+        "platform/gateway"
+      ],
+      "paths": [
+        "platform/identity/tokens/",
+        "platform/gateway/",
+        "engineering/checks/H07/",
+        "engineering/checks/P06/",
+        "engineering/checks/RM01/"
+      ],
+      "depends_on": [],
+      "executor": "doubao-main",
+      "status": "claimed",
+      "claimed_at": "2026-12-31T13:25:00Z",
+      "claim_id": "rm01-8d1f6a2c9b7e4f30",
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ]
+    },
+    "RM02": {
+      "title": "统一刷新后的访问令牌签发",
+      "modules": [
+        "platform/identity/refresh",
+        "platform/identity/tokens"
+      ],
+      "paths": [
+        "platform/identity/refresh/",
+        "platform/identity/tokens/",
+        "engineering/checks/H09/",
+        "engineering/checks/H07/",
+        "engineering/checks/RM02/"
+      ],
+      "depends_on": [
+        "RM01"
+      ],
+      "executor": "doubao-main",
+      "status": "claimed",
+      "claimed_at": "2026-12-31T13:45:00Z",
+      "claim_id": "rm02-4c2e7a91d0b5f683",
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ]
+    },
+    "RM03": {
+      "title": "完善刷新请求幂等及对账",
+      "modules": [
+        "platform/identity/refresh"
+      ],
+      "paths": [
+        "platform/identity/refresh/",
+        "engineering/checks/H09/",
+        "engineering/checks/RM03/"
+      ],
+      "depends_on": [
+        "RM02"
+      ],
+      "executor": "doubao-main",
+      "status": "claimed",
+      "claimed_at": "2026-12-31T14:05:00Z",
+      "claim_id": "rm03-9f6b1d24a8c7e503",
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ]
+    },
+    "RM04": {
+      "title": "完善网关状态管理与多副本一致性",
+      "modules": [
+        "platform/gateway",
+        "platform/identity/context"
+      ],
+      "paths": [
+        "platform/gateway/",
+        "platform/identity/context/",
+        "engineering/checks/P06/",
+        "engineering/checks/RM04/"
+      ],
+      "depends_on": [
+        "RM01"
+      ],
+      "executor": "doubao-main",
+      "status": "claimed",
+      "claimed_at": "2026-12-31T14:20:00Z",
+      "claim_id": "rm04-2a8d5e70c3f9b146",
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ]
+    },
+    "RM05": {
+      "title": "打通 BFF 真实续期链路",
+      "modules": [
+        "foundation/java/hh-auth-bff-starter",
+        "platform/identity/integration"
+      ],
+      "paths": [
+        "foundation/java/hh-auth-bff-starter/",
+        "platform/identity/integration/",
+        "engineering/checks/P02/",
+        "engineering/checks/RM05/"
+      ],
+      "depends_on": [
+        "RM01",
+        "RM02",
+        "RM03"
+      ],
+      "executor": "doubao-main",
+      "status": "claimed",
+      "claimed_at": "2026-12-31T14:45:00Z",
+      "claim_id": "rm05-7e3c9b15d6a2f804",
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ]
+    },
+    "RM06": {
+      "title": "跨模块集成测试",
+      "modules": [
+        "platform/identity/integration"
+      ],
+      "paths": [
+        "platform/identity/integration/",
+        "engineering/checks/RM06/"
+      ],
+      "depends_on": [
+        "RM01",
+        "RM02",
+        "RM03",
+        "RM04",
+        "RM05"
+      ],
+      "executor": "doubao-main",
+      "status": "claimed",
+      "claimed_at": "2026-12-31T15:10:00Z",
+      "claim_id": "rm06-b5f1c8e3a7d94026",
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "IT-01",
+        "IT-02",
+        "IT-03",
+        "IT-04",
+        "IT-05",
+        "IT-06",
+        "IT-07",
+        "IT-08",
+        "IT-09",
+        "IT-10",
+        "IT-11",
+        "IT-12",
+        "IT-13",
+        "IT-14",
+        "IT-15",
+        "IT-16",
+        "IT-17",
+        "IT-18"
+      ]
+    },
+    "RM07": {
+      "title": "检查工程验证机制",
+      "modules": [
+        "engineering"
+      ],
+      "paths": [
+        "engineering/verify.py",
+        "engineering/checks/H06/",
+        "engineering/checks/H07/",
+        "engineering/checks/H08/",
+        "engineering/checks/H09/",
+        "engineering/checks/P02/",
+        "engineering/checks/P06/",
+        "engineering/checks/P15/",
+        "engineering/checks/RM06/",
+        "engineering/checks/RM07/"
+      ],
+      "depends_on": [],
+      "executor": "doubao-main",
+      "status": "claimed",
+      "claimed_at": "2026-12-31T16:30:00Z",
+      "claim_id": "rm07-1d9a6f42c8e3b705",
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ]
+    },
+    "RM08": {
+      "title": "已提交代码整体复查与最终交付",
+      "modules": [
+        "已提交代码基线"
+      ],
+      "paths": [
+        "docs/04-后端开发/整改任务/",
+        "engineering/checks/RM08/"
+      ],
+      "depends_on": [
+        "RM01",
+        "RM02",
+        "RM03",
+        "RM04",
+        "RM05",
+        "RM06",
+        "RM07"
+      ],
+      "executor": "doubao-main",
+      "status": "claimed",
+      "claimed_at": "2026-12-31T17:10:00Z",
+      "claim_id": "rm08-6c4e2b97f1a8d350",
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ]
+    },
+    "RM09": {
+      "title": "补齐应用入口权威查询与生产装配端口",
+      "modules": [
+        "platform/identity/catalog",
+        "platform/identity/integration"
+      ],
+      "paths": [
+        "platform/identity/catalog/",
+        "platform/identity/integration/"
+      ],
+      "depends_on": [
+        "RM04"
+      ],
+      "executor": "doubao-main",
+      "status": "pending",
+      "claimed_at": null,
+      "claim_id": null,
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ],
+      "enabled": false,
+      "finding": "CatalogService 仅提供 resolveLoginEntry(appId, entryUrl, caller) 与 getApp(appId, caller)，缺少按 entryId 的公开只读查询端口；集成测试通过 EntryDirectory 测试 lambda 注入入口视图，生产装配缺少目录/应用入口权威适配器。"
+    },
+    "RM10": {
+      "title": "网关多用户池与多签发方运行装配",
+      "modules": [
+        "platform/gateway",
+        "platform/identity/integration"
+      ],
+      "paths": [
+        "platform/gateway/",
+        "platform/identity/integration/"
+      ],
+      "depends_on": [
+        "RM04"
+      ],
+      "executor": "doubao-main",
+      "status": "pending",
+      "claimed_at": null,
+      "claim_id": null,
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ],
+      "enabled": false,
+      "finding": "RequestGuard 单实例绑定单一 issuer/resourceAudience，DomainGatewayAuthority 绑定单一 poolId；多池网关需要按签发方/池隔离实例或路由装配，并补充跨池拒绝与路由测试。"
+    },
+    "RM11": {
+      "title": "BFF 会话与刷新凭据持久化及未知结果对账",
+      "modules": [
+        "foundation/java/hh-auth-bff-starter",
+        "platform/identity/integration"
+      ],
+      "paths": [
+        "foundation/java/hh-auth-bff-starter/",
+        "platform/identity/integration/"
+      ],
+      "depends_on": [
+        "RM05"
+      ],
+      "executor": "doubao-main",
+      "status": "pending",
+      "claimed_at": null,
+      "claim_id": null,
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ],
+      "enabled": false,
+      "finding": "H09BffRenewalPort.vault 与 BffStarter 会话/事务表均为进程内 Map；BFF 重启或多副本会丢失服务端刷新凭据与会话，504 未知结果仅保留会话无后台对账。"
+    },
+    "RM12": {
+      "title": "刷新请求清理调度与权威时间注入",
+      "modules": [
+        "platform/identity/refresh",
+        "platform/identity/integration"
+      ],
+      "paths": [
+        "platform/identity/refresh/",
+        "platform/identity/integration/"
+      ],
+      "depends_on": [
+        "RM03",
+        "RM04"
+      ],
+      "executor": "doubao-main",
+      "status": "pending",
+      "claimed_at": null,
+      "claim_id": null,
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ],
+      "enabled": false,
+      "finding": "Refresh.purgeExpiredRequests 仅提供方法无运行调度；DirectoryMemberDirectory.members 使用 Instant.now() 而非请求时间，权威成员有效期判定不可注入且与网关缓存时间基准可能不一致。"
+    },
+    "RM13": {
+      "title": "P15 应用与用户池绑定持久化及生产装配",
+      "modules": [
+        "platform/identity/pools",
+        "foundation/java/hh-auth-bff-starter",
+        "platform/identity/integration"
+      ],
+      "paths": [
+        "platform/identity/pools/",
+        "foundation/java/hh-auth-bff-starter/",
+        "platform/identity/integration/"
+      ],
+      "depends_on": [
+        "RM05"
+      ],
+      "executor": "doubao-main",
+      "status": "pending",
+      "claimed_at": null,
+      "claim_id": null,
+      "risk": "R3",
+      "owner": "doubao-main",
+      "reviewer": "独立复核方（未签收）",
+      "required_checks": [
+        "ALL"
+      ],
+      "enabled": false,
+      "finding": "BindingService 的绑定、账户、会话映射全部为进程内 Map（lines 111-120），无 PostgreSQL 持久化实现；BffStarter 使用静态 PoolConfig 表（lines 35/114/163），生产回调未读取 P15 正式绑定能力，重启或多副本无法保持一致。"
+    }
+  }
+}

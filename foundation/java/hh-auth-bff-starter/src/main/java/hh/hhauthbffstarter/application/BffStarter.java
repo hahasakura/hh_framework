@@ -18,7 +18,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * P02 同源 BFF Starter：两个独立机密客户端（池 P / 池 Q）接入 H06 授权码与 H07 令牌/用户信息。
@@ -71,6 +73,8 @@ public final class BffStarter {
     private final SessionStore sessions;
     private final SessionRenewalPort renewalPort;
     private final Map<String, LoginTransaction> transactions = new ConcurrentHashMap<>();
+    /** 同一会话并发续期合并：同会话只允许一个在途上游续期，其余请求等待并复用结果。 */
+    private final Map<String, CompletableFuture<RenewalDecision>> inflightRenewals = new ConcurrentHashMap<>();
     private final Map<String, OidcClient.Discovery> discoveries = new ConcurrentHashMap<>();
     private final List<String> logs = Collections.synchronizedList(new ArrayList<>());
 
@@ -251,6 +255,13 @@ public final class BffStarter {
         String displayName = info.name().isBlank() ? info.preferredUsername() : info.name();
         BffSession session = BffSession.create(poolIdOf(pool, callbackPoolId), subject, displayName, authTime, now,
                 config.sessionTtl());
+        // R05：登录成功时把服务端凭据交给续期端口建立 H09 刷新族/共享会话；失败则不建立会话（失败关闭）
+        try {
+            renewalPort.issued(session, tokens.accessToken(), null, "openid profile", now);
+        } catch (RuntimeException failure) {
+            log("LOGIN_REJECT pool=" + callbackPoolId + " reason=CREDENTIAL_PROVISION_FAILED");
+            return error(502, "CREDENTIAL_PROVISION_FAILED", callbackPoolId);
+        }
         sessions.save(session);
         log("LOGIN_SUCCESS pool=" + callbackPoolId + " subject=" + subject);
         Map<String, String> headers = new LinkedHashMap<>();
@@ -293,23 +304,20 @@ public final class BffStarter {
             log("SESSION_EXPIRED pool=" + session.poolId() + " subject=" + session.subject());
             return error(401, "SESSION_EXPIRED", session.poolId());
         }
-        RenewalDecision decision;
-        try {
-            decision = renewalPort.renew(session, now);
-        } catch (RuntimeException failure) {
-            decision = RenewalDecision.end();
-        }
-        if (decision == null) {
-            decision = RenewalDecision.keep();
-        }
-        if (decision.action() == RenewalDecision.Action.END) {
+        // R05：同一会话并发续期合并；暂时故障保留会话，授权失效才结束；迟到结果不覆盖新状态
+        RenewalDecision decision = renewSession(session, now);
+        if (decision.action() == RenewalDecision.Action.END || session.invalidated()) {
             session.invalidate();
             sessions.remove(sid);
-            log("SESSION_RENEWAL_END pool=" + session.poolId() + " subject=" + session.subject());
+            log("SESSION_RENEWAL_END pool=" + session.poolId() + " subject=" + session.subject()
+                    + " reason=" + safeReason(decision.reason()));
             return error(401, "SESSION_EXPIRED", session.poolId());
         }
-        if (decision.action() == RenewalDecision.Action.RENEW) {
-            session.extendTo(decision.newExpiresAt(), now);
+        if (session.expired(now)) {
+            session.invalidate();
+            sessions.remove(sid);
+            log("SESSION_EXPIRED pool=" + session.poolId() + " subject=" + session.subject());
+            return error(401, "SESSION_EXPIRED", session.poolId());
         }
         String upperMethod = method == null ? "GET" : method.toUpperCase(Locale.ROOT);
         if (WRITE_METHODS.contains(upperMethod)) {
@@ -323,6 +331,13 @@ public final class BffStarter {
                 return error(403, "CSRF_FAILED", session.poolId());
             }
             if ("/bff/logout".equals(path)) {
+                // 退出先撤销服务端共享会话/刷新族/访问令牌；撤销失败不伪装成功，保留会话供重试
+                try {
+                    renewalPort.ended(session, now);
+                } catch (RuntimeException failure) {
+                    log("LOGOUT_REVOKE_FAILED pool=" + session.poolId() + " subject=" + session.subject());
+                    return error(503, "LOGOUT_INCOMPLETE", session.poolId());
+                }
                 session.invalidate();
                 sessions.remove(sid);
                 log("LOGOUT pool=" + session.poolId() + " subject=" + session.subject());
@@ -339,6 +354,63 @@ public final class BffStarter {
         }
         return json(200, Map.of("ok", true, "subject", session.subject(), "pool", session.poolId(),
                 "path", path == null ? "" : path), session.poolId());
+    }
+
+    /**
+     * 会话续期合并：每个会话同一时刻只有一个在途上游续期，其余并发请求等待并复用该结果；
+     * 续期结果按凭据代次 CAS 应用，迟到/落后响应被忽略；临时故障或未知结果保持会话不结束。
+     */
+    private RenewalDecision renewSession(BffSession session, Instant now) {
+        String key = session.sessionId();
+        CompletableFuture<RenewalDecision> mine = new CompletableFuture<>();
+        CompletableFuture<RenewalDecision> running = inflightRenewals.putIfAbsent(key, mine);
+        if (running != null) {
+            try {
+                running.get(10, TimeUnit.SECONDS);
+            } catch (Exception ignored) {
+                // 等待者只合并结果；超时按 KEEP 继续使用尚未过期的原会话
+            }
+            return RenewalDecision.keep("MERGED");
+        }
+        int baseRevision = session.credentialRevision();
+        try {
+            RenewalDecision decision = renewalPort.renew(session, now);
+            if (decision == null) {
+                decision = RenewalDecision.keep();
+            }
+            if (decision.action() == RenewalDecision.Action.END) {
+                session.invalidate();
+            } else if (decision.action() == RenewalDecision.Action.RENEW) {
+                boolean applied = session.applyRenewal(baseRevision, decision.newExpiresAt(), now);
+                if (!applied) {
+                    // 迟到结果：会话已被更新或被撤销，禁止覆盖新状态
+                    log("SESSION_RENEWAL_STALE_IGNORED pool=" + session.poolId() + " subject=" + session.subject());
+                    decision = RenewalDecision.keep("STALE_RESULT");
+                } else {
+                    log("SESSION_RENEWED pool=" + session.poolId() + " subject=" + session.subject()
+                            + " reason=" + safeReason(decision.reason()));
+                }
+            } else {
+                log("SESSION_RENEWAL_DEFERRED pool=" + session.poolId() + " subject=" + session.subject()
+                        + " reason=" + safeReason(decision.reason()));
+            }
+            mine.complete(decision);
+            return decision;
+        } catch (RuntimeException failure) {
+            // 暂时故障/响应未知：不结束会话，保留原到期时间待下次请求重试
+            log("SESSION_RENEWAL_DEFERRED pool=" + session.poolId() + " subject=" + session.subject()
+                    + " reason=PORT_UNAVAILABLE");
+            RenewalDecision keep = RenewalDecision.keep("PORT_UNAVAILABLE");
+            mine.complete(keep);
+            return keep;
+        } finally {
+            inflightRenewals.remove(key, mine);
+        }
+    }
+
+    /** 日志原因只允许稳定脱敏枚举码，避免任何上游内容进入日志。 */
+    private static String safeReason(String reason) {
+        return reason != null && reason.matches("^[A-Z_]{1,40}$") ? reason : "RENEWAL_FAILED";
     }
 
     /** 解析并校验可信代理链：仅白名单代理可提供转发头，且转发目标主机必须在白名单内。 */

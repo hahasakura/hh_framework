@@ -40,6 +40,8 @@ RECHECK = {
     "V07": "D01 D02 D03 G08",
 }
 HEAD = re.compile(r"^## ([A-Z]\d\d) (.+)$", re.M)
+STUDIO = frozenset(f"W{i:02}" for i in range(1, 57))
+STUDIO_GATE = "W28"
 
 
 def require(condition, error):
@@ -237,6 +239,36 @@ def platform_sections(index, source):
     return selected
 
 
+def studio_binder(docs):
+    """Bind each Studio task to its product sections, engineering rules and test rows."""
+    prd = chapters((docs / "01-产品需求/HH-Deploy-Studio-PRD.md").read_text("utf-8"))
+    design = chapters((docs / "03-系统架构/HH-Deploy-Studio-技术架构设计.md").read_text("utf-8"))
+    qa = (docs / "07-测试与验收/HH-Deploy-Studio-验收矩阵.md").read_text("utf-8")
+    rows = unique_rows(qa, r"^\| (SV\d\d) \| (.+)$")
+    require(set(rows) == {f"SV{i:02}" for i in range(1, 78)}, "Studio 场景目录不完整")
+    work = unique_rows((docs / "06-执行计划/HH-Deploy-Studio-开发任务拆分.md").read_text("utf-8"),
+                       r"^\| (W\d\d) (.+)$")
+    require(set(work) == STUDIO, "Studio 工作项不完整")
+    covered = set()
+
+    def bind(key, data, req, source):
+        require(req == f"REQ-{108 + int(key[1:]):03}", key+" 需求编号错误")
+        hds = re.findall(r"HDS-\d\d", source)
+        sv = re.findall(r"SV\d\d", source)
+        topics = re.findall(r"架构第(\d+)节", source)
+        require(hds and sv and topics and len(sv) == len(set(sv)), key+" 来源缺失或重复")
+        require(all(i in rows for i in sv), key+" 引用未知场景")
+        assigned = [a[:4] for a in data["studio_checks"] if a.startswith("SV")]
+        require(sv == assigned, key+" 第 4 节与执行计划的场景不一致")
+        covered.update(sv)
+        data["studio"] = dict(work=work[key], requirements={i: chapter(prd, i) for i in hds},
+                              architecture={i: chapter(design, i+".") for i in topics},
+                              scenarios={i: rows[i] for i in sv})
+        if key == STUDIO_GATE:
+            data["studio"]["integration"] = chapter(chapters(qa), "8.")
+    return bind, covered, set(rows)
+
+
 def source_binder(docs, spec, operations, api, db, domain):
     arch = docs / "03-系统架构"
     prd = (docs / "prd.md").read_text("utf-8")
@@ -256,12 +288,19 @@ def source_binder(docs, spec, operations, api, db, domain):
     index = unique_rows(chapter(api_parts, "调用表"), r"^\| (API-\d{3}) \| (.+)$")
     require(index.keys() == operations.keys(), "API 调用表与操作不一致")
     dependencies = {oid: referenced_contract(spec, op) for oid, (_, _, op) in operations.items()}
+    studio, covered, expected_sv = studio_binder(docs)
     require(len(operations) == sum(len(m) for m in spec["paths"].values()), "重复操作编号")
 
     def bind(key, data, text):
         source = data["sources"]
         row = data["tests"][0]
         req, fr = [x.strip() for x in row.split("|")[1:3]]
+        if key in STUDIO:
+            studio(key, data, req, source)
+            require(fr == "、".join(data["studio"]["requirements"]), key+" 需求来源不一致")
+            data["requirement"] = (fr, chapter(features, req))
+            data["governance"] = revision
+            return
         require(fr in requirements and (not fr.startswith("H") or
                 (key == fr and requirements[fr].startswith(req+" |"))), key+" 缺少 PRD "+fr)
         for ref in re.findall(r"^- docs/prd\.md (.+)$", source, re.M):
@@ -301,7 +340,7 @@ def source_binder(docs, spec, operations, api, db, domain):
                     if word in models and word not in data["models"]:
                         data["models"][word] = models[word]
                         words.extend(re.findall(r"\b[A-Z]\w*\b", models[word]))
-    return bind
+    return bind, covered, expected_sv
 
 
 def bind_revision(cards, docs):
@@ -410,7 +449,7 @@ def bind_revision(cards, docs):
     component_defs = sections_for("05-前端开发/组件接口契约.md", "CMP")
     guides = {side: (docs / path).read_text("utf-8") for side, path in (
         ("前端任务包", "05-前端开发/API调用规范.md"), ("后端任务包", "04-后端开发/接口实现规范.md"))}
-    bind_sources = source_binder(docs, spec, operations, api, db, domain)
+    bind_sources, covered, expected_sv = source_binder(docs, spec, operations, api, db, domain)
     for pack in docs.glob("*开发/*任务包/TASK-*.md"):
         key = pack.stem[5:]
         text = pack.read_text("utf-8-sig")
@@ -437,7 +476,10 @@ def bind_revision(cards, docs):
         for oid in set(re.findall(r"API-\d{3}", text + "\n" + inputs[key]["tests"][0])):
             require(oid in operations and oid in sections, key+" 缺少操作 "+oid)
             inputs[key][oid] = (operations[oid], sections[oid])
+        if key in STUDIO:
+            inputs[key]["studio_checks"] = cards[key]["acceptance"]
         bind_sources(key, inputs[key], text)
+    require(covered == expected_sv, "Studio 场景未全部分配")
     for key, card in cards.items():
         require("sources" in inputs[key], key+" 缺失任务包")
         card["context_digest"] = digest(inputs[key])
@@ -446,8 +488,10 @@ def bind_revision(cards, docs):
 
 def read_cards(folder=HERE):
     cards = {}
-    for number in range(1, 10):
+    for number in range(1, 11):
         path = folder / f"{number:02}.md"
+        if not path.exists():
+            raise ValueError(f"缺少计划分组 {path.name}")
         source = path.read_text(encoding="utf-8")
         headings = list(HEAD.finditer(source))
         require(headings, f"{path.name} 没有任务")
@@ -561,8 +605,10 @@ def assign_versions(folder, cards, ancestry):
     for key, card in cards.items():
         if card["stage"] == 9:
             card["milestone"] = "选做"
+        if card["stage"] == 10:
+            card["milestone"] = "Studio"
         require("milestone" in card, f"{key} 未分配里程碑")
-    order = MILESTONES + ("选做",)
+    order = MILESTONES + ("选做", "Studio")
     protected = PROTECTED + tuple(
         p for c in cards.values() if c["risk"] == "R3"
         for p in re.findall(r"`([^`]+)`", c["scope"])
@@ -618,6 +664,14 @@ def validate(cards):
             require(key == "D07" or key in visit("D07", []), f"{key} 未纳入发布验收")
         else:
             require("D07" in parents, f"{key} 需在主线后执行")
+    require({k for k, c in cards.items() if c["stage"] == 10} == STUDIO, "Studio 任务组不完整")
+    require(STUDIO - {STUDIO_GATE} <= ancestry[STUDIO_GATE], "W28 未覆盖全部 Studio 工作项")
+    for key, prerequisites in {
+        "W05": {"X03"}, "W12": {"X04"}, "W15": {"X05"}, "W23": {"X06"},
+        "W27": {"X02"}, "W19": {"W31", "W33", "W54"}, "W34": {"W48", "W33"},
+        "W35": {"W19", "W34", "W55"}, "W36": {"W35"},
+    }.items():
+        require(prerequisites <= ancestry[key], key+" 缺少 Studio 安全或交付前置")
     return ancestry
 
 
@@ -857,7 +911,7 @@ def replay(history, cards):
         require(nonempty(key) and key in cards and nonempty(target), "未知任务或状态")
         card = cards[key]
         if target == "启用":
-            require(card["stage"] == 9 and key not in enabled and entry is None
+            require(card["stage"] in (9, 10) and key not in enabled and entry is None
                     and event["executor"] is None and all(cards[d]["stage"] < 9 or d in enabled
                     for d in card["requires"]), "选做启用顺序错误")
             enabled.append(key)
@@ -934,7 +988,7 @@ def read_progress(path, cards, directory=None):
             status = "重新验证"
         elif key in verified:
             status = "已验收"
-        elif card["stage"] == 9 and key not in enabled:
+        elif card["stage"] >= 9 and key not in enabled:
             status = "未启用"
         elif missing:
             status = "等待 " + " ".join(missing)
@@ -974,7 +1028,7 @@ def run():
     if args.action == "check":
         require(not invalid, "\n".join(f"{k} 需重验。{v}" for k, v in invalid.items()))
         core = sum(c["stage"] <= 8 for c in cards.values())
-        print(f"V3.3.5 结构与登记检查通过。主线 {core}，选做 {len(cards)-core}，"
+        print(f"V3.3.5 结构与登记检查通过。主线 {core}，选做 {len(cards)-core-len(STUDIO)}，Studio {len(STUDIO)}，"
               f"里程碑 {len(MILESTONES)}，跨模块场景 {sum(len(c['cases']) for c in cards.values())}，"
               f"已核验登记 {len(verified)}。")
     elif args.action == "milestones":

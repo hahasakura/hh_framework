@@ -6,8 +6,10 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -68,13 +70,16 @@ def run_java_tests():
     if os.name == "nt":
         cmds = [["cmd", "/c", *c] for c in cmds]
     logs = []
+    started = time.time()
+    if SUREFIRE.parent.exists():
+        shutil.rmtree(SUREFIRE.parent, ignore_errors=True)
     for cmd in cmds:
         proc = subprocess.run(cmd, cwd=str(ROOT), env=env, capture_output=True, text=True,
                               encoding="utf8", errors="replace", timeout=600)
         logs.append({"command": " ".join(cmd), "rc": proc.returncode,
                      "tail": ((proc.stdout or "")[-2500:] + (proc.stderr or "")[-800:])})
         expect(proc.returncode == 0, f"command failed rc={proc.returncode}: {' '.join(cmd)} | {logs[-1]['tail']}")
-    expect(SUREFIRE.is_file(), f"missing surefire report {SUREFIRE}")
+    expect(SUREFIRE.is_file() and SUREFIRE.stat().st_mtime + 1.0 >= started, f"missing or stale surefire report {SUREFIRE}")
     root = ET.parse(SUREFIRE).getroot()
     total = int(root.attrib.get("tests", "0"))
     failures = int(root.attrib.get("failures", "0"))

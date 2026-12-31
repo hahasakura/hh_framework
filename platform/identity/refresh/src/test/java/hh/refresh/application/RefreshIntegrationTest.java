@@ -16,6 +16,10 @@ import hh.refresh.application.Refresh.RefreshResponse;
 import hh.refresh.application.Refresh.RequestState;
 import hh.refresh.application.Refresh.RotateCommand;
 import hh.refresh.application.Refresh.SessionView;
+import hh.tokens.application.AccessTokenPort;
+import hh.tokens.application.AccessTokenPort.IssueCommand;
+import hh.tokens.application.AccessTokenPort.IssueRejected;
+import hh.tokens.application.AccessTokenPort.IssuedAccessToken;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -26,6 +30,7 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,6 +38,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -111,8 +117,59 @@ class RefreshIntegrationTest {
         }
     }
 
+    /** H09 单测用访问令牌端口替身：真实签发由平台集成装配接入 H07 Tokens；此处只验证刷新域顺序与补偿。 */
+    static final class FakeAccessTokens implements AccessTokenPort {
+        final Map<String, IssuedAccessToken> active = new ConcurrentHashMap<>();
+        final List<String> revoked = new ArrayList<>();
+        final List<String> revokedSessions = new ArrayList<>();
+        volatile boolean failOnce;
+
+        @Override
+        public IssuedAccessToken issue(IssueCommand command) {
+            if (failOnce) {
+                failOnce = false;
+                throw new IssueRejected("SIGN_FAILED");
+            }
+            String raw;
+            String hash;
+            try {
+                raw = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJzdHViIn0."
+                        + Base64.getUrlEncoder().withoutPadding().encodeToString(
+                        (command.issueRef() + ":" + System.nanoTime()).getBytes(StandardCharsets.UTF_8));
+                hash = sha256Hex(raw);
+            } catch (Exception failure) {
+                throw new IllegalStateException(failure);
+            }
+            IssuedAccessToken issued = new IssuedAccessToken(raw, "jti-" + UUID.randomUUID(), "Bearer", 600L,
+                    command.now().plusSeconds(600), command.scope(), "api-stub", hash);
+            active.put(issued.jti(), issued);
+            return issued;
+        }
+
+        @Override
+        public void revokeIssued(String jti, String reason, Instant now) {
+            if (active.remove(jti) != null) {
+                revoked.add(jti);
+            }
+        }
+
+        @Override
+        public void revokeBySession(String poolId, String sessionRef, String reason, Instant now) {
+            revokedSessions.add(poolId + "|" + sessionRef + "|" + reason);
+            active.clear();
+        }
+
+        int activeCount() {
+            return active.size();
+        }
+    }
+
     private static Refresh svc(String schema) {
-        return Refresh.of(R_URL, R_USER, R_PASS, schema, REGISTRY, CONFIG);
+        return svc(schema, new FakeAccessTokens());
+    }
+
+    private static Refresh svc(String schema, AccessTokenPort port) {
+        return Refresh.of(R_URL, R_USER, R_PASS, schema, REGISTRY, port, CONFIG);
     }
 
     private static RefreshResponse rotate(Refresh svc, String clientId, String secret, String refreshToken, String requestId, Instant now) {
@@ -407,7 +464,7 @@ class RefreshIntegrationTest {
             migrateGrant(schema);
             Config bounded = Config.of(Duration.ofSeconds(300), Duration.ofSeconds(600), Duration.ofSeconds(30),
                     Duration.ofSeconds(3600));
-            Refresh svc = Refresh.of(R_URL, R_USER, R_PASS, schema, REGISTRY, bounded);
+            Refresh svc = Refresh.of(R_URL, R_USER, R_PASS, schema, REGISTRY, new FakeAccessTokens(), bounded);
             InitialGrant grant = svc.issueInitial(POOL_P, "alice", "c1", T0);
             assertEquals(T0.plusSeconds(600), svc.family(grant.familyId()).maxExpiresAt());
             assertEquals(T0.plusSeconds(300), grant.expiresAt());
@@ -549,6 +606,98 @@ class RefreshIntegrationTest {
             assertEquals(2, replicaA.countRows("refresh_token") - 2, "dave 族只新增一个代次");
             assertEquals(2, replicaA.family(dave.familyId()).currentGeneration());
             assertEquals(2, replicaA.family(dave.familyId()).version());
+        } finally {
+            dropSchema(schema);
+        }
+    }
+
+    // ---------- R03 请求对账归属与 R02 签发失败补偿 ----------
+
+    @Test
+    void ac03RequestReconciliationRejectsDifferentOwnerAndNeverLeaks() throws Exception {
+        String schema = newSchema();
+        try {
+            migrateGrant(schema);
+            Refresh svc = svc(schema);
+            InitialGrant alice = svc.issueInitial(POOL_P, "alice", "c1", "openid profile", "sess-alice", T0);
+            InitialGrant bob = svc.issueInitial(POOL_P, "bob", "c1", "openid", "sess-bob", T0);
+            InitialGrant carol = svc.issueInitial(POOL_Q, "carol", "c2", "openid", "sess-carol", T0);
+            RefreshResponse ok = rotate(svc, alice, "req-owner", sec(10));
+            assertEquals(200, ok.status(), String.valueOf(ok.body()));
+            assertEquals("openid profile", svc.family(alice.familyId()).scope());
+            assertEquals("sess-alice", svc.family(alice.familyId()).sessionRef());
+            // 同客户端、同池但不同刷新令牌复用 request_id：不得获取 alice 请求的对账结果
+            RefreshResponse diffToken = rotate(svc, "c1", SECRET_1, bob.refreshToken(), "req-owner", sec(11));
+            assertError(diffToken, 400, "invalid_grant");
+            assertEquals("ACTIVE", svc.family(bob.familyId()).status());
+            assertEquals(1, svc.family(bob.familyId()).currentGeneration());
+            assertEquals(1, svc.family(bob.familyId()).version());
+            // 不同用户池/客户端复用 request_id：不得泄露原请求状态，也不轮换自己的族
+            RefreshResponse diffPool = rotate(svc, "c2", SECRET_2, carol.refreshToken(), "req-owner", sec(12));
+            assertError(diffPool, 400, "invalid_grant");
+            assertEquals(1, svc.family(carol.familyId()).currentGeneration());
+            assertEquals(1, svc.family(carol.familyId()).version());
+            assertEquals(2, svc.family(alice.familyId()).currentGeneration());
+            assertTrue(svc.events().stream().anyMatch(e -> e.equals("REQUEST|DENIED|REQUEST_BINDING_MISMATCH")));
+            // 原归属合法重试：只对账 409，不重复签发
+            RefreshResponse replay = rotate(svc, alice, "req-owner", sec(13));
+            assertError(replay, 409, "request_already_applied");
+            assertEquals(2, svc.family(alice.familyId()).version());
+            assertEquals(4, svc.countRows("refresh_token"));
+            // 他人失败请求的 request_id 也不得被其他归属复用获取状态
+            RefreshResponse bad = rotate(svc, "c1", SECRET_1, "missing-refresh-token", "req-failed", sec(14));
+            assertError(bad, 400, "invalid_grant");
+            assertEquals("FAILED", svc.requestState("req-failed").status());
+            RefreshResponse hijack = rotate(svc, "c2", SECRET_2, carol.refreshToken(), "req-failed", sec(15));
+            assertError(hijack, 400, "invalid_grant");
+            assertEquals(1, svc.family(carol.familyId()).currentGeneration());
+            assertEquals("FAILED", svc.requestState("req-failed").status());
+        } finally {
+            dropSchema(schema);
+        }
+    }
+
+    @Test
+    void ac03AccessTokenFailureRollsBackRotationAndCompensatesOnCommitFailure() throws Exception {
+        String schema = newSchema();
+        try {
+            migrateGrant(schema);
+            FakeAccessTokens port = new FakeAccessTokens();
+            Refresh svc = svc(schema, port);
+            InitialGrant grant = svc.issueInitial(POOL_P, "alice", "c1", "openid profile", "sess-alice", T0);
+            port.failOnce = true;
+            RefreshResponse failed = rotate(svc, grant, "req-issue-fail", sec(10));
+            assertError(failed, 500, "server_error");
+            // 签发失败：H09 事务整体回滚，无轮换/请求/有效访问令牌；同一 request_id 可重试且只签发一次
+            assertNull(svc.requestState("req-issue-fail"));
+            assertEquals(1, svc.family(grant.familyId()).version());
+            assertEquals(1, svc.family(grant.familyId()).currentGeneration());
+            assertEquals(List.of("ACTIVE"), statuses(svc.tokenRows(grant.familyId())));
+            assertEquals(0, port.activeCount());
+            assertEquals(0, svc.countRows("refresh_request"));
+            RefreshResponse retry = rotate(svc, grant, "req-issue-fail", sec(11));
+            assertEquals(200, retry.status(), String.valueOf(retry.body()));
+            assertEquals(1, port.activeCount());
+            assertTrue(((String) retry.body().get("access_token")).startsWith("eyJ"));
+            assertEquals(600L, ((Number) retry.body().get("expires_in")).longValue());
+            // 提交前存储中断：已签发的访问令牌被补偿撤销，不留下无对应刷新请求的有效令牌
+            RefreshResponse next = rotate(svc, "c1", SECRET_1, (String) retry.body().get("refresh_token"), "req-next", sec(12));
+            assertEquals(200, next.status(), String.valueOf(next.body()));
+            assertEquals(2, port.activeCount());
+            svc.injectFailBeforeCommitOnce();
+            RefreshResponse rollback = rotate(svc, "c1", SECRET_1, (String) next.body().get("refresh_token"),
+                    "req-rollback", sec(13));
+            assertError(rollback, 500, "server_error");
+            assertEquals(2, port.activeCount());
+            assertEquals(1, port.revoked.size());
+            assertEquals(3, svc.family(grant.familyId()).currentGeneration());
+            assertEquals(3, svc.family(grant.familyId()).version());
+            // 幂等记录保留期：保留期内不清理，超过保留期仅清理终态请求
+            assertEquals(0, svc.purgeExpiredRequests(sec(3600)));
+            assertEquals(2, svc.purgeExpiredRequests(sec(1000L * 24 * 3600)));
+            // 退出时同步撤销该会话已签发的访问令牌
+            svc.logout(POOL_P, "alice", sec(14));
+            assertTrue(port.revokedSessions.contains(POOL_P + "|sess-alice|SESSION_LOGOUT"));
         } finally {
             dropSchema(schema);
         }

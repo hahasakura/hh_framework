@@ -1,8 +1,19 @@
 package hh.gateway.interfaces;
 
+import hh.gateway.state.CachedGatewayAuthority;
+import hh.gateway.state.GatewayAuthority;
+import hh.gateway.state.GatewayAuthority.EntryView;
+import hh.gateway.state.GatewayAuthority.MemberView;
+import hh.gateway.state.GatewayAuthority.SessionView;
+import hh.gateway.state.GatewayAuthority.SigningKeyView;
+import hh.gateway.state.GatewayStateStore;
+import hh.gateway.state.GatewayStateStore.ContextData;
+import hh.gateway.state.GatewayStateStore.OperationData;
+import hh.gateway.state.GatewayStateStore.StateUnavailable;
+import hh.gateway.state.InMemoryGatewayAuthority;
+import hh.gateway.state.InMemoryGatewayStateStore;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.PublicKey;
 import java.security.SecureRandom;
 import java.security.Signature;
 import java.time.Duration;
@@ -14,7 +25,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -23,13 +33,22 @@ import java.util.regex.Pattern;
 /**
  * P06 请求认证与入口隔离入口：服务端可信上下文解析、资源服务独立令牌校验（RS256/JWKS 轮换）、
  * 标签页操作上下文与版本、入口/身份类别分流、ThreadLocal 请求态 finally 清理，以及操作结果五态与原键幂等查询。
- * 伪造租户头不能切换上下文；未知结果不得换键；终态不可变；内部路径不对外发布。
+ *
+ * <p>状态归属（R04）：
+ * <ul>
+ *   <li>本地可重建缓存：签名公钥（TTL 到期按原键重载）；</li>
+ *   <li>权威业务状态：令牌撤销、共享会话版本、成员、应用入口，经 {@link GatewayAuthority} 公开端口读取；</li>
+ *   <li>运行时共享状态：标签页操作上下文与操作结果，经 {@link GatewayStateStore} 跨副本共享（PostgreSQL）；</li>
+ *   <li>测试/本地适配器：{@link InMemoryGatewayAuthority} 与 {@link InMemoryGatewayStateStore}，明确不跨副本。</li>
+ * </ul>
+ * 禁止凭据/成员/租户状态仅依赖本地 Map；权威源或共享存储不可用一律失败关闭。
  */
 public final class RequestGuard {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Pattern STRING_FIELD = Pattern.compile("\"%s\"\\s*:\\s*\"([^\"]*)\"");
     private static final Pattern NUMBER_FIELD = Pattern.compile("\"%s\"\\s*:\\s*(\\d+)");
     private static final Set<String> TERMINAL = Set.of("APPLIED", "FAILED", "EXPIRED");
+    private static final Duration DEFAULT_MAX_STALENESS = Duration.ofSeconds(5);
 
     public enum IdentityClass {
         MEMBER, TERMINAL, SERVICE
@@ -52,16 +71,14 @@ public final class RequestGuard {
         }
     }
 
-    private record SigningKey(PublicKey key, KeyState state, Instant overlapUntil) {
-    }
-
     public record Member(String memberId, String subject, String poolId, String tenantId, String orgId, boolean disabled) {
     }
 
     public record Entry(String entryId, String appId, String tenantId, String memberId, String orgId) {
     }
 
-    public record Claims(String subject, String poolId, String tenantId, String clientId, String jti,
+    /** 访问令牌验证结果：仅包含签名保护的登录身份与授权事实，不包含租户/企业归属。 */
+    public record Claims(String subject, String poolId, String clientId, String jti,
                          Set<String> scopes, String tokenUse, String typ) {
     }
 
@@ -78,106 +95,71 @@ public final class RequestGuard {
     public record ResultView(String state, String resultRef, boolean terminal) {
     }
 
-    private static final class ContextRecord {
-        final String contextRef;
-        final String subject;
-        final String poolId;
-        final String appId;
-        final String entryId;
-        final String tenantId;
-        final String memberId;
-        final String orgId;
-        final String tabId;
-        final int revision;
-        final Instant expiresAt;
-        boolean superseded;
-
-        ContextRecord(String contextRef, String subject, String poolId, String appId, String entryId, String tenantId,
-                      String memberId, String orgId, String tabId, int revision, Instant expiresAt) {
-            this.contextRef = contextRef;
-            this.subject = subject;
-            this.poolId = poolId;
-            this.appId = appId;
-            this.entryId = entryId;
-            this.tenantId = tenantId;
-            this.memberId = memberId;
-            this.orgId = orgId;
-            this.tabId = tabId;
-            this.revision = revision;
-            this.expiresAt = expiresAt;
-        }
-    }
-
-    private static final class Operation {
-        final String actor;
-        final String tenantId;
-        final String action;
-        final String idemKey;
-        String state;
-        String resultRef;
-        final Instant expiresAt;
-
-        Operation(String actor, String tenantId, String action, String idemKey, String state, String resultRef,
-                  Instant expiresAt) {
-            this.actor = actor;
-            this.tenantId = tenantId;
-            this.action = action;
-            this.idemKey = idemKey;
-            this.state = state;
-            this.resultRef = resultRef;
-            this.expiresAt = expiresAt;
-        }
-    }
-
     private final String issuer;
     private final String resourceAudience;
-    private final Map<String, SigningKey> keys = new LinkedHashMap<>();
-    private final Set<String> revokedJtis = new LinkedHashSet<>();
-    private final Map<String, Member> members = new LinkedHashMap<>();
-    private final Map<String, Entry> entries = new LinkedHashMap<>();
-    private final Map<String, ContextRecord> contexts = new LinkedHashMap<>();
-    private final Map<String, Operation> operations = new LinkedHashMap<>();
+    private final CachedGatewayAuthority authority;
+    private final GatewayStateStore store;
     private final ThreadLocal<TrustedContext> requestContext = new ThreadLocal<>();
-    private static final ThreadLocal<TrustedContext> CURRENT = new ThreadLocal<>();
 
+    /** 本地单机/测试构造：使用内存权威与内存共享状态适配器（明确非多副本生产实现）。 */
     public RequestGuard(String issuer, String resourceAudience) {
-        if (isBlank(issuer) || isBlank(resourceAudience)) {
+        this(issuer, resourceAudience, new InMemoryGatewayAuthority(), new InMemoryGatewayStateStore(),
+                DEFAULT_MAX_STALENESS);
+    }
+
+    /** 生产/集成构造：注入领域权威端口与共享状态存储，缓存失效上限默认 5 秒。 */
+    public RequestGuard(String issuer, String resourceAudience, GatewayAuthority authoritySource, GatewayStateStore store) {
+        this(issuer, resourceAudience, authoritySource, store, DEFAULT_MAX_STALENESS);
+    }
+
+    public RequestGuard(String issuer, String resourceAudience, GatewayAuthority authoritySource, GatewayStateStore store,
+                        Duration maxStaleness) {
+        if (isBlank(issuer) || isBlank(resourceAudience) || authoritySource == null || store == null) {
             throw new GuardException("INVALID_INPUT");
         }
         this.issuer = issuer;
         this.resourceAudience = resourceAudience;
+        this.authority = new CachedGatewayAuthority(authoritySource, maxStaleness == null ? DEFAULT_MAX_STALENESS : maxStaleness);
+        this.store = store;
     }
 
-    // ---------- 签名密钥与 JWKS 轮换 ----------
+    // ---------- 签名密钥与 JWKS 轮换（本地可重建缓存） ----------
 
-    public void registerKey(String kid, PublicKey key, KeyState state, Instant overlapUntil) {
+    public void registerKey(String kid, java.security.PublicKey key, KeyState state, Instant overlapUntil) {
         if (isBlank(kid) || key == null || state == null) {
             throw new GuardException("INVALID_INPUT");
         }
-        keys.put(kid, new SigningKey(key, state, overlapUntil));
+        mutableAuthority().registerKey(kid, key, state.name(), overlapUntil);
+        authority.invalidateAll();
     }
 
     /** 轮换密钥：旧 ACTIVE 密钥转为 RETIRING，仅在过渡窗口内仍可核验旧令牌；新密钥生效。 */
-    public void rotateKey(String newKid, PublicKey newKey, Instant now, Duration overlap) {
+    public void rotateKey(String newKid, java.security.PublicKey newKey, Instant now, Duration overlap) {
         if (isBlank(newKid) || newKey == null || now == null || overlap == null || overlap.isNegative()) {
             throw new GuardException("INVALID_INPUT");
         }
-        keys.replaceAll((kid, key) -> key.state() == KeyState.ACTIVE
-                ? new SigningKey(key.key(), KeyState.RETIRING, now.plus(overlap)) : key);
-        keys.put(newKid, new SigningKey(newKey, KeyState.ACTIVE, null));
+        mutableAuthority().rotateKey(newKid, newKey, now, overlap);
+        authority.invalidateAll();
     }
 
     public void revokeKey(String kid) {
-        SigningKey key = keys.get(kid);
-        if (key != null) {
-            keys.put(kid, new SigningKey(key.key(), KeyState.REVOKED, null));
-        }
+        mutableAuthority().revokeKey(kid);
+        authority.invalidateAll();
     }
 
     public void revokeToken(String jti) {
         if (!isBlank(jti)) {
-            revokedJtis.add(jti);
+            mutableAuthority().revokeToken(jti);
+            authority.invalidateAll();
         }
+    }
+
+    /** 仅内存测试适配器支持本地写入；生产运行由各领域权威端口提供，禁止网关反向写权威状态。 */
+    private InMemoryGatewayAuthority mutableAuthority() {
+        if (authority.source() instanceof InMemoryGatewayAuthority memory) {
+            return memory;
+        }
+        throw new GuardException("AUTHORITY_READ_ONLY");
     }
 
     // ---------- 测试与上游签发辅助 ----------
@@ -200,7 +182,7 @@ public final class RequestGuard {
         }
     }
 
-    /** 资源服务独立校验访问令牌：类型/算法/签名/JWKS/iss/aud/exp/调用方/scope/撤销逐项检查。 */
+    /** 资源服务独立校验访问令牌：类型/算法/签名/JWKS/iss/aud/exp/调用方/scope/撤销/pool 声明逐项检查。 */
     public Claims verifyAccessToken(String token, Instant now, String requiredScope, String expectedClientId) {
         if (isBlank(token) || now == null) {
             throw new GuardException("TOKEN_MALFORMED");
@@ -223,9 +205,15 @@ public final class RequestGuard {
         if (!"RS256".equals(alg)) {
             throw new GuardException("ALG_NOT_ALLOWED");
         }
-        SigningKey key = kid == null ? null : keys.get(kid);
-        if (key == null || key.state() == KeyState.REVOKED
-                || (key.state() == KeyState.RETIRING && key.overlapUntil() != null && !now.isBefore(key.overlapUntil()))) {
+        SigningKeyView key = null;
+        for (SigningKeyView candidate : loadSigningKeys(now)) {
+            if (candidate.kid().equals(kid)) {
+                key = candidate;
+                break;
+            }
+        }
+        if (key == null || "REVOKED".equals(key.state())
+                || ("RETIRING".equals(key.state()) && key.overlapUntil() != null && !now.isBefore(key.overlapUntil()))) {
             throw new GuardException("KEY_UNVERIFIABLE");
         }
         try {
@@ -257,13 +245,19 @@ public final class RequestGuard {
         String sub = text(payload, "sub");
         String jti = text(payload, "jti");
         String clientId = text(payload, "client_id");
+        String poolId = text(payload, "pool");
         if (isBlank(sub) || isBlank(jti) || isBlank(clientId)) {
             throw new GuardException("TOKEN_MALFORMED");
+        }
+        // R01：用户池身份必须来自签发端签名保护的 pool 声明；缺失即拒（含未携带 pool 的旧格式令牌），
+        // 不从浏览器头、租户字段或“第一个企业”推断。
+        if (isBlank(poolId)) {
+            throw new GuardException("POOL_CLAIM_MISSING");
         }
         if (expectedClientId != null && !expectedClientId.equals(clientId)) {
             throw new GuardException("CALLER_MISMATCH");
         }
-        if (revokedJtis.contains(jti)) {
+        if (isTokenRevoked(poolId, jti, now)) {
             throw new GuardException("TOKEN_REVOKED");
         }
         String scopeText = text(payload, "scope");
@@ -278,7 +272,23 @@ public final class RequestGuard {
         if (requiredScope != null && !requiredScope.isBlank() && !scopes.contains(requiredScope)) {
             throw new GuardException("INSUFFICIENT_SCOPE");
         }
-        return new Claims(sub, text(payload, "pool"), text(payload, "tenant"), clientId, jti, Set.copyOf(scopes), tokenUse, headerTyp);
+        return new Claims(sub, poolId, clientId, jti, Set.copyOf(scopes), tokenUse, headerTyp);
+    }
+
+    private List<SigningKeyView> loadSigningKeys(Instant now) {
+        try {
+            return authority.signingKeys(now);
+        } catch (GatewayAuthority.AuthorityUnavailable failure) {
+            throw new GuardException("AUTHORITY_UNAVAILABLE");
+        }
+    }
+
+    private boolean isTokenRevoked(String poolId, String jti, Instant now) {
+        try {
+            return authority.tokenRevoked(poolId, jti, now);
+        } catch (GatewayAuthority.AuthorityUnavailable failure) {
+            throw new GuardException("AUTHORITY_UNAVAILABLE");
+        }
     }
 
     // ---------- 网关入口分流与上下文解析 ----------
@@ -315,25 +325,62 @@ public final class RequestGuard {
         if (identity == IdentityClass.MEMBER && claims.clientId() != null && claims.clientId().startsWith("terminal")) {
             throw new GuardException("IDENTITY_CLASS_MISMATCH");
         }
-        if (h.containsKey("x-tenant-id") && !Objects.equals(h.get("x-tenant-id"), claims.tenantId())) {
-            throw new GuardException("FORGED_TENANT_HEADER");
+        String tenantHeader = h.get("x-tenant-id");
+        String contextRef = h.get("x-hh-context");
+        if (identity != IdentityClass.MEMBER) {
+            // 服务/终端令牌只代表登录主体或服务身份，不携带企业操作上下文；浏览器头不得切换租户
+            if (tenantHeader != null && !tenantHeader.isBlank()) {
+                throw new GuardException("FORGED_TENANT_HEADER");
+            }
+            if (contextRef != null && !contextRef.isBlank()) {
+                throw new GuardException("CONTEXT_FORBIDDEN");
+            }
+            return new TrustedContext(claims.subject(), claims.poolId(), "-", "-", "-", "-", 0);
         }
-        if (identity != IdentityClass.SERVICE) {
-            Member member = memberBySubject(claims.tenantId(), claims.subject());
-            if (member == null) {
+        // 共享会话权威状态：退出/撤销/过期按缓存失效上限生效，缺失会话失败关闭
+        SessionView session = requireActiveSession(claims.poolId(), claims.subject(), now);
+        if (contextRef != null && !contextRef.isBlank()) {
+            String tabId = h.get("x-hh-tab");
+            if (isBlank(tabId)) {
+                throw new GuardException("TAB_MISMATCH");
+            }
+            // 操作上下文由服务端按标签签发并校验：租户、成员、应用与入口全部取自服务端记录
+            ContextData ctx = requireUsableContext(contextRef, claims, tabId, now, session);
+            if (tenantHeader != null && !tenantHeader.isBlank() && !tenantHeader.equals(ctx.tenantId())) {
+                throw new GuardException("FORGED_TENANT_HEADER");
+            }
+            MemberView member = findMember(ctx.poolId(), ctx.subject(), ctx.memberId(), now);
+            if (member == null || !member.subject().equals(claims.subject()) || !member.poolId().equals(claims.poolId())
+                    || !member.tenantId().equals(ctx.tenantId())) {
                 throw new GuardException("MEMBER_NOT_FOUND");
             }
             if (member.disabled()) {
                 throw new GuardException("MEMBER_DISABLED");
             }
-            if (!member.poolId().equals(claims.poolId())) {
-                throw new GuardException("MEMBER_NOT_FOUND");
-            }
+            return new TrustedContext(claims.subject(), claims.poolId(), ctx.tenantId(), ctx.memberId(), ctx.appId(),
+                    ctx.contextRef(), ctx.revision());
         }
-        return new TrustedContext(claims.subject(), claims.poolId(), claims.tenantId(), "-", "-", "-", 0);
+        // 尚未选择企业：合法登录状态，不默认挑第一个企业/成员/组织，也不信任浏览器直接提供的归属头
+        if (tenantHeader != null && !tenantHeader.isBlank()) {
+            throw new GuardException("FORGED_TENANT_HEADER");
+        }
+        List<MemberView> own = members(claims.poolId(), claims.subject(), now);
+        if (!own.isEmpty() && own.stream().allMatch(MemberView::disabled)) {
+            throw new GuardException("MEMBER_DISABLED");
+        }
+        return new TrustedContext(claims.subject(), claims.poolId(), "-", "-", "-", "-", 0);
     }
 
-    // ---------- 标签页操作上下文 ----------
+    /** 需要企业操作上下文的路由在取得可信上下文后显式要求租户；未选企业不得静默选中。 */
+    public TrustedContext requireTenantContext(TrustedContext context) {
+        if (context == null || isBlank(context.tenantId()) || "-".equals(context.tenantId())
+                || isBlank(context.contextRef()) || "-".equals(context.contextRef())) {
+            throw new GuardException("TENANT_NOT_SELECTED");
+        }
+        return context;
+    }
+
+    // ---------- 标签页操作上下文（跨副本共享存储） ----------
 
     /** 按标签签发操作上下文：绑定租户、成员、应用、客户端与池，独立于登录会话，重新登录不得静默选企业。 */
     public ContextView createContext(String token, String entryId, String tenantId, String memberId, String orgId,
@@ -342,13 +389,17 @@ public final class RequestGuard {
             throw new GuardException("INVALID_INPUT");
         }
         Claims claims = verifyAccessToken(token, now, "openid", null);
-        Entry entry = entries.get(entryId);
+        EntryView entry = entry(entryId, now);
         if (entry == null) {
             throw new GuardException("ENTRY_FORBIDDEN");
         }
-        Member member = members.get(memberId);
-        if (member == null || member.disabled()) {
-            throw new GuardException(member != null && member.disabled() ? "MEMBER_DISABLED" : "MEMBER_NOT_FOUND");
+        MemberView member = findMember(claims.poolId(), claims.subject(), memberId, now);
+        if (member == null) {
+            // 入口指向的成员不属于当前令牌的池/主体：按入口越权拒绝，不泄露其他主体成员是否存在
+            throw new GuardException("ENTRY_FORBIDDEN");
+        }
+        if (member.disabled()) {
+            throw new GuardException("MEMBER_DISABLED");
         }
         if (!member.subject().equals(claims.subject()) || !member.poolId().equals(claims.poolId())
                 || !member.tenantId().equals(tenantId) || !member.orgId().equals(orgId)
@@ -356,50 +407,64 @@ public final class RequestGuard {
                 || !entry.orgId().equals(orgId)) {
             throw new GuardException("ENTRY_FORBIDDEN");
         }
+        SessionView session = requireActiveSession(claims.poolId(), claims.subject(), now);
         String ref = "ctx-" + randomToken(16);
-        ContextRecord record = new ContextRecord(ref, claims.subject(), claims.poolId(), entry.appId(), entryId,
-                tenantId, memberId, orgId, tabId, 1, now.plus(ttl));
-        contexts.put(ref, record);
-        return new ContextView(ref, record.revision, record.expiresAt, record.appId, record.tenantId);
+        ContextData record = new ContextData(ref, claims.subject(), claims.poolId(), entry.appId(), entryId, tenantId,
+                memberId, orgId, tabId, 1, now.plus(ttl), false, session.version());
+        saveContext(record);
+        return new ContextView(ref, record.revision(), record.expiresAt(), record.appId(), record.tenantId());
     }
 
     /** 切换企业/租户：为当前标签签发新上下文并作废旧上下文；其他标签页上下文保持不变。 */
     public ContextView switchTenant(String token, String currentContextRef, String newEntryId, String newTenantId,
                                     String newMemberId, String newOrgId, String tabId, Instant now, Duration ttl) {
-        ContextRecord old = requireUsableContext(currentContextRef, token, tabId, now);
+        requireUsableContext(currentContextRef, token, tabId, now);
         ContextView view = createContext(token, newEntryId, newTenantId, newMemberId, newOrgId, tabId, now, ttl);
-        old.superseded = true;
+        boolean superseded;
+        try {
+            superseded = store.supersedeContext(currentContextRef);
+        } catch (StateUnavailable failure) {
+            throw new GuardException("STATE_UNAVAILABLE");
+        }
+        if (!superseded) {
+            throw new GuardException("CONTEXT_STALE");
+        }
         return view;
     }
 
     /** 标签页表单提交：必须携带服务端校验过的上下文标识、标签与版本；伪造租户头不能切换；失效/陈旧拒绝刷新。 */
     public SubmitResult submitForm(String token, String contextRef, String tabId, int expectedRevision,
                                    String forgedTenantHeader, Instant now) {
-        ContextRecord ctx = requireUsableContext(contextRef, token, tabId, now);
-        if (forgedTenantHeader != null && !forgedTenantHeader.isBlank() && !forgedTenantHeader.equals(ctx.tenantId)) {
+        ContextData ctx = requireUsableContext(contextRef, token, tabId, now);
+        if (forgedTenantHeader != null && !forgedTenantHeader.isBlank() && !forgedTenantHeader.equals(ctx.tenantId())) {
             throw new GuardException("FORGED_TENANT_HEADER");
         }
-        if (expectedRevision != ctx.revision) {
+        if (expectedRevision != ctx.revision()) {
             throw new GuardException("CONTEXT_STALE");
         }
-        return new SubmitResult(ctx.tenantId, ctx.subject, ctx.contextRef, ctx.revision, true);
+        return new SubmitResult(ctx.tenantId(), ctx.subject(), ctx.contextRef(), ctx.revision(), true);
     }
 
     /** 迟到响应落库：仅当原标签上下文仍有效且版本一致时生效，否则拒绝，避免旧响应串租户或覆盖新状态。 */
     public String applyLateResponse(String contextRef, String tabId, int expectedRevision, Instant now) {
-        ContextRecord ctx = contexts.get(contextRef);
-        if (ctx == null || ctx.superseded || !now.isBefore(ctx.expiresAt) || !ctx.tabId.equals(tabId)
-                || ctx.revision != expectedRevision) {
+        ContextData ctx = findContext(contextRef);
+        if (ctx == null || ctx.superseded() || !now.isBefore(ctx.expiresAt()) || !ctx.tabId().equals(tabId)
+                || ctx.revision() != expectedRevision) {
             throw new GuardException("CONTEXT_STALE");
         }
-        return ctx.tenantId;
+        SessionView session = sessionOrNull(ctx.poolId(), ctx.subject(), now);
+        if (session == null || session.revoked() || !now.isBefore(session.expiresAt())
+                || session.version() != ctx.sessionVersion()) {
+            throw new GuardException("CONTEXT_STALE");
+        }
+        return ctx.tenantId();
     }
 
     /** 在可信上下文中执行：ThreadLocal 绑定当前请求态，finally 必然清理，异步/连接复用不串租户。 */
     public String runInContext(String contextRef, String token, String tabId, Instant now, Supplier<String> work) {
-        ContextRecord ctx = requireUsableContext(contextRef, token, tabId, now);
-        TrustedContext trusted = new TrustedContext(ctx.subject, ctx.poolId, ctx.tenantId, ctx.memberId, ctx.appId,
-                ctx.contextRef, ctx.revision);
+        ContextData ctx = requireUsableContext(contextRef, token, tabId, now);
+        TrustedContext trusted = new TrustedContext(ctx.subject(), ctx.poolId(), ctx.tenantId(), ctx.memberId(),
+                ctx.appId(), ctx.contextRef(), ctx.revision());
         requestContext.set(trusted);
         try {
             return work.get();
@@ -424,11 +489,13 @@ public final class RequestGuard {
     // ---------- 操作结果五态与原键幂等查询（API-086 / EC331 / EC332） ----------
 
     public void registerMember(String memberId, String subject, String poolId, String tenantId, String orgId, boolean disabled) {
-        members.put(memberId, new Member(memberId, subject, poolId, tenantId, orgId, disabled));
+        mutableAuthority().registerMember(memberId, subject, poolId, tenantId, orgId, disabled);
+        authority.invalidateAll();
     }
 
     public void registerEntry(String entryId, String appId, String tenantId, String memberId, String orgId) {
-        entries.put(entryId, new Entry(entryId, appId, tenantId, memberId, orgId));
+        mutableAuthority().registerEntry(entryId, appId, tenantId, memberId, orgId);
+        authority.invalidateAll();
     }
 
     /** 创建操作原键（初始 PROCESSING），用于模拟服务端异步处理与未知结果。 */
@@ -436,13 +503,17 @@ public final class RequestGuard {
         if (isBlank(actor) || isBlank(tenantId) || isBlank(action) || isBlank(idemKey) || now == null || ttl == null) {
             throw new GuardException("INVALID_INPUT");
         }
-        operations.put(idemKey, new Operation(actor, tenantId, action, idemKey, "PROCESSING", null, now.plus(ttl)));
+        try {
+            store.saveOperation(new OperationData(actor, tenantId, action, idemKey, "PROCESSING", null, now.plus(ttl)));
+        } catch (StateUnavailable failure) {
+            throw new GuardException("STATE_UNAVAILABLE");
+        }
     }
 
     /** 推进原键状态：PROCESSING→APPLIED/FAILED/UNKNOWN，UNKNOWN→APPLIED/FAILED；终态与过期不可变。 */
     public ResultView advanceOperation(String actor, String tenantId, String action, String idemKey, String newState,
                                        String resultRef, Instant now) {
-        Operation op = requireOperation(actor, tenantId, action, idemKey);
+        OperationData op = requireOperation(actor, tenantId, action, idemKey);
         String state = effectiveState(op, now);
         if (TERMINAL.contains(state)) {
             throw new GuardException("TERMINAL_IMMUTABLE");
@@ -455,9 +526,19 @@ public final class RequestGuard {
         if ("APPLIED".equals(newState) && isBlank(resultRef)) {
             throw new GuardException("INVALID_INPUT");
         }
-        op.state = newState;
-        op.resultRef = "APPLIED".equals(newState) ? resultRef : null;
-        return view(op, now);
+        OperationData next = new OperationData(op.actor(), op.tenantId(), op.action(), op.idemKey(), newState,
+                "APPLIED".equals(newState) ? resultRef : null, op.expiresAt());
+        boolean changed;
+        try {
+            changed = store.compareAndSetOperation(idemKey, state, op.resultRef(), next);
+        } catch (StateUnavailable failure) {
+            throw new GuardException("STATE_UNAVAILABLE");
+        }
+        if (!changed) {
+            // 其他副本并发推进了同一原键：拒绝覆盖，调用方按原键重查
+            throw new GuardException("CONCURRENT_UPDATE");
+        }
+        return view(next, now);
     }
 
     /**
@@ -469,7 +550,7 @@ public final class RequestGuard {
             throw new GuardException("INVALID_INPUT");
         }
         if (entryId != null) {
-            Entry entry = entries.get(entryId);
+            EntryView entry = entry(entryId, now);
             if (entry == null) {
                 throw new GuardException("ENTRY_FORBIDDEN");
             }
@@ -477,79 +558,184 @@ public final class RequestGuard {
                 throw new GuardException("WRONG_CALLER");
             }
         }
-        Operation op = operations.get(idemKey);
+        OperationData op = findOperation(idemKey);
         if (op == null) {
-            for (Operation candidate : operations.values()) {
-                if (candidate.actor.equals(actor) && candidate.tenantId.equals(tenantId) && candidate.action.equals(action)
-                        && "UNKNOWN".equals(effectiveState(candidate, now))) {
-                    // 原键结果未知时只能按原键对账，禁止换键重试造成重复执行
-                    throw new GuardException("UNKNOWN_KEY_MUST_RECONCILE");
-                }
+            boolean openUnknown;
+            try {
+                openUnknown = store.hasOpenUnknown(actor, tenantId, action, now);
+            } catch (StateUnavailable failure) {
+                throw new GuardException("STATE_UNAVAILABLE");
+            }
+            if (openUnknown) {
+                // 原键结果未知时只能按原键对账，禁止换键重试造成重复执行
+                throw new GuardException("UNKNOWN_KEY_MUST_RECONCILE");
             }
             throw new GuardException("RESULT_NOT_FOUND");
         }
-        if (!op.actor.equals(actor) || !op.tenantId.equals(tenantId) || !op.action.equals(action)) {
+        if (!op.actor().equals(actor) || !op.tenantId().equals(tenantId) || !op.action().equals(action)) {
             throw new GuardException("WRONG_CALLER");
         }
         return view(op, now);
     }
 
-    private Operation requireOperation(String actor, String tenantId, String action, String idemKey) {
-        Operation op = operations.get(idemKey);
+    private OperationData requireOperation(String actor, String tenantId, String action, String idemKey) {
+        OperationData op = findOperation(idemKey);
         if (op == null) {
             throw new GuardException("RESULT_NOT_FOUND");
         }
-        if (!op.actor.equals(actor) || !op.tenantId.equals(tenantId) || !op.action.equals(action)) {
+        if (!op.actor().equals(actor) || !op.tenantId().equals(tenantId) || !op.action().equals(action)) {
             throw new GuardException("WRONG_CALLER");
         }
         return op;
     }
 
-    private static String effectiveState(Operation op, Instant now) {
-        if (TERMINAL.contains(op.state)) {
+    private static String effectiveState(OperationData op, Instant now) {
+        if (TERMINAL.contains(op.state())) {
             // 已终结结果保留可查；未决结果超过保留期进入 EXPIRED 终态
-            return op.state;
+            return op.state();
         }
-        return now.isBefore(op.expiresAt) ? op.state : "EXPIRED";
+        return now.isBefore(op.expiresAt()) ? op.state() : "EXPIRED";
     }
 
-    private static ResultView view(Operation op, Instant now) {
+    private static ResultView view(OperationData op, Instant now) {
         String state = effectiveState(op, now);
         boolean terminal = TERMINAL.contains(state);
-        String ref = "APPLIED".equals(state) ? op.resultRef : null;
+        String ref = "APPLIED".equals(state) ? op.resultRef() : null;
         return new ResultView(state, ref, terminal);
     }
 
-    // ---------- 内部工具 ----------
+    // ---------- 权威端口与共享存储访问（失败关闭） ----------
 
-    private ContextRecord requireUsableContext(String contextRef, String token, String tabId, Instant now) {
-        if (isBlank(contextRef) || isBlank(tabId) || token == null || now == null) {
-            throw new GuardException("INVALID_INPUT");
+    private SessionView requireActiveSession(String poolId, String subject, Instant now) {
+        SessionView session = sessionOrNull(poolId, subject, now);
+        if (session == null || session.revoked() || !now.isBefore(session.expiresAt())) {
+            throw new GuardException("SESSION_REVOKED");
         }
-        ContextRecord ctx = contexts.get(contextRef);
-        if (ctx == null || ctx.superseded) {
-            throw new GuardException("CONTEXT_STALE");
-        }
-        if (!now.isBefore(ctx.expiresAt)) {
-            throw new GuardException("CONTEXT_EXPIRED");
-        }
-        if (!ctx.tabId.equals(tabId)) {
-            throw new GuardException("TAB_MISMATCH");
-        }
-        Claims claims = verifyAccessToken(token, now, "openid", null);
-        if (!ctx.subject.equals(claims.subject()) || !ctx.poolId.equals(claims.poolId())) {
-            throw new GuardException("CONTEXT_FORBIDDEN");
-        }
-        return ctx;
+        return session;
     }
 
-    private Member memberBySubject(String tenantId, String subject) {
-        for (Member member : members.values()) {
-            if (member.tenantId().equals(tenantId) && member.subject().equals(subject)) {
+    private SessionView sessionOrNull(String poolId, String subject, Instant now) {
+        try {
+            return authority.session(poolId, subject, now);
+        } catch (GatewayAuthority.AuthorityUnavailable failure) {
+            throw new GuardException("AUTHORITY_UNAVAILABLE");
+        }
+    }
+
+    private List<MemberView> members(String poolId, String subject, Instant now) {
+        try {
+            List<MemberView> loaded = authority.members(poolId, subject, now);
+            return loaded == null ? List.of() : loaded;
+        } catch (GatewayAuthority.AuthorityUnavailable failure) {
+            throw new GuardException("AUTHORITY_UNAVAILABLE");
+        }
+    }
+
+    private MemberView findMember(String poolId, String subject, String memberId, Instant now) {
+        for (MemberView member : members(poolId, subject, now)) {
+            if (member.memberId().equals(memberId)) {
                 return member;
             }
         }
         return null;
+    }
+
+    private EntryView entry(String entryId, Instant now) {
+        try {
+            return authority.entry(entryId, now);
+        } catch (GatewayAuthority.AuthorityUnavailable failure) {
+            throw new GuardException("AUTHORITY_UNAVAILABLE");
+        }
+    }
+
+    private ContextData findContext(String contextRef) {
+        if (isBlank(contextRef)) {
+            return null;
+        }
+        try {
+            return store.findContext(contextRef);
+        } catch (StateUnavailable failure) {
+            throw new GuardException("STATE_UNAVAILABLE");
+        }
+    }
+
+    private void saveContext(ContextData context) {
+        try {
+            store.saveContext(context);
+        } catch (StateUnavailable failure) {
+            throw new GuardException("STATE_UNAVAILABLE");
+        }
+    }
+
+    private OperationData findOperation(String idemKey) {
+        try {
+            return store.findOperation(idemKey);
+        } catch (StateUnavailable failure) {
+            throw new GuardException("STATE_UNAVAILABLE");
+        }
+    }
+
+    // ---------- 内部工具 ----------
+
+    private ContextData requireUsableContext(String contextRef, String token, String tabId, Instant now) {
+        if (isBlank(contextRef) || isBlank(tabId) || token == null || now == null) {
+            throw new GuardException("INVALID_INPUT");
+        }
+        ContextData ctx = findContext(contextRef);
+        if (ctx == null || ctx.superseded()) {
+            throw new GuardException("CONTEXT_STALE");
+        }
+        if (!now.isBefore(ctx.expiresAt())) {
+            throw new GuardException("CONTEXT_EXPIRED");
+        }
+        if (!ctx.tabId().equals(tabId)) {
+            throw new GuardException("TAB_MISMATCH");
+        }
+        Claims claims = verifyAccessToken(token, now, "openid", null);
+        if (!ctx.subject().equals(claims.subject()) || !ctx.poolId().equals(claims.poolId())) {
+            throw new GuardException("CONTEXT_FORBIDDEN");
+        }
+        SessionView session = requireActiveSession(claims.poolId(), claims.subject(), now);
+        return requireCurrentContext(ctx, now, session);
+    }
+
+    private ContextData requireUsableContext(String contextRef, Claims claims, String tabId, Instant now, SessionView session) {
+        if (isBlank(contextRef) || isBlank(tabId) || claims == null || now == null) {
+            throw new GuardException("INVALID_INPUT");
+        }
+        ContextData ctx = findContext(contextRef);
+        if (ctx == null || ctx.superseded()) {
+            throw new GuardException("CONTEXT_STALE");
+        }
+        if (!now.isBefore(ctx.expiresAt())) {
+            throw new GuardException("CONTEXT_EXPIRED");
+        }
+        if (!ctx.tabId().equals(tabId)) {
+            throw new GuardException("TAB_MISMATCH");
+        }
+        if (!ctx.subject().equals(claims.subject()) || !ctx.poolId().equals(claims.poolId())) {
+            throw new GuardException("CONTEXT_FORBIDDEN");
+        }
+        return requireCurrentContext(ctx, now, session);
+    }
+
+    /** 共享会话版本与成员状态以权威端口为准：退出/重登/停用在缓存失效上限内使旧上下文失效。 */
+    private ContextData requireCurrentContext(ContextData ctx, Instant now, SessionView session) {
+        if (session == null || session.revoked() || !now.isBefore(session.expiresAt())) {
+            throw new GuardException("SESSION_REVOKED");
+        }
+        if (session.version() != ctx.sessionVersion()) {
+            // 会话版本推进（退出后重新登录）后旧标签页上下文失效，必须重新选择企业，禁止静默恢复
+            throw new GuardException("CONTEXT_STALE");
+        }
+        MemberView member = findMember(ctx.poolId(), ctx.subject(), ctx.memberId(), now);
+        if (member == null) {
+            throw new GuardException("MEMBER_NOT_FOUND");
+        }
+        if (member.disabled()) {
+            throw new GuardException("MEMBER_DISABLED");
+        }
+        return ctx;
     }
 
     private static Map<String, String> normalizeHeaders(Map<String, String> headers) {

@@ -238,7 +238,8 @@ class PlanTests(unittest.TestCase):
             plan.verify_signoff(entry, "x", "executor", "R3")
 
     def test_schedule_and_all_prompts(self):
-        self.assertEqual(len(self.cards), 108)
+        self.assertEqual(len(self.cards.keys() - plan.STUDIO), 108)
+        self.assertEqual(len(self.cards), 164)
         self.assertEqual(sum(len(c["cases"]) for c in self.cards.values()), 41)
         self.assertEqual(sum(c.get("release_gate", False) for c in self.cards.values()), 10)
         self.assertEqual(len(self.cli("milestones").splitlines()), 10)
@@ -298,6 +299,48 @@ class PlanTests(unittest.TestCase):
         self.move("X03", "启用")
         self.move("X04", "启用")
         self.assertEqual(self.cli("ready").split()[0], "X03")
+        for key in ("X02", "X03", "X04", "X05", "X06"):
+            if key not in self.registry["enabled"]:
+                self.move(key, "启用")
+            self.sample(key)
+        for key in self.cards:
+            if key in plan.STUDIO:
+                self.move(key, "启用")
+                self.sample(key)
+        valid, invalid = self.progress()
+        self.assertFalse(invalid)
+        self.assertTrue(plan.STUDIO <= valid.keys())
+        self.assertNotIn("X01", valid)
+        (self.evidence / "W31" / "report.md").write_text("modified fixture")
+        valid, invalid = self.progress()
+        self.assertTrue({"W31", "W19", "W36", "W28"} <= invalid.keys())
+        self.assertIn("W11", valid)
+
+    def test_studio_activation_requires_upstream(self):
+        self.progress()
+        self.assertTrue(all(self.cards[k]["status"] == "未启用" for k in plan.STUDIO))
+        with self.assertRaisesRegex(ValueError, "启用顺序"):
+            self.move("W02", "启用")
+        self.registry = {"accepted": {}, "enabled": []}
+        self.move("W01", "启用")
+        self.progress()
+        self.assertEqual(self.cards["W01"]["status"], "等待 D07")
+        with self.assertRaisesRegex(ValueError, "前置未签收"):
+            self.move("W01", "执行中")
+
+    def test_studio_dependencies_and_scope(self):
+        self.assertEqual(len(plan.STUDIO), 56)
+        self.assertEqual(sum(len(self.cards[k]["requires"]) for k in plan.STUDIO), 123)
+        for key, dep in (("W28", "W50"), ("W19", "W54"), ("W23", "X06")):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                cards = plan.read_cards()
+                cards[key]["requires"].remove(dep)
+                plan.validate(cards)
+        plan.check_path(self.cards["W31"], "engineering/cli/deploy/apply.py")
+        for path in ("engineering/cli/deploy/apply.py", "docs/plan/progress.json",
+                     "engineering/checks/W31/check.py"):
+            with self.assertRaises(ValueError):
+                plan.check_path(self.cards["W34"], path)
 
     def test_cycle_and_missing_prerequisite(self):
         for key, target in (("P10", "M01"), ("R07", "V07"), ("F03", "Z99")):

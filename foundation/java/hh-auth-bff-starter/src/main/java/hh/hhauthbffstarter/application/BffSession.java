@@ -26,6 +26,8 @@ public final class BffSession {
     private volatile Instant lastSeenAt;
     private volatile Instant expiresAt;
     private volatile boolean invalidated;
+    /** 服务端凭据代次：登录与每次成功续期递增，用于拒绝迟到/落后续期结果覆盖新会话状态。 */
+    private volatile int credentialRevision;
 
     private BffSession(String sessionId, String poolId, String subject, String displayName, Instant authTime,
                        Instant createdAt, Instant expiresAt, String csrfToken) {
@@ -100,6 +102,27 @@ public final class BffSession {
         this.lastSeenAt = now;
     }
 
+    /** 当前服务端凭据代次：续期端口在其上做 CAS，迟到结果只能忽略。 */
+    public int credentialRevision() {
+        return credentialRevision;
+    }
+
+    /**
+     * 应用续期结果：仅当会话未被撤销且凭据代次仍等于 baseRevision 时生效（防迟到覆盖），
+     * 成功续期推进代次并只允许延长有效期。返回 false 表示结果已过时并被忽略。
+     */
+    public synchronized boolean applyRenewal(int baseRevision, Instant newExpiresAt, Instant now) {
+        if (invalidated || credentialRevision != baseRevision) {
+            return false;
+        }
+        if (newExpiresAt != null && newExpiresAt.isAfter(expiresAt)) {
+            this.expiresAt = newExpiresAt;
+        }
+        this.lastSeenAt = now;
+        this.credentialRevision = baseRevision + 1;
+        return true;
+    }
+
     public void invalidate() {
         this.invalidated = true;
     }
@@ -163,28 +186,63 @@ public final class BffSession {
         }
     }
 
-    /** 预置 H09 会话续期协同端口：默认保持原到期时间，由后续 H09 任务提供实现。 */
+    /**
+     * H09 会话续期协同端口：生产运行由集成装配连接 H09 刷新族/共享会话；
+     * KEEP 仅用于未接入续期的测试或本地场景，不代表真实续期能力。
+     */
     public interface SessionRenewalPort {
         RenewalDecision renew(BffSession session, Instant now);
 
-        SessionRenewalPort KEEP = (session, now) -> RenewalDecision.keep();
+        /**
+         * 登录成功后的服务端凭据登记钩子：续期实现把刷新族/令牌保存在服务端保险库（按会话标识），
+         * 绝不写入 Cookie、前端存储、日志或会话公开视图。默认不启用。
+         */
+        default void issued(BffSession session, String accessToken, String refreshToken, String scope, Instant now) {
+        }
+
+        /** 退出/会话终结钩子：撤销共享会话、刷新族与访问令牌；默认无操作。 */
+        default void ended(BffSession session, Instant now) {
+        }
+
+        SessionRenewalPort KEEP = new SessionRenewalPort() {
+            @Override
+            public RenewalDecision renew(BffSession session, Instant now) {
+                return RenewalDecision.keep();
+            }
+        };
     }
 
-    public record RenewalDecision(Action action, Instant newExpiresAt) {
+    /**
+     * 续期决策：区分 KEEP（无需续期/暂时故障保留）、RENEW（延长到期时间）、END（授权失效结束会话）。
+     * reason 为脱敏枚举码，仅用于服务端审计日志。
+     */
+    public record RenewalDecision(Action action, Instant newExpiresAt, String reason) {
         public enum Action {
             KEEP, RENEW, END
         }
 
         public static RenewalDecision keep() {
-            return new RenewalDecision(Action.KEEP, null);
+            return new RenewalDecision(Action.KEEP, null, "KEEP");
+        }
+
+        public static RenewalDecision keep(String reason) {
+            return new RenewalDecision(Action.KEEP, null, reason);
         }
 
         public static RenewalDecision renew(Instant newExpiresAt) {
-            return new RenewalDecision(Action.RENEW, newExpiresAt);
+            return new RenewalDecision(Action.RENEW, newExpiresAt, "RENEWED");
+        }
+
+        public static RenewalDecision renew(Instant newExpiresAt, String reason) {
+            return new RenewalDecision(Action.RENEW, newExpiresAt, reason);
         }
 
         public static RenewalDecision end() {
-            return new RenewalDecision(Action.END, null);
+            return new RenewalDecision(Action.END, null, "RENEWAL_REJECTED");
+        }
+
+        public static RenewalDecision end(String reason) {
+            return new RenewalDecision(Action.END, null, reason);
         }
     }
 }
