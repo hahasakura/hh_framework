@@ -242,7 +242,7 @@ def main() -> int:
                 "hh.jobs.domain": "ops", "hh.bootstrap.application": "iam",
                 "hh.integration": "identity-integration",
                 "hh.file.domain": "file",
-                "hh.session.domain": "iam", "hh.themes.infrastructure": "iam",
+                "hh.session.domain": "iam", "hh.themes.infrastructure": "iam", "hh.accountweb.application": "iam",
             }
             for package, owner in expected_owners.items():
                 expect(bt._real_unit_of(package)[0] == owner, f"包归属回归: {package} -> {owner}")
