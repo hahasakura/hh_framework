@@ -1,0 +1,26 @@
+{
+  "name": "@hh/web-design",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/HHBrandFrame.tsx",
+  "types": "src/HHBrandFrame.tsx",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ant-design/pro-components": "3.0.0",
+    "antd": "6.7.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

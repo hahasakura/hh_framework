@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="U01 候选截图 1280x720 工作台布局（非确认基线）">
+  <rect width="1280" height="720" fill="#f5f7fa"/>
+  <rect x="0" y="0" width="200" height="720" fill="#001529"/>
+  <text x="20" y="40" fill="#fff" font-size="18" font-family="sans-serif">HH 工作台</text>
+  <text x="20" y="100" fill="#c6d0dc" font-size="14" font-family="sans-serif">组织管理</text>
+  <text x="20" y="136" fill="#c6d0dc" font-size="14" font-family="sans-serif">角色授权</text>
+  <text x="20" y="172" fill="#c6d0dc" font-size="14" font-family="sans-serif">操作审计</text>
+  <rect x="200" y="0" width="1080" height="60" fill="#fff"/>
+  <text x="220" y="38" fill="#1f2329" font-size="17" font-family="sans-serif">品牌 A · 工作台样板（1280×720）</text>
+  <rect x="220" y="80" width="1040" height="56" rx="8" fill="#fff"/>
+  <text x="240" y="114" fill="#1f2329" font-size="15" font-family="sans-serif">切换组织 | 长组织名称：示例集团全球研发与交付中心</text>
+  <rect x="220" y="152" width="1040" height="380" rx="8" fill="#fff"/>
+  <text x="240" y="192" fill="#1f2329" font-size="17" font-family="sans-serif">PageContainer 内容区</text>
+  <text x="240" y="240" fill="#646a73" font-size="14" font-family="sans-serif">组织名称 [输入框]</text>
+  <text x="240" y="284" fill="#646a73" font-size="14" font-family="sans-serif">角色 [输入框]</text>
+  <text x="240" y="328" fill="#646a73" font-size="14" font-family="sans-serif">申请理由 [本地草稿]</text>
+  <rect x="1050" y="552" width="90" height="38" rx="6" fill="#fff"/>
+  <text x="1072" y="577" fill="#1f2329" font-size="14" font-family="sans-serif">返回</text>
+  <rect x="1150" y="552" width="90" height="38" rx="6" fill="#1677ff"/>
+  <text x="1178" y="577" fill="#fff" font-size="14" font-family="sans-serif">保存</text>
+  <text x="220" y="700" fill="#8c8c8c" font-size="13" font-family="sans-serif">候选截图（非确认基线） · 1280×720</text>
+</svg>
