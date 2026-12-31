@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import platform
 import re
@@ -26,6 +27,7 @@ from docs.plan import plan
 
 FILES = {"result.json", "tests.json", "report.md"}
 EVIDENCE = ROOT / ".hh-evidence"
+REMEDIATION_REGISTRY = ROOT / "docs/04-后端开发/整改任务/registry.json"
 DEFAULT_EXECUTOR = "codex"
 AUTO_MARK = "<!-- hh-verify:auto -->"
 # 构建产物与临时目录不进入快照，避免编译刷新导致证据无故过期
@@ -69,6 +71,39 @@ def card_sources(root, card, previous=()):
     return sorted(found)
 
 
+def remediation_cards():
+    """读取专项整改登记簿并构造与任务卡同构的本地复核卡（不写 progress.json、不伪造领取）。"""
+    if not REMEDIATION_REGISTRY.is_file():
+        return {}
+    data = plan.parse_json(REMEDIATION_REGISTRY.read_text("utf-8-sig"))
+    baseline = data.get("baseline") or {}
+    cards = {}
+    for card_id, item in (data.get("cards") or {}).items():
+        if not isinstance(card_id, str) or not re.fullmatch(r"RM\d{2}", card_id):
+            raise ValueError("invalid remediation card id")
+        if not isinstance(item, dict) or not item.get("title") or not isinstance(item.get("paths"), list) or not item["paths"]:
+            raise ValueError(f"incomplete remediation card {card_id}")
+        required = item.get("required_checks")
+        if not isinstance(required, list) or not required or len(set(required)) != len(required):
+            raise ValueError(f"invalid required_checks {card_id}")
+        scenario_ids = item.get("scenario_ids") or {}
+        if not isinstance(scenario_ids, dict) or not set(scenario_ids) <= set(required):
+            raise ValueError(f"invalid scenario_ids {card_id}")
+        meta = {key: item.get(key) for key in ("title", "paths", "required_checks", "scenario_ids", "risk", "executor")}
+        definition = hashlib.sha256(json.dumps(
+            {"id": card_id, "reference_commit": baseline.get("reference_commit"), "card": meta},
+            ensure_ascii=False, sort_keys=True).encode("utf8")).hexdigest()
+        cards[card_id] = {
+            "id": card_id, "title": item["title"], "paths": item["paths"],
+            "risk": item.get("risk") or "R3", "owner": item.get("owner") or item.get("executor") or "local",
+            "reviewer": item.get("reviewer") or "独立复核方（未签收）",
+            "definition": definition, "required_checks": required,
+            "scenario_ids": {key: list(scenario_ids.get(key) or []) for key in required},
+            "status": "未启用" if item.get("enabled") is False else "本地整改",
+        }
+    return cards
+
+
 def execute(check_rel):
     """运行单卡检查器并解析其 JSON 输出，非零退出或不可用直接失败。"""
     command = [sys.executable, "-B", check_rel]
@@ -103,6 +138,8 @@ def normalize(payload):
     if "groups" in payload and isinstance(payload.get("groups"), dict) and "ok" in payload:
         if payload.get("ok") is not True:
             raise ValueError("checker reported failure")
+        if payload.get("errors"):
+            raise ValueError("checker reported errors")
         raw = payload["groups"]
     else:
         raw = payload
@@ -159,11 +196,11 @@ def write_evidence(folder, files):
                 os.replace(Path(tmp) / name, folder / name)
 
 
-def render_report(card, mode, run_id, environment, revision, command, elapsed, groups):
+def render_report(card, mode, run_id, environment, revision, command, elapsed, groups, executor=DEFAULT_EXECUTOR):
     """生成自动摘要报告；人工撰写的报告不会命中 AUTO_MARK，由调用方保留。"""
     lines = [AUTO_MARK, f"# {card['id']} {card['title']} 本地复核", "",
              f"{mode} · {run_id} · {environment}",
-             f"执行人 {DEFAULT_EXECUTOR}，{card['risk']}，{card['owner']}决策，{card['reviewer']}复核。修订 {revision}",
+             f"执行人 {executor}，{card['risk']}，{card['owner']}决策，{card['reviewer']}复核。修订 {revision}",
              f"运行 `{command}`，退出 0，用时 {elapsed} 秒。", ""]
     if mode == "local-only":
         lines.append("仅供本地复核。上游未签收，本卡未领取，不可提审、签收或放行下游。")
@@ -175,27 +212,38 @@ def render_report(card, mode, run_id, environment, revision, command, elapsed, g
 
 
 def verify(card_id):
-    cards = plan.read_cards()
     state = plan.HERE / "progress.json"
     before = state.read_bytes()
-    verified, _ = plan.read_progress(state, cards)
-    card = cards[card_id]
-    if card["status"] == "未启用":
-        raise ValueError("not available")
-    claim = card.get("claim") or {}
-    if claim and card["status"] == "执行中":
-        # 正式领取：必须上游已签收，签收链生成的模板字段保持原样
-        result = plan.template(card, verified)
-        mode = "claimed"
-    elif not claim:
-        # 本地开发例外：不伪造上游签收，也不写 progress.json
+    rm_cards = remediation_cards()
+    if card_id in rm_cards:
+        card = rm_cards[card_id]
+        if card["status"] == "未启用":
+            raise ValueError("not available")
+        # 整改卡只生成本地证据：不领取、不签收、不写 progress.json
         mode = "local-only"
         result = dict(task=card_id, definition=card["definition"], rule_version=plan.RULE_VERSION,
-                      upstream={}, executor=DEFAULT_EXECUTOR, claim_id="", checks={})
+                      upstream={}, executor=card["owner"], claim_id="", checks={})
     else:
-        raise ValueError("not available")
+        cards = plan.read_cards()
+        verified, _ = plan.read_progress(state, cards)
+        card = cards[card_id]
+        if card["status"] == "未启用":
+            raise ValueError("not available")
+        claim = card.get("claim") or {}
+        if claim and card["status"] == "执行中":
+            # 正式领取：必须上游已签收，签收链生成的模板字段保持原样
+            result = plan.template(card, verified)
+            mode = "claimed"
+        elif not claim:
+            # 本地开发例外：不伪造上游签收，也不写 progress.json
+            mode = "local-only"
+            result = dict(task=card_id, definition=card["definition"], rule_version=plan.RULE_VERSION,
+                          upstream={}, executor=DEFAULT_EXECUTOR, claim_id="", checks={})
+        else:
+            raise ValueError("not available")
     check_rel = f"engineering/checks/{card_id}/check.py"
-    if not (ROOT / check_rel).is_file():
+    checker = ROOT / check_rel
+    if not checker.is_file() or checker.is_symlink():
         raise ValueError("missing checker")
     folder = EVIDENCE / card_id
     existing = folder / "result.json"
@@ -217,8 +265,10 @@ def verify(card_id):
         raise ValueError("checker task mismatch")
     groups = normalize(payload)
     validate(card, groups)
+    current_definition = (remediation_cards()[card_id]["definition"] if card_id in remediation_cards()
+                          else plan.read_cards()[card_id]["definition"])
     if state.read_bytes() != before or revision != snapshot(ROOT, card, sources) or (
-            plan.read_cards()[card_id]["definition"] != card["definition"]):
+            current_definition != card["definition"]):
         raise ValueError("inputs changed")
     environment = platform.system() + "-python-" + platform.python_version()
     run_id = f"{card_id}-{uuid.uuid4().hex}"
@@ -237,24 +287,26 @@ def verify(card_id):
     }
     # 人工报告保留；自动摘要或缺失时重新生成
     if not existing_report.strip() or AUTO_MARK in existing_report:
-        files["report.md"] = render_report(card, mode, run_id, environment, revision, command, elapsed, groups)
+        files["report.md"] = render_report(card, mode, run_id, environment, revision, command, elapsed, groups,
+                                          result.get("executor") or DEFAULT_EXECUTOR)
     write_evidence(folder, files)
     print(mode, card_id, sum(len(groups[key]) for key in card["required_checks"]), "passed", elapsed, "s")
 
 
 def main(args):
     if args in (["-h"], ["--help"]):
-        print("python engineering/verify.py <编号>  |  0 passed, 1 failed, 2 invalid input; 仅本地证据，不签收")
+        print("python engineering/verify.py <编号>  |  0 passed, 1 failed, 2 invalid input; 仅本地证据，不签收；支持计划卡与整改卡 RMxx")
         return 0
-    if len(args) != 1 or not re.fullmatch(r"[A-Z]\d{2}", args[0]):
+    if len(args) != 1 or not re.fullmatch(r"[A-Z]\d{2}|RM\d{2}", args[0]):
         return 2
     card_id = args[0]
     try:
         cards = plan.read_cards()
+        rm_cards = remediation_cards()
     except Exception:
         print("verification failed", file=sys.stderr)
         return 1
-    if card_id not in cards:
+    if card_id not in cards and card_id not in rm_cards:
         return 2
     try:
         verify(card_id)

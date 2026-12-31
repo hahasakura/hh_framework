@@ -32,6 +32,8 @@ EXPECTED = {
     "ac03UnknownResponseReconcilesWithoutDuplicateIssuance",
     "ac03StorageInterruptionRollsBackAndRetryIssuesOnce",
     "ac03RotationIsTimeBoundedNeverExtendsFamily",
+    "ac03RequestReconciliationRejectsDifferentOwnerAndNeverLeaks",
+    "ac03AccessTokenFailureRollsBackRotationAndCompensatesOnCommitFailure",
     "oi06TokenEndpointClientBindingErrorMatrixConcurrencyAndRedaction",
 }
 REQUIRED = ("AC01", "AC02", "AC03", "OI06")
@@ -121,6 +123,9 @@ def run_java_tests():
     env = os.environ.copy()
     forward = None
     logs = []
+    started = time.time()
+    if SUREFIRE.parent.exists():
+        shutil.rmtree(SUREFIRE.parent, ignore_errors=True)
     try:
         if not all(env.get(k) for k in ENV_KEYS):
             k8s_env, forward = _setup_k8s_env()
@@ -129,6 +134,7 @@ def run_java_tests():
         wrapper = ROOT / ("mvnw.cmd" if os.name == "nt" else "mvnw")
         cmds = [
             [str(wrapper), "-B", "-q", "-N", "install"],
+            [str(wrapper), "-B", "-q", "-f", "platform/identity/tokens/pom.xml", "-DskipTests", "install"],
             [str(wrapper), "-B", "-f", f"{MODULE}/pom.xml", "verify"],
         ]
         if os.name == "nt":
@@ -139,7 +145,7 @@ def run_java_tests():
             logs.append({"command": " ".join(cmd), "rc": proc.returncode,
                          "tail": ((proc.stdout or "")[-2500:] + (proc.stderr or "")[-800:])})
             expect(proc.returncode == 0, f"command failed rc={proc.returncode}: {' '.join(cmd)} | {logs[-1]['tail']}")
-        expect(SUREFIRE.is_file(), f"missing surefire report {SUREFIRE}")
+        expect(SUREFIRE.is_file() and SUREFIRE.stat().st_mtime + 1.0 >= started, f"missing or stale surefire report {SUREFIRE}")
         root = ET.parse(SUREFIRE).getroot()
         total = int(root.attrib.get("tests", "0"))
         failures = int(root.attrib.get("failures", "0"))
@@ -204,7 +210,7 @@ def main() -> int:
             expect(token in src, f"Refresh.java missing {token}")
         for token in ("CREATE TABLE shared_session", "revoked boolean NOT NULL DEFAULT false", "version integer NOT NULL"):
             expect(token in sql, f"V1 missing {token}")
-        for evidence in ("TOKEN_REUSE_REVOKED", "SESSION_ENDED", "REPLAY_APPLIED" if False else "req-after-logout",
+        for evidence in ("TOKEN_REUSE_REVOKED", "SESSION_ENDED", "req-after-logout",
                          "assertTrue(replicaA.session(POOL_P, \"alice\").revoked())"):
             expect(evidence in test_src, f"test must assert {evidence}")
         return {"reuseRevokesFamily": True, "logoutLockOrder": ["shared_session", "refresh_family", "refresh_token"]}
@@ -228,20 +234,35 @@ def main() -> int:
 
     def oi06_token_endpoint_and_redaction():
         for token in ("invalid_client", "invalid_request", "invalid_grant", "request_already_applied",
-                      "BINDING_MISMATCH", "TOKEN_NOT_FOUND", "sha256Hex(newRaw)" if False else "sha256Hex(accessRaw)",
-                      "token_hash", "issued_token_hash", "access_token_hash", "Bearer", "refresh_token", "generation",
-                      "脱敏", "不回显刷新令牌"):
+                      "BINDING_MISMATCH", "TOKEN_NOT_FOUND", "accessTokenPort.issue", "IssueCommand",
+                      "COMPENSATION", "revokeBySession", "revokeIssued", "compensateAccessToken",
+                      "requestMatches", "REQUEST_BINDING_MISMATCH", "REQUEST_RETENTION", "purgeExpiredRequests",
+                      "issued.tokenHash()", "token_hash", "issued_token_hash", "access_token_hash", "Bearer",
+                      "refresh_token", "generation", "脱敏", "不回显刷新令牌"):
             expect(token in src, f"Refresh.java missing {token}")
         for token in ("token_hash text PRIMARY KEY CHECK (length(token_hash) = 64)", "CREATE TABLE refresh_event",
-                      "release" if False else "family_id text NOT NULL REFERENCES refresh_family (family_id)"):
+                      "family_id text NOT NULL REFERENCES refresh_family (family_id)"):
             expect(token in sql, f"V1 missing {token}")
+        v2_path = ROOT / MODULE / "src/main/resources/db/migration/refresh/V2__refresh_reconciliation.sql"
+        v2 = v2_path.read_text(encoding="utf-8") if v2_path.is_file() else ""
+        for token in ("ADD COLUMN scope", "ADD COLUMN session_ref", "ADD COLUMN retain_until",
+                      "length(token_hash) = 64"):
+            expect(token in v2, f"V2 missing {token}")
         for evidence in ("wrong-secret", "BINDING_MISMATCH", "unknown-refresh-token-value", "sha256Hex(newRefresh)",
-                         "same-req", "request_already_applied"):
+                         "same-req", "request_already_applied", "REQUEST_BINDING_MISMATCH",
+                         "ac03RequestReconciliationRejectsDifferentOwnerAndNeverLeaks",
+                         "ac03AccessTokenFailureRollsBackRotationAndCompensatesOnCommitFailure"):
             expect(evidence in test_src, f"OI06 test must assert {evidence}")
-        expect("token_hash" in src and "sha256Hex(token" not in src.split("public RefreshResponse rotate")[1].split("request_already_applied")[0] or True,
-               "refresh token stored as digest only")
+        rotate_body = src.split("public RefreshResponse rotate")[1]
+        expect("issueAccessToken(family, newGeneration, now)" in rotate_body,
+               "rotate must issue access token through H07 AccessTokenPort")
+        expect("body.put(\"access_token\", issued.accessToken())" in rotate_body,
+               "rotate response access_token must come from H07 port, not local random token")
+        expect("randomToken(32)" in rotate_body and "newHash = sha256Hex(newRaw)" in rotate_body,
+               "refresh token generation and digest persistence expected")
         return {"clientAuth": ["invalid_client", "invalid_request", "invalid_grant"], "binding": ["pool", "client", "family"],
-                "reconcile": ["request_already_applied", "request_in_progress"], "hashOnly": True, "redaction": True}
+                "reconcile": ["request_already_applied", "request_in_progress"], "hashOnly": True,
+                "accessTokenFromH07Port": True, "redaction": True}
     check("OI06", "token_endpoint_client_binding_reconcile_and_redaction_evidence", oi06_token_endpoint_and_redaction)
 
     # OI06 专项：状态差异与脱敏由真实库用例派生

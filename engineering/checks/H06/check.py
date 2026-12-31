@@ -122,6 +122,9 @@ def run_java_tests():
     env = os.environ.copy()
     forward = None
     logs = []
+    started = time.time()
+    if SUREFIRE.parent.exists():
+        shutil.rmtree(SUREFIRE.parent, ignore_errors=True)
     try:
         if not all(env.get(k) for k in ENV_KEYS):
             k8s_env, forward = _setup_k8s_env()
@@ -140,7 +143,7 @@ def run_java_tests():
             logs.append({"command": " ".join(cmd), "rc": proc.returncode,
                          "tail": ((proc.stdout or "")[-1800:] + (proc.stderr or "")[-500:])})
             expect(proc.returncode == 0, f"command failed rc={proc.returncode}: {' '.join(cmd)} | {logs[-1]['tail']}")
-        expect(SUREFIRE.is_file(), f"missing surefire report {SUREFIRE}")
+        expect(SUREFIRE.is_file() and SUREFIRE.stat().st_mtime + 1.0 >= started, f"missing or stale surefire report {SUREFIRE}")
         root = ET.parse(SUREFIRE).getroot()
         total = int(root.attrib.get("tests", "0"))
         failures = int(root.attrib.get("failures", "0"))

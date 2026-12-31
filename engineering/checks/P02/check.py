@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -25,6 +27,7 @@ EXPECTED = {
     "ac01ParallelLoginTransactionsIsolated",
     "ac02AuthorizationProtocolRejectionsAtProviderAndBffNeverCreateSession",
     "ac03CookieAttributesCsrfProxyWhitelistAndNoTokenOrSecretLeakage",
+    "ac03RenewalConcurrentMergeStaleResultIgnoredFailureDistinctionAndLogoutHook",
     "ac04CrossPoolCallbackMissingOrMismatchedIssuerTerminatedBeforeCodeExchange",
 }
 REQUIRED = ("AC01", "AC02", "AC03", "AC04", "V3-A03")
@@ -64,13 +67,16 @@ def run_java_tests():
     if os.name == "nt":
         cmds = [["cmd", "/c", *c] for c in cmds]
     logs = []
+    started = time.time()
+    if SUREFIRE.parent.exists():
+        shutil.rmtree(SUREFIRE.parent, ignore_errors=True)
     for cmd in cmds:
         proc = subprocess.run(cmd, cwd=str(ROOT), env=env, capture_output=True, text=True,
                               encoding="utf8", errors="replace", timeout=600)
         logs.append({"command": " ".join(cmd), "rc": proc.returncode,
                      "tail": ((proc.stdout or "")[-2500:] + (proc.stderr or "")[-800:])})
         expect(proc.returncode == 0, f"command failed rc={proc.returncode}: {' '.join(cmd)} | {logs[-1]['tail']}")
-    expect(SUREFIRE.is_file(), f"missing surefire report {SUREFIRE}")
+    expect(SUREFIRE.is_file() and SUREFIRE.stat().st_mtime + 1.0 >= started, f"missing or stale surefire report {SUREFIRE}")
     root = ET.parse(SUREFIRE).getroot()
     total = int(root.attrib.get("tests", "0"))
     failures = int(root.attrib.get("failures", "0"))
@@ -112,12 +118,16 @@ def main() -> int:
     def ac01_source_discovery_pkce_verification():
         for token in ("/.well-known/openid-configuration", "DISCOVERY_ISSUER_MISMATCH", "id_token_signing_alg_values_supported",
                       "RS256", "SHA256withRSA", "TOKEN_SIGNATURE_INVALID", "TOKEN_ISSUER_MISMATCH", "TOKEN_AUDIENCE_MISMATCH",
-                      "TOKEN_NONCE_MISMATCH", "TOKEN_EXPIRED", "TOKEN_ALG_NOT_ALLOWED", "userinfo", "client_secret_basic" if False else "Basic "):
+                      "TOKEN_NONCE_MISMATCH", "TOKEN_EXPIRED", "TOKEN_ALG_NOT_ALLOWED", "userinfo", "Basic "):
             expect(token in oidc, f"OidcClient.java missing {token}")
-        for token in ("code_challenge_method", "S256", "randomToken(48)", "setTargetBaseline" if False else "SessionRenewalPort",
-                      "sessionTtl", "same-origin" if False else "allowedReturnPrefixes"):
+        for token in ("code_challenge_method", "S256", "randomToken(48)", "SessionRenewalPort",
+                      "sessionTtl", "allowedReturnPrefixes", "renewalPort.issued(",
+                      "renewalPort.ended(", "inflightRenewals", "renewSession", "baseRevision",
+                      "CREDENTIAL_PROVISION_FAILED", "SESSION_RENEWAL_DEFERRED",
+                      "SESSION_RENEWAL_STALE_IGNORED", "LOGOUT_INCOMPLETE"):
             expect(token in starter, f"BffStarter.java missing {token}")
-        for token in ("HttpOnly", "SameSite=Lax", "Secure", "publicView", "csrfMatches", "SessionRenewalPort"):
+        for token in ("HttpOnly", "SameSite=Lax", "Secure", "publicView", "csrfMatches", "SessionRenewalPort",
+                      "credentialRevision", "applyRenewal"):
             expect(token in starter or token in session, f"cookie/session contract missing {token}")
         return {"discovery": True, "jwks": True, "rs256": True, "pkce": "S256", "renewalPort": True}
     check("AC01", "source_oidc_discovery_jwks_signature_pkce_and_renewal_port", ac01_source_discovery_pkce_verification)
