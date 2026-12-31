@@ -876,6 +876,32 @@ class TokensIntegrationTest {
 
     // ---------- V3-E03 ----------
 
+    /** R01：访问令牌携带可信 pool 声明（签名保护），不携带租户归属声明；租户只由操作上下文解析。 */
+    @Test
+    void ac01AccessTokenCarriesTrustedPoolAndNoTenantClaim() throws Exception {
+        String schema = newSchema();
+        try {
+            migrateGrant(schema);
+            CodeBox box = new CodeBox();
+            Tokens s = svc(schema, box);
+            box.add("code-pool", "c1", "u1", POOL_A, ISS_A, "openid profile", "n-pool", sec(120));
+            TokenResponse response = s.token(request("c1", SECRET_1, "code-pool", sec(120)), T0);
+            assertTrue(response.ok(), stateLabel(response));
+            String accessToken = (String) response.body().get("access_token");
+            Map<String, Object> accessClaims = independentVerify(accessToken, s.jwks(POOL_A), KID_A);
+            assertEquals(POOL_A, accessClaims.get("pool"));
+            assertFalse(accessClaims.containsKey("tenant"), "访问令牌不得携带租户上下文");
+            assertFalse(accessClaims.containsKey("tenant_id"), "访问令牌不得携带租户上下文");
+            Map<String, Object> idClaims = independentVerify((String) response.body().get("id_token"), s.jwks(POOL_A), KID_A);
+            assertEquals("u1", idClaims.get("sub"));
+            assertFalse(idClaims.containsKey("pool"), "用户池归属只在访问令牌声明，ID Token 保持标准身份语义");
+            // pool 声明必须受签名保护：篡改 pool 后独立验签失败
+            assertFalse(independentVerifyPasses(tamperPayload(accessToken, "pool", POOL_B), s.jwks(POOL_A), KID_A));
+        } finally {
+            dropSchema(schema);
+        }
+    }
+
     @Test
     void v3e03IndependentClientDiscoveryExchangeVerifyAndTenantIsolation() throws Exception {
         String schema = newSchema();

@@ -6,6 +6,7 @@
   </parent>
   <artifactId>hh-identity-refresh</artifactId>
   <dependencies>
+    <dependency><groupId>hh</groupId><artifactId>hh-identity-tokens</artifactId><version>0.1.0</version></dependency>
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId></dependency>
     <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-core</artifactId></dependency>
     <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId></dependency>

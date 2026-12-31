@@ -1,5 +1,8 @@
 package hh.refresh.application;
 
+import hh.tokens.application.AccessTokenPort;
+import hh.tokens.application.AccessTokenPort.IssueCommand;
+import hh.tokens.application.AccessTokenPort.IssuedAccessToken;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -30,6 +33,9 @@ import java.util.regex.Pattern;
 public final class Refresh {
     private static final Pattern SCHEMA = Pattern.compile("^[a-z_][a-z0-9_]{0,62}$");
     private static final Pattern TOKEN = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,127}$");
+    private static final Pattern SCOPE_TOKEN = Pattern.compile("^[A-Za-z0-9_.:-]{1,64}$");
+    private static final Duration REQUEST_RETENTION = Duration.ofDays(90);
+    private static final String TOKEN_TYPE = "Bearer";
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Set<String> TABLES = Set.of("shared_session", "refresh_family", "refresh_token", "refresh_request", "refresh_event");
 
@@ -80,7 +86,7 @@ public final class Refresh {
 
     public record FamilyView(String familyId, String poolId, String subject, String clientId, String status,
                              int version, int currentGeneration, int sessionVersion, Instant maxExpiresAt,
-                             String revokedReason) {
+                             String revokedReason, String scope, String sessionRef) {
     }
 
     public record RequestState(String requestId, String status, Integer generation, String reason) {
@@ -109,14 +115,17 @@ public final class Refresh {
     }
 
     private record FamilyRow(String familyId, String poolId, String subject, String clientId, int sessionVersion,
-                             String status, int currentGeneration, int version, Instant maxExpiresAt, String revokedReason) {
+                             String status, int currentGeneration, int version, Instant maxExpiresAt, String revokedReason,
+                             String scope, String sessionRef) {
     }
 
     private record TokenRow(String tokenHash, String familyId, String poolId, String clientId, String subject,
                             int generation, int sessionVersion, String status, Instant expiresAt, Instant rotatedAt) {
     }
 
-    private record RequestRow(String requestId, String status, Integer responseGeneration, String reason) {
+    /** 幂等请求行：对账必须同时核对 pool、client、原始刷新令牌摘要与族归属，不能只看 request_id。 */
+    private record RequestRow(String requestId, String status, Integer responseGeneration, String reason,
+                              String familyId, String poolId, String clientId, String subject, String tokenHash) {
     }
 
     private final String jdbcUrl;
@@ -124,27 +133,34 @@ public final class Refresh {
     private final String password;
     private final String schema;
     private final ClientRegistryPort clients;
+    /** H07 公开访问令牌签发/撤销端口：刷新后的访问令牌只能经此正式端口签发，禁止在 H09 内伪造或复制签名逻辑。 */
+    private final AccessTokenPort accessTokenPort;
     private final Config config;
     /** 测试故障注入：提交前存储中断（事务整体回滚）。 */
     volatile boolean failBeforeCommitOnce;
     /** 测试故障注入：提交成功但响应未知（调用方收不到凭据）。 */
     volatile boolean loseResponseAfterCommitOnce;
 
-    private Refresh(String jdbcUrl, String user, String password, String schema, ClientRegistryPort clients, Config config) {
+    private Refresh(String jdbcUrl, String user, String password, String schema, ClientRegistryPort clients,
+                    AccessTokenPort accessTokenPort, Config config) {
         if (schema == null || !SCHEMA.matcher(schema).matches()) {
             throw new IllegalArgumentException("unsafe schema");
+        }
+        if (accessTokenPort == null) {
+            throw new IllegalArgumentException("access token port required");
         }
         this.jdbcUrl = jdbcUrl;
         this.user = user;
         this.password = password;
         this.schema = schema;
         this.clients = clients;
+        this.accessTokenPort = accessTokenPort;
         this.config = config;
     }
 
     public static Refresh of(String jdbcUrl, String user, String password, String schema,
-                             ClientRegistryPort clients, Config config) {
-        return new Refresh(jdbcUrl, user, password, schema, clients, config);
+                             ClientRegistryPort clients, AccessTokenPort accessTokenPort, Config config) {
+        return new Refresh(jdbcUrl, user, password, schema, clients, accessTokenPort, config);
     }
 
     public static String secretHash(String salt, String secret) {
@@ -163,7 +179,18 @@ public final class Refresh {
 
     /** 初始签发刷新令牌：创建或激活共享会话（版本单调递增），建立刷新族（绑定池/客户端/主体/会话版本）与第一代令牌。 */
     public InitialGrant issueInitial(String poolId, String subject, String clientId, Instant now) {
-        if (!token(poolId) || !token(subject) || !token(clientId) || now == null) {
+        return issueInitial(poolId, subject, clientId, "openid", "sess-" + subject, now);
+    }
+
+    /**
+     * 初始签发（携带原始授权范围与会话引用）：范围与审计身份必须在刷新族中固化，
+     * 后续轮换只能继承该范围，不得扩大；sessionRef 绑定共享会话用于退出时撤销访问令牌。
+     */
+    public InitialGrant issueInitial(String poolId, String subject, String clientId, String scope, String sessionRef,
+                                     Instant now) {
+        String normalizedScope = normalizeScope(scope);
+        if (!token(poolId) || !token(subject) || !token(clientId) || normalizedScope == null || now == null
+                || isBlank(sessionRef)) {
             throw new GrantException("INVALID_INPUT", "invalid grant input");
         }
         ClientCredential client = clients.find(clientId);
@@ -184,7 +211,8 @@ public final class Refresh {
                 }
                 Instant maxExpiresAt = now.plus(config.familyMaxLifetime());
                 Instant expiresAt = earlier(now.plus(config.tokenTtl()), maxExpiresAt);
-                insertFamily(connection, familyId, poolId, subject, clientId, session.version, maxExpiresAt, now);
+                insertFamily(connection, familyId, poolId, subject, clientId, session.version, maxExpiresAt, now,
+                        normalizedScope, sessionRef);
                 insertToken(connection, hash, familyId, poolId, clientId, subject, 1, session.version, expiresAt, now);
                 event(connection, poolId, subject, familyId, "ISSUE", "SUCCESS", "GEN_1");
                 connection.commit();
@@ -216,20 +244,35 @@ public final class Refresh {
         String tokenHash = sha256Hex(cmd.refreshToken());
         try (Connection connection = connect()) {
             connection.setAutoCommit(false);
+            IssuedAccessToken issued = null;
             try {
                 RequestRow existing = findRequest(connection, cmd.requestId());
                 if (existing != null) {
-                    event(connection, client.poolId(), "-", "-", "REQUEST", "DENIED", "REPLAY_" + existing.status());
+                    // R03：request_id 全局唯一且绑定原请求归属（pool/client/token 摘要），不同归属不获取对账结果
+                    if (!requestMatches(existing, client, tokenHash)) {
+                        event(connection, client.poolId(), "-", "-", "REQUEST", "DENIED", "REQUEST_BINDING_MISMATCH");
+                        connection.commit();
+                        return error(400, "invalid_grant");
+                    }
+                    event(connection, client.poolId(), existing.subject() == null ? "-" : existing.subject(),
+                            existing.familyId() == null ? "-" : existing.familyId(), "REQUEST", "DENIED", "REPLAY_" + existing.status());
                     connection.commit();
                     return replayResponse(existing);
                 }
                 try {
                     insertRequest(connection, cmd.requestId(), client, tokenHash, now);
-                } catch (SQLException unique) {
+                } catch (SQLException insertFailure) {
                     rollbackQuietly(connection);
+                    if (!isUniqueViolation(insertFailure)) {
+                        return error(500, "server_error");
+                    }
                     RequestRow row = findRequestNewConnection(cmd.requestId());
                     if (row == null) {
                         return error(409, "request_in_progress");
+                    }
+                    if (!requestMatches(row, client, tokenHash)) {
+                        eventLater(client.poolId(), "-", "-", "REQUEST", "DENIED", "REQUEST_BINDING_MISMATCH");
+                        return error(400, "invalid_grant");
                     }
                     eventLater(client.poolId(), "-", "-", "REQUEST", "DENIED", "REPLAY_" + row.status());
                     return replayResponse(row);
@@ -275,11 +318,12 @@ public final class Refresh {
                         connection.commit();
                         return error(400, "invalid_grant");
                     }
-                    // 确认旧成员重用：整族撤销（其他主体不受影响）
+                    // 确认旧成员重用：整族撤销（其他主体不受影响），并撤销该会话已签发的访问令牌
                     revokeFamily(connection, family.familyId(), "TOKEN_REUSE", now);
                     failRequest(connection, cmd.requestId(), "TOKEN_REUSE", now);
                     event(connection, family.poolId(), family.subject(), family.familyId(), "ROTATE", "DENIED", "TOKEN_REUSE_REVOKED");
                     connection.commit();
+                    revokeAccessBySession(family.poolId(), family.sessionRef(), "TOKEN_REUSE", now);
                     return error(400, "invalid_grant");
                 }
                 if (!"ACTIVE".equals(token.status())) {
@@ -326,10 +370,26 @@ public final class Refresh {
                     connection.commit();
                     return error(400, "invalid_grant");
                 }
+                if (isBlank(family.scope())) {
+                    // 旧版族未记录原始授权范围：不允许猜测或扩权，要求重新登录（失败关闭）
+                    failRequest(connection, cmd.requestId(), "FAMILY_SCOPE_MISSING", now);
+                    event(connection, family.poolId(), family.subject(), family.familyId(), "ROTATE", "DENIED", "FAMILY_SCOPE_MISSING");
+                    connection.commit();
+                    return error(400, "invalid_grant");
+                }
                 String newRaw = randomToken(32);
                 String newHash = sha256Hex(newRaw);
-                String accessRaw = randomToken(32);
                 int newGeneration = token.generation() + 1;
+                // R02：刷新后的访问令牌必须经 H07 公开端口正式签发（RS256 JWT），不在这里生成随机字符串
+                try {
+                    issued = issueAccessToken(family, newGeneration, now);
+                } catch (RuntimeException failure) {
+                    // 签发失败：H09 事务整体回滚，不遗留轮换、新代次或有效访问令牌
+                    rollbackQuietly(connection);
+                    eventLater(family.poolId(), family.subject(), family.familyId(), "ROTATE", "ERROR",
+                            "ACCESS_TOKEN_" + issueReason(failure));
+                    return error(500, "server_error");
+                }
                 // 原子轮换：旧令牌 ROTATED、新代次 ACTIVE、族版本 CAS 递增，落后响应无法覆盖
                 try (PreparedStatement rotate = connection.prepareStatement("UPDATE " + table("refresh_token")
                         + " SET status = 'ROTATED', used_at = ?, rotated_at = ?, replaced_by_hash = ? WHERE token_hash = ? AND status = 'ACTIVE'")) {
@@ -338,6 +398,7 @@ public final class Refresh {
                     rotate.setString(3, newHash);
                     rotate.setString(4, token.tokenHash());
                     if (rotate.executeUpdate() != 1) {
+                        compensateAccessToken(issued, client.poolId(), now);
                         rollbackQuietly(connection);
                         return error(400, "invalid_grant");
                     }
@@ -351,24 +412,28 @@ public final class Refresh {
                     cas.setString(3, family.familyId());
                     cas.setInt(4, family.version());
                     if (cas.executeUpdate() != 1) {
+                        compensateAccessToken(issued, client.poolId(), now);
                         rollbackQuietly(connection);
                         return error(400, "invalid_grant");
                     }
                 }
                 try (PreparedStatement applied = connection.prepareStatement("UPDATE " + table("refresh_request")
                         + " SET status = 'APPLIED', reason = NULL, response_generation = ?, issued_token_hash = ?, "
-                        + "access_token_hash = ?, updated_at = ? WHERE request_id = ?")) {
+                        + "access_token_hash = ?, family_id = ?, subject = ?, updated_at = ? WHERE request_id = ?")) {
                     applied.setInt(1, newGeneration);
                     applied.setString(2, newHash);
-                    applied.setString(3, sha256Hex(accessRaw));
-                    applied.setTimestamp(4, Timestamp.from(now));
-                    applied.setString(5, cmd.requestId());
+                    applied.setString(3, issued.tokenHash());
+                    applied.setString(4, family.familyId());
+                    applied.setString(5, family.subject());
+                    applied.setTimestamp(6, Timestamp.from(now));
+                    applied.setString(7, cmd.requestId());
                     applied.executeUpdate();
                 }
                 event(connection, family.poolId(), family.subject(), family.familyId(), "ROTATE", "SUCCESS", "ROTATED_GEN_" + newGeneration);
                 if (failBeforeCommitOnce) {
-                    // 存储中断：整体回滚，不留下部分签发或请求状态
+                    // 存储中断：整体回滚并补偿撤销已签发访问令牌，不留下部分签发或有效令牌
                     failBeforeCommitOnce = false;
+                    compensateAccessToken(issued, client.poolId(), now);
                     rollbackQuietly(connection);
                     return error(500, "server_error");
                 }
@@ -379,16 +444,18 @@ public final class Refresh {
                     return error(504, "unknown_result");
                 }
                 Map<String, Object> body = new LinkedHashMap<>();
-                body.put("access_token", accessRaw);
-                body.put("token_type", "Bearer");
-                body.put("expires_in", config.tokenTtl().getSeconds());
+                body.put("access_token", issued.accessToken());
+                body.put("token_type", issued.tokenType());
+                body.put("expires_in", issued.expiresIn());
                 body.put("refresh_token", newRaw);
                 body.put("generation", newGeneration);
                 return new RefreshResponse(200, body, null);
             } catch (SQLException failure) {
+                compensateAccessToken(issued, client.poolId(), now);
                 rollbackQuietly(connection);
                 return error(500, "server_error");
             } catch (RuntimeException failure) {
+                compensateAccessToken(issued, client.poolId(), now);
                 rollbackQuietly(connection);
                 throw failure;
             }
@@ -406,17 +473,11 @@ public final class Refresh {
         }
         try (Connection connection = connect()) {
             connection.setAutoCommit(false);
+            List<String> sessionRefs = new ArrayList<>();
             try {
                 SessionRow session = lockSession(connection, poolId, subject);
                 if (session == null) {
                     insertSession(connection, poolId, subject, 1, now.plus(config.sessionTtl()), now);
-                    try (PreparedStatement revoke = connection.prepareStatement("UPDATE " + table("shared_session")
-                            + " SET revoked = true, updated_at = ? WHERE pool_id = ? AND subject = ?")) {
-                        revoke.setTimestamp(1, Timestamp.from(now));
-                        revoke.setString(2, poolId);
-                        revoke.setString(3, subject);
-                        revoke.executeUpdate();
-                    }
                 } else {
                     try (PreparedStatement revoke = connection.prepareStatement("UPDATE " + table("shared_session")
                             + " SET revoked = true, version = version + 1, updated_at = ? WHERE pool_id = ? AND subject = ?")) {
@@ -425,6 +486,12 @@ public final class Refresh {
                         revoke.setString(3, subject);
                         revoke.executeUpdate();
                     }
+                }
+                try (PreparedStatement revoke = connection.prepareStatement("UPDATE " + table("shared_session")
+                        + " SET revoked = true WHERE pool_id = ? AND subject = ?")) {
+                    revoke.setString(1, poolId);
+                    revoke.setString(2, subject);
+                    revoke.executeUpdate();
                 }
                 try (PreparedStatement families = connection.prepareStatement("UPDATE " + table("refresh_family")
                         + " SET status = 'REVOKED', revoked_reason = 'SESSION_LOGOUT', version = version + 1, updated_at = ? "
@@ -440,11 +507,30 @@ public final class Refresh {
                     tokens.setString(2, subject);
                     tokens.executeUpdate();
                 }
+                try (PreparedStatement refs = connection.prepareStatement("SELECT DISTINCT session_ref FROM "
+                        + table("refresh_family") + " WHERE pool_id = ? AND subject = ? AND session_ref IS NOT NULL")) {
+                    refs.setString(1, poolId);
+                    refs.setString(2, subject);
+                    try (ResultSet rs = refs.executeQuery()) {
+                        while (rs.next()) {
+                            sessionRefs.add(rs.getString(1));
+                        }
+                    }
+                }
                 event(connection, poolId, subject, "-", "LOGOUT", "SUCCESS", "SESSION_ENDED");
                 connection.commit();
             } catch (SQLException | RuntimeException failure) {
                 rollbackQuietly(connection);
                 throw failure;
+            }
+            // R02/R05：退出后同步撤销 H07 本域该会话已签发的访问令牌；失败明确报错不伪装成功
+            try {
+                for (String sessionRef : sessionRefs) {
+                    accessTokenPort.revokeBySession(poolId, sessionRef, "SESSION_LOGOUT", now);
+                }
+            } catch (RuntimeException failure) {
+                eventLater(poolId, subject, "-", "LOGOUT", "ERROR", "ACCESS_REVOKE_FAILED");
+                throw new IllegalStateException("logout revocation incomplete");
             }
         } catch (SQLException failure) {
             throw new IllegalStateException("logout failed");
@@ -467,9 +553,23 @@ public final class Refresh {
             FamilyRow row = lockFamily(connection, familyId);
             return row == null ? null : new FamilyView(row.familyId(), row.poolId(), row.subject(), row.clientId(),
                     row.status(), row.version(), row.currentGeneration(), row.sessionVersion(), row.maxExpiresAt(),
-                    row.revokedReason());
+                    row.revokedReason(), row.scope(), row.sessionRef());
         } catch (SQLException failure) {
             throw new IllegalStateException("query failed");
+        }
+    }
+
+    /** 清理超过保留期且非处理中的幂等请求记录；清理责任归 H09 运维任务，保留期在写入时固化。 */
+    public int purgeExpiredRequests(Instant now) {
+        if (now == null) {
+            throw new IllegalArgumentException("invalid purge time");
+        }
+        try (Connection connection = connect(); PreparedStatement delete = connection.prepareStatement(
+                "DELETE FROM " + table("refresh_request") + " WHERE status <> 'PROCESSING' AND retain_until <= ?")) {
+            delete.setTimestamp(1, Timestamp.from(now));
+            return delete.executeUpdate();
+        } catch (SQLException failure) {
+            throw new IllegalStateException("purge failed");
         }
     }
 
@@ -541,7 +641,8 @@ public final class Refresh {
     }
 
     private RequestRow findRequest(Connection connection, String requestId) throws SQLException {
-        try (PreparedStatement query = connection.prepareStatement("SELECT request_id, status, response_generation, reason FROM "
+        try (PreparedStatement query = connection.prepareStatement("SELECT request_id, status, response_generation, reason, "
+                + "family_id, pool_id, client_id, subject, token_hash FROM "
                 + table("refresh_request") + " WHERE request_id = ?")) {
             query.setString(1, requestId);
             try (ResultSet rs = query.executeQuery()) {
@@ -550,9 +651,21 @@ public final class Refresh {
                 }
                 int gen = rs.getInt("response_generation");
                 Integer generation = rs.wasNull() ? null : gen;
-                return new RequestRow(rs.getString(1), rs.getString(2), generation, rs.getString(4));
+                return new RequestRow(rs.getString(1), rs.getString(2), generation, rs.getString(4),
+                        rs.getString("family_id"), rs.getString("pool_id"), rs.getString("client_id"),
+                        rs.getString("subject"), rs.getString("token_hash"));
             }
         }
+    }
+
+    /** 对账归属校验：request_id 只对原用户池、原客户端、原刷新令牌摘要的请求返回结果。 */
+    private static boolean requestMatches(RequestRow row, ClientCredential client, String tokenHash) {
+        return client.poolId().equals(row.poolId()) && client.clientId().equals(row.clientId())
+                && tokenHash.equals(row.tokenHash());
+    }
+
+    private static boolean isUniqueViolation(SQLException failure) {
+        return failure.getSQLState() != null && failure.getSQLState().startsWith("23");
     }
 
     private RequestRow findRequestNewConnection(String requestId) {
@@ -566,13 +679,15 @@ public final class Refresh {
     private void insertRequest(Connection connection, String requestId, ClientCredential client, String tokenHash, Instant now)
             throws SQLException {
         try (PreparedStatement insert = connection.prepareStatement("INSERT INTO " + table("refresh_request")
-                + " (request_id, pool_id, client_id, token_hash, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'PROCESSING', ?, ?)")) {
+                + " (request_id, pool_id, client_id, token_hash, status, created_at, updated_at, retain_until) "
+                + "VALUES (?, ?, ?, ?, 'PROCESSING', ?, ?, ?)")) {
             insert.setString(1, requestId);
             insert.setString(2, client.poolId());
             insert.setString(3, client.clientId());
             insert.setString(4, tokenHash);
             insert.setTimestamp(5, Timestamp.from(now));
             insert.setTimestamp(6, Timestamp.from(now));
+            insert.setTimestamp(7, Timestamp.from(now.plus(REQUEST_RETENTION)));
             insert.executeUpdate();
         }
     }
@@ -639,15 +754,16 @@ public final class Refresh {
 
     private FamilyRow lockFamily(Connection connection, String familyId) throws SQLException {
         try (PreparedStatement query = connection.prepareStatement("SELECT family_id, pool_id, subject, client_id, "
-                + "session_version, status, current_generation, version, max_expires_at, revoked_reason FROM "
-                + table("refresh_family") + " WHERE family_id = ? FOR UPDATE")) {
+                + "session_version, status, current_generation, version, max_expires_at, revoked_reason, scope, session_ref "
+                + "FROM " + table("refresh_family") + " WHERE family_id = ? FOR UPDATE")) {
             query.setString(1, familyId);
             try (ResultSet rs = query.executeQuery()) {
                 if (!rs.next()) {
                     return null;
                 }
                 return new FamilyRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getInt(5),
-                        rs.getString(6), rs.getInt(7), rs.getInt(8), rs.getTimestamp(9).toInstant(), rs.getString(10));
+                        rs.getString(6), rs.getInt(7), rs.getInt(8), rs.getTimestamp(9).toInstant(), rs.getString(10),
+                        rs.getString(11), rs.getString(12));
             }
         }
     }
@@ -681,10 +797,12 @@ public final class Refresh {
     }
 
     private void insertFamily(Connection connection, String familyId, String poolId, String subject, String clientId,
-                              int sessionVersion, Instant maxExpiresAt, Instant now) throws SQLException {
+                              int sessionVersion, Instant maxExpiresAt, Instant now, String scope, String sessionRef)
+            throws SQLException {
         try (PreparedStatement insert = connection.prepareStatement("INSERT INTO " + table("refresh_family")
                 + " (family_id, pool_id, subject, client_id, session_version, status, current_generation, version, "
-                + "max_expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'ACTIVE', 1, 1, ?, ?, ?)")) {
+                + "max_expires_at, created_at, updated_at, scope, session_ref) "
+                + "VALUES (?, ?, ?, ?, ?, 'ACTIVE', 1, 1, ?, ?, ?, ?, ?)")) {
             insert.setString(1, familyId);
             insert.setString(2, poolId);
             insert.setString(3, subject);
@@ -693,8 +811,72 @@ public final class Refresh {
             insert.setTimestamp(6, Timestamp.from(maxExpiresAt));
             insert.setTimestamp(7, Timestamp.from(now));
             insert.setTimestamp(8, Timestamp.from(now));
+            insert.setString(9, scope);
+            insert.setString(10, sessionRef);
             insert.executeUpdate();
         }
+    }
+
+    // ---------- R02：访问令牌端口调用与补偿 ----------
+
+    private IssuedAccessToken issueAccessToken(FamilyRow family, int generation, Instant now) {
+        String issueRef = "refresh:" + family.familyId() + ":" + generation;
+        IssuedAccessToken issued = accessTokenPort.issue(new IssueCommand(issueRef, family.poolId(), family.subject(),
+                family.clientId(), family.scope(), family.sessionRef(), now));
+        if (issued == null || isBlank(issued.accessToken()) || isBlank(issued.tokenHash()) || issued.expiresAt() == null
+                || !TOKEN_TYPE.equals(issued.tokenType()) || issued.expiresIn() <= 0) {
+            throw new AccessTokenPort.IssueRejected("INVALID_RESULT");
+        }
+        return issued;
+    }
+
+    private static String issueReason(RuntimeException failure) {
+        if (failure instanceof AccessTokenPort.IssueRejected rejected && rejected.reason() != null
+                && rejected.reason().matches("^[A-Z_]{1,40}$")) {
+            return rejected.reason();
+        }
+        return "PORT_FAILED";
+    }
+
+    /** H09 本地事务回滚/提交失败时补偿撤销已签发的访问令牌，避免留下无对应刷新请求的有效令牌。 */
+    private void compensateAccessToken(IssuedAccessToken issued, String poolId, Instant now) {
+        if (issued == null) {
+            return;
+        }
+        try {
+            accessTokenPort.revokeIssued(issued.jti(), "COMPENSATION", now);
+        } catch (RuntimeException failure) {
+            eventLater(poolId, "-", "-", "ROTATE", "ERROR", "COMPENSATION_FAILED");
+        }
+    }
+
+    /** 整族确认重用或退出后，按会话撤销 H07 已签发访问令牌；失败记录脱敏事件，不静默成功。 */
+    private void revokeAccessBySession(String poolId, String sessionRef, String reason, Instant now) {
+        if (isBlank(sessionRef)) {
+            return;
+        }
+        try {
+            accessTokenPort.revokeBySession(poolId, sessionRef, reason, now);
+        } catch (RuntimeException failure) {
+            eventLater(poolId, "-", "-", "ROTATE", "ERROR", "ACCESS_REVOKE_FAILED");
+        }
+    }
+
+    /** 授权范围规范化为字典序去重并用空格连接；非法 token 返回 null。 */
+    private static String normalizeScope(String scope) {
+        if (isBlank(scope)) {
+            return null;
+        }
+        java.util.TreeSet<String> tokens = new java.util.TreeSet<>();
+        for (String raw : scope.trim().split("\\s+")) {
+            if (!raw.isEmpty()) {
+                if (!SCOPE_TOKEN.matcher(raw).matches()) {
+                    return null;
+                }
+                tokens.add(raw);
+            }
+        }
+        return tokens.isEmpty() ? null : String.join(" ", tokens);
     }
 
     private void insertToken(Connection connection, String hash, String familyId, String poolId, String clientId,

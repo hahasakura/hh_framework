@@ -27,6 +27,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -557,5 +563,106 @@ class BffStarterTest {
         assertTrue(qCross.body().contains("CROSS_POOL_CALLBACK"));
         assertEquals(baseline + 1, provider.tokenExchangeCalls());
         assertEquals(1, sessions.size());
+    }
+
+    // ---------- R05：BFF 续期合并、迟到结果、故障区分与退出撤销钩子 ----------
+
+    @Test
+    void ac03RenewalConcurrentMergeStaleResultIgnoredFailureDistinctionAndLogoutHook() throws Exception {
+        InMemorySessionStore sessions = new InMemorySessionStore();
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger();
+        Instant renewedExpiry = NOW.plusSeconds(2400);
+        SessionRenewalPort singleFlight = new SessionRenewalPort() {
+            @Override
+            public RenewalDecision renew(BffSession session, Instant now) {
+                calls.incrementAndGet();
+                entered.countDown();
+                try {
+                    release.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+                return RenewalDecision.renew(renewedExpiry);
+            }
+        };
+        BffStarter starter = new BffStarter(config(), new OidcClient(), sessions, singleFlight);
+        Response login = loginFlow(starter, "p", "alice", "good-alice", "/workspace", NOW);
+        String cookie = cookiePair(login);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Response> first = pool.submit(() -> starter.api(cookie, "GET", "/bff/session", Map.of(),
+                    TRUSTED_REMOTE, NOW.plusSeconds(10)));
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            Future<Response> second = pool.submit(() -> starter.api(cookie, "GET", "/bff/session", Map.of(),
+                    TRUSTED_REMOTE, NOW.plusSeconds(10)));
+            Thread.sleep(250);
+            release.countDown();
+            assertEquals(200, first.get(5, TimeUnit.SECONDS).status());
+            assertEquals(200, second.get(5, TimeUnit.SECONDS).status());
+            assertEquals(1, calls.get(), "同一会话并发续期必须合并为一次上游调用");
+            BffSession stored = sessions.find(sid(login)).orElseThrow();
+            assertEquals(renewedExpiry, stored.expiresAt());
+            // 迟到结果基于旧凭据代次：不得覆盖新到期时间
+            int baseRevision = stored.credentialRevision();
+            assertTrue(stored.applyRenewal(baseRevision, NOW.plusSeconds(5000), NOW.plusSeconds(11)));
+            assertFalse(stored.applyRenewal(baseRevision, NOW.plusSeconds(9000), NOW.plusSeconds(12)),
+                    "迟到续期结果必须被忽略");
+            assertEquals(NOW.plusSeconds(5000), stored.expiresAt());
+        } finally {
+            pool.shutdownNow();
+        }
+        // 暂时故障/响应未知不结束会话；授权失效才返回 END 并销毁会话
+        InMemorySessionStore sessions2 = new InMemorySessionStore();
+        final int[] mode = {0};
+        SessionRenewalPort flaky = new SessionRenewalPort() {
+            @Override
+            public RenewalDecision renew(BffSession session, Instant now) {
+                if (mode[0] == 0) {
+                    throw new IllegalStateException("temporary outage");
+                }
+                if (mode[0] == 1) {
+                    return RenewalDecision.end("INVALID_GRANT");
+                }
+                return RenewalDecision.keep("UNKNOWN_RESULT");
+            }
+        };
+        BffStarter starter2 = new BffStarter(config(), new OidcClient(), sessions2, flaky);
+        Response login2 = loginFlow(starter2, "p", "bob", "good-bob", "/orders", NOW);
+        String cookie2 = cookiePair(login2);
+        mode[0] = 0;
+        assertEquals(200, starter2.api(cookie2, "GET", "/api/orders", Map.of(), TRUSTED_REMOTE,
+                NOW.plusSeconds(5)).status(), "暂时故障不应销毁会话");
+        mode[0] = 2;
+        assertEquals(200, starter2.api(cookie2, "GET", "/api/orders", Map.of(), TRUSTED_REMOTE,
+                NOW.plusSeconds(6)).status(), "响应未知应保留会话待对账");
+        mode[0] = 1;
+        Response ended = starter2.api(cookie2, "GET", "/api/orders", Map.of(), TRUSTED_REMOTE, NOW.plusSeconds(7));
+        assertEquals(401, ended.status(), "授权失效应结束会话");
+        assertEquals(0, sessions2.size());
+        // 退出调用续期撤销钩子；撤销失败不伪装成功
+        InMemorySessionStore sessions3 = new InMemorySessionStore();
+        AtomicInteger endedCalls = new AtomicInteger();
+        SessionRenewalPort revokePort = new SessionRenewalPort() {
+            @Override
+            public RenewalDecision renew(BffSession session, Instant now) {
+                return RenewalDecision.keep();
+            }
+
+            @Override
+            public void ended(BffSession session, Instant now) {
+                endedCalls.incrementAndGet();
+            }
+        };
+        BffStarter starter3 = new BffStarter(config(), new OidcClient(), sessions3, revokePort);
+        Response login3 = loginFlow(starter3, "p", "bob", "good-bob", "/orders", NOW);
+        String cookie3 = cookiePair(login3);
+        String csrf3 = sessions3.find(sid(login3)).orElseThrow().csrfToken();
+        Response logout = starter3.api(cookie3, "POST", "/bff/logout",
+                Map.of("Origin", PUBLIC_ORIGIN, "X-HH-CSRF", csrf3), TRUSTED_REMOTE, NOW.plusSeconds(8));
+        assertEquals(204, logout.status());
+        assertEquals(1, endedCalls.get());
+        assertEquals(0, sessions3.size());
     }
 }
