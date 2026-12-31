@@ -302,8 +302,8 @@ REAL_UNITS = (
     ("iam", (
         "hh.pools", "hh.accounts", "hh.keys", "hh.credentials", "hh.sso", "hh.directory",
         "hh.catalog", "hh.authorizationcode", "hh.tokens", "hh.factors", "hh.refresh",
-        # P05 角色授予、H10 服务账号、P07 策略决策、P09 撤权诊断、P13 安装激活子模块
-        "hh.grants", "hh.serviceaccounts", "hh.policy", "hh.diagnostics", "hh.bootstrap",
+        # P05 角色授予、H10 服务账号、P07 策略决策、P09 撤权诊断、P13 安装激活、P16 会话退出、P12 登录主题子模块
+        "hh.grants", "hh.serviceaccounts", "hh.policy", "hh.diagnostics", "hh.bootstrap", "hh.session", "hh.themes",
     ), ()),
     # 字段策略基础库（foundation/java/field-policy）独立成单元
     ("field-policy", ("hh.fieldpolicy",), ()),
