@@ -43,6 +43,16 @@ type PlatformRow = {
   tone: string
 }
 
+/** 仅允许 http(s) 绝对地址作为外链，防止 javascript: 等危险协议进入 href */
+function toSafeExternalUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const platformSeed: PlatformRow[] = [
   { id: 'canteen', name: '禾味智慧食堂', code: 'canteen', entry: 'https://canteen-admin.hahasakura.tech', resources: 65, apis: 39, systems: 0, appDirectory: false, catalogOrder: 0, enabled: true, created: '2026/12/19 09:02', updated: '2026/12/24 10:50', desc: 'AUTO_SYNC platform from resource manifest', icon: <ShopOutlined />, tone: 'orange' },
   { id: 'traffic', name: '云枢视频监控平台', code: 'traffic_video', entry: 'https://traffic-video.hahasakura.tech', resources: 31, apis: 24, systems: 0, appDirectory: true, catalogOrder: 1, enabled: true, created: '2026/12/18 17:52', updated: '2026/12/24 10:50', desc: 'AUTO_SYNC platform from resource manifest', icon: <VideoCameraOutlined />, tone: 'blue' },
@@ -91,6 +101,8 @@ export function PlatformManagement() {
   )
   const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const detailView = detail ? rows.find((r) => r.id === detail.id) || detail : undefined
+  // 外链地址先做协议白名单校验，非法地址降级为纯文本展示
+  const detailEntryUrl = detailView ? toSafeExternalUrl(detailView.entry) : undefined
   const patch = (id: string, next: Partial<PlatformRow>) =>
     setRows((list) => list.map((r) => (r.id === id ? { ...r, ...next } : r)))
   const reset = () => {
@@ -352,9 +364,15 @@ export function PlatformManagement() {
             </dl>
             <div className="iam-pm-detail-section">
               <b>生产访问地址</b>
-              <a href={detailView.entry} target="_blank" rel="noreferrer">
-                <ExportOutlined /> {detailView.entry}
-              </a>
+              {detailEntryUrl ? (
+                <a href={detailEntryUrl} target="_blank" rel="noreferrer">
+                  <ExportOutlined /> {detailView.entry}
+                </a>
+              ) : (
+                <span>
+                  <ExportOutlined /> {detailView.entry}
+                </span>
+              )}
             </div>
             <div className="iam-pm-detail-section">
               <b>绑定系统</b>

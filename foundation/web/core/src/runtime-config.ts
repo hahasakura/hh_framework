@@ -77,8 +77,11 @@ export function findCredentialField(value: unknown, path = ''): string | undefin
 }
 
 export function normalizeSitePath(value: string): string {
-  if (value.length > 1) return value.replace(/\/+$/, '');
-  return value;
+  // 逐字符裁剪尾部斜杠，避免回溯型正则在超长输入上出现多项式耗时
+  if (value.length <= 1) return value;
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 0x2f) end -= 1;
+  return value.slice(0, end);
 }
 
 /** Same-origin absolute site path; rejects schemes, protocol-relative, backslashes and traversal. */

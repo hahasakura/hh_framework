@@ -40,8 +40,12 @@ const securityAccounts: Record<keyof typeof personas, string> = {
   release: 'xu.yuan',
 }
 const base32Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-const makeSecret = () =>
-  Array.from({ length: 32 }, () => base32Chars[Math.floor(Math.random() * base32Chars.length)]).join('')
+// 使用 Web Crypto 生成认证器密钥，避免 Math.random 的可预测性
+const makeSecret = () => {
+  const bytes = new Uint8Array(32)
+  globalThis.crypto.getRandomValues(bytes)
+  return Array.from(bytes, (b) => base32Chars[b % base32Chars.length]).join('')
+}
 
 export function Security() {
   const { s, user, w, commit, message } = useHH()
