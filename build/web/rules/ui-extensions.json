@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "description": "已登记 UI 扩展区清单。只有在此登记 owner、范围和替代理由的目录才允许使用白名单内的 antd/ProComponents 控件。",
+  "extensions": [
+    {
+      "path": "extensions/registered/",
+      "owner": "frontend-platform",
+      "reason": "受控扩展组件示例区，用于验证登记扩展可复用白名单控件与主题变量",
+      "expiresAt": null
+    }
+  ]
+}
