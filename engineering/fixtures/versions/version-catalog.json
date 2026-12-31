@@ -1,0 +1,29 @@
+{
+  "catalogVersion": 1,
+  "artifactKinds": ["PARENT", "BOM", "STARTER", "SDK", "SERVICE", "CONTRACT", "TEMPLATE", "RULE", "MIGRATION", "ADOPTER_ARTIFACT"],
+  "artifacts": [
+    {"kind": "SDK", "name": "message-sdk", "semver": "1.0.0", "version": 1, "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "source": "documents", "owner_id": "team1"},
+    {"kind": "SDK", "name": "message-sdk", "semver": "1.1.0", "version": 2, "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "source": "pipeline", "owner_id": "team-ci"},
+    {"kind": "BOM", "name": "platform-bom", "semver": "2.0.0", "version": 1, "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "source": "pipeline", "owner_id": "team1"},
+    {"kind": "BOM", "name": "platform-bom", "semver": "1.9.0", "version": 2, "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "source": "pipeline", "owner_id": "team1"}
+  ],
+  "environments": [
+    {
+      "application_id": "app-1",
+      "environment": "dev",
+      "target_baseline": {"kind": "BOM", "name": "platform-bom", "semver": "2.0.0", "version": 1, "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+      "capabilities": [
+        {"kind": "SDK", "name": "message-sdk", "semver": "1.2.0", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+        {"kind": "SERVICE", "name": "order-service", "semver": "3.1.0", "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}
+      ]
+    },
+    {
+      "application_id": "app-1",
+      "environment": "prod",
+      "target_baseline": {"kind": "BOM", "name": "platform-bom", "semver": "1.9.0", "version": 2, "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      "capabilities": [
+        {"kind": "SDK", "name": "message-sdk", "semver": "1.1.0", "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}
+      ]
+    }
+  ]
+}

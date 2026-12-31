@@ -1,0 +1,49 @@
+{
+  "description": "不可变性反例：同版本异摘要、未知应用、无权登记、BOM 推荐当已部署、混合声明观测、过期策略与未知候选均须拒绝且零写入/不放行。",
+  "cases": [
+    {
+      "name": "same-version-different-digest",
+      "request": {"kind": "SDK", "name": "message-sdk", "semver": "1.0.0", "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "source": "pipeline", "owner_id": "team-ci"},
+      "expectedError": "DIGEST_CONFLICT"
+    },
+    {
+      "name": "same-version-different-digest-bound",
+      "request": {"kind": "BOM", "name": "platform-bom", "semver": "2.0.0", "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "source": "pipeline", "owner_id": "team1", "application_id": "app-1", "environment": "dev", "role": "TARGET_BASELINE"},
+      "expectedError": "DIGEST_CONFLICT"
+    },
+    {
+      "name": "unknown-application",
+      "request": {"kind": "BOM", "name": "platform-bom", "semver": "2.0.0", "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "source": "pipeline", "owner_id": "team1", "application_id": "ghost-app", "environment": "dev", "role": "TARGET_BASELINE"},
+      "expectedError": "UNKNOWN_APPLICATION"
+    },
+    {
+      "name": "unauthorized-publisher",
+      "request": {"kind": "SDK", "name": "message-sdk", "semver": "1.0.0", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "source": "documents", "owner_id": "intruder"},
+      "expectedError": "UNAUTHORIZED"
+    },
+    {
+      "name": "bom-as-deployed-capability",
+      "request": {"kind": "BOM", "name": "platform-bom", "semver": "2.0.0", "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "source": "deployment", "owner_id": "team1", "application_id": "app-1", "environment": "dev", "role": "CAPABILITY"},
+      "expectedError": "BOM_RECOMMENDATION_ONLY"
+    },
+    {
+      "name": "bom-recommendation-source",
+      "request": {"kind": "SDK", "name": "message-sdk", "semver": "1.0.0", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "source": "bom-recommendation", "owner_id": "team1", "application_id": "app-1", "environment": "dev", "role": "CAPABILITY"},
+      "expectedError": "BOM_RECOMMENDATION_ONLY"
+    },
+    {
+      "name": "invalid-semver",
+      "request": {"kind": "SDK", "name": "message-sdk", "semver": "1.0", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "source": "documents", "owner_id": "team1"},
+      "expectedError": "INVALID_INPUT"
+    }
+  ],
+  "upgradeCounterexamples": [
+    {"name": "mixed-declaration-observation", "expectedError": "EVIDENCE_MIXED", "expectedState": "OPEN"},
+    {"name": "rollback-reopens", "expectedState": "REOPENED"}
+  ],
+  "policyCounterexamples": [
+    {"name": "expired-policy", "expectedDecision": "DENY"},
+    {"name": "unknown-candidate", "expectedDecision": "DENY"},
+    {"name": "explicit-deny", "expectedDecision": "DENY"}
+  ]
+}
