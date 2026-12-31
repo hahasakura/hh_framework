@@ -43,6 +43,14 @@ HH Framework 让企业内的多个应用共用身份认证、权限管理、审�
 
 **发布治理**独立于九大服务中心。版本中心对照目标声明、构建产物与各实例的部署回执，识别仍在运行旧版本的副本。
 
+## HH Deploy Studio
+
+HH Deploy Studio 是 HH Framework 的官方配套开发运维工具，可独立选装。它围绕两项工作设计，帮助团队**把已验证的版本快速部署到其他获准环境**，并从应用入口追踪到实际运行的实例。
+
+按[总体设计](docs/00-项目总览/HH-Deploy-Studio-总体设计.md)，工作台从应用拓扑进入环境配置中心，按应用准备参数、检测依赖并生成交接版本。快速部署复用已核实的制品和配置版本，运行核验、诊断与恢复共用交付记录。全部能力统一验收。
+
+[详细 PRD](docs/01-产品需求/HH-Deploy-Studio-PRD.md) · [技术架构](docs/03-系统架构/HH-Deploy-Studio-技术架构设计.md) · [开发任务](docs/06-执行计划/HH-Deploy-Studio-开发任务拆分.md) · [验收矩阵](docs/07-测试与验收/HH-Deploy-Studio-验收矩阵.md)
+
 ## 体验应用场景
 
 打开[官网交互演示](https://hahasakura.github.io/hh-framework/#scenarios)，无需登录即可用示例数据体验四个场景。
@@ -84,7 +92,7 @@ HH Framework 让企业内的多个应用共用身份认证、权限管理、审�
 | [领域驱动设计](docs/03-系统架构/领域驱动设计.md) · [OpenAPI](docs/03-系统架构/openapi.json) | 限界上下文、聚合、不变量、端口与共享接口 |
 | [需求追踪矩阵](docs/07-测试与验收/需求追踪矩阵.md) · [审查报告](docs/00-项目总览/最终一致性审查报告.md) | 由需求追查页面、组件、接口、模型、任务及测试 |
 | [架构定稿](docs/platform-v3.md) | 系统边界、服务职责、统一身份与版本中心 |
-| [开发计划](docs/plan/README.md) | 102 张主线卡、6 张选做卡、可写范围与验收证据 |
+| [开发计划](docs/plan/README.md) | 102 张主线卡、6 张选做卡、[56 张 Studio 卡](docs/plan/10.md)、可写范围与验收证据 |
 | [增量交付](docs/plan/milestones.md) | V0.1 到 V1.0 十个版本的演示与恢复条件 |
 | [验收清单](docs/plan/v3-acceptance.md) | 41 项跨模块场景及证据要求 |
 | [本地集群](docs/plan/cluster.md) | 现场预检与操作边界 |

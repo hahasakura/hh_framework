@@ -176,6 +176,36 @@ def check_schedule(cards, graph, waves, breakdown):
               key+' 工程任务与派发定义不符')
 
 
+def check_studio(cards, breakdown, matrix, scenarios, order):
+    """Cross-check the Studio dispatch index and each scenario against the actual AC."""
+    rows = find(r'^\| \[(W\d\d) ([^\]]+)\]\([^)]+\) \| (.+?) \| (\d+) \| (R\d) \| (REQ-\d+) \|', breakdown)
+    check([r[0] for r in rows] == [k for k in order if k in plan.STUDIO], 'Studio 执行顺序错误')
+    cases = {k: (given, expected) for k, given, expected in find(
+        r'^\| (SV\d\d) \| [^|]+ \| ([^|]+) \| ([^|]+) \|$', scenarios)}
+    used = set()
+    depth = {}
+    for key in order:
+        depth[key] = 1 + max((depth[d] for d in cards[key]['requires']), default=0)
+    for key, title, deps, wave, risk, req in rows:
+        card = cards[key]
+        check((title, deps, int(wave), risk) ==
+              (card['title'], '、'.join(card['requires']), depth[key], card['risk']), key+' 专项索引漂移')
+        check(any(line.startswith('| '+req+' |') and '[TASK-'+key+']' in line
+                  for line in matrix.splitlines()), key+' 专项需求映射错误')
+        assigned = []
+        for assertion in card['acceptance']:
+            if not assertion.startswith('SV'):
+                continue
+            code = assertion[:4]
+            check(code in cases, key+' 未知场景 '+code)
+            given, expected = cases[code]
+            check(assertion == f'{code} · {given}。{expected.rstrip("。")}。', key+' 场景断言漂移 '+code)
+            assigned.append(code)
+        check(assigned and len(assigned) == len(set(assigned)), key+' 场景缺失或重复')
+        used.update(assigned)
+    check(used == set(cases) == {f'SV{i:02}' for i in range(1, 78)}, 'Studio 验收覆盖不完整')
+
+
 def check_feature(card, feature, row):
     """One requirement must list exactly the tests referenced by its matrix row."""
     key = card['id']
@@ -321,10 +351,14 @@ def main():
     check(edges == set(find(r' ([A-Z]\d\d) --> ([A-Z]\d\d)', doc(6, '任务依赖图'))), '依赖边')
     check(all(order.index(x) < order.index(y) for x, y in edges), '前置顺序')
     check_schedule(cards, doc(6, '任务依赖图'), doc(6, '并行开发策略'), doc(6, 'V3.3任务分解'))
+    check_studio(cards, doc(6, 'HH-Deploy-Studio-开发任务拆分'), matrix,
+                 doc(7, 'HH-Deploy-Studio-验收矩阵'), order)
     ancestry = plan.validate(cards)
     for x, y in find(r'([A-Z]\d\d) 与 ([A-Z]\d\d)', doc(6, '开发阶段划分')):
         check(x not in ancestry[y] and y not in ancestry[x], f'{x} {y} 不能并行')
-    check(sum(len(c['acceptance']) for c in cards.values()) == 303, '卡内验收数量变更')
+    check(sum(len(c['acceptance']) for k, c in cards.items() if k not in plan.STUDIO) == 303,
+          '原卡验收数量变更')
+    check(sum(len(cards[k]['acceptance']) for k in plan.STUDIO) == 268, 'Studio 验收数量变更')
     for code, (owner, review) in plan.ENGINEERING_CASES.items():
         case = next(item for item in cards[owner]['cases'] if item['id'] == code)
         line = next(l for l in doc(7, '前后端联调规范').splitlines() if l.startswith('| TEST-'+code+' |'))
