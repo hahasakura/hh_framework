@@ -88,9 +88,9 @@ def png_size(data: bytes) -> tuple[int, int]:
     return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
 
 
-def run_command(command: list[str], timeout: int = 900) -> subprocess.CompletedProcess[str]:
+def run_command(command: list[str], timeout: int = 900, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        command, cwd=str(ROOT), capture_output=True, text=True,
+        command, cwd=str(cwd or ROOT), capture_output=True, text=True,
         encoding="utf-8", errors="replace", timeout=timeout,
     )
 
@@ -319,7 +319,7 @@ def run_vitest_target(groups: dict[str, dict[str, dict[str, Any]]], errors: list
         return
     command = ["node", str(VITEST), "run", "--config", "vitest.config.ts", "--reporter=json", "--outputFile", str(out)] + extra
     try:
-        proc = run_command(command, timeout=900)
+        proc = run_command(command, timeout=900, cwd=cwd)
     except Exception as exc:  # noqa: BLE001
         add(groups, group, case_name, False, f"Vitest 执行异常：{type(exc).__name__}: {exc}")
         errors.append(f"{label}: {exc}")
@@ -387,7 +387,7 @@ def main() -> int:
             report = {}
 
         # 3. 交付的可视证据文件（docs/design/screenshots/U11）
-        shot_files = sorted(DESIGN_SHOTS.glob("*.png")) if DESIGN_SHOTS.is_dir() else []
+        shot_files = sorted(DESIGN_SHOTS.rglob("*.png")) if DESIGN_SHOTS.is_dir() else []
         bad_shots: list[str] = []
         for path in shot_files:
             try:
