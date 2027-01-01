@@ -1030,6 +1030,12 @@ def record(cases: dict[str, dict[str, dict[str, Any]]], group: str, name: str, o
     return bool(ok)
 
 
+def put(cases: dict[str, dict[str, Any]], name: str, ok: bool, detail: str) -> bool:
+    """场景局部扁平用例表写入，供 run_workbench 合并到对应检查键。"""
+    cases[name] = {"status": "passed" if ok else "failed", "detail": detail}
+    return bool(ok)
+
+
 def launch_browser(playwright: Any) -> tuple[Any, str]:
     from playwright.sync_api import Error as PlaywrightError
 
@@ -1126,11 +1132,22 @@ class Recorder:
 
 
 def attach_network(page: Any) -> dict[str, Any]:
-    log: dict[str, Any] = {"requests": [], "consoleErrors": []}
+    log: dict[str, Any] = {"requests": [], "consoleErrors": [], "httpFailureMessages": []}
+
+    def on_console(msg: Any) -> None:
+        if msg.type != "error":
+            return
+        text = str(msg.text)
+        # 预期拒绝样本（401/403/409/422）会触发浏览器资源加载失败日志，与真实脚本异常分开记录。
+        if text.startswith("Failed to load resource:"):
+            log["httpFailureMessages"].append(text)
+        else:
+            log["consoleErrors"].append(text)
+
     page.on("request", lambda req: log["requests"].append({
         "method": req.method, "url": req.url, "resourceType": req.resource_type,
     }))
-    page.on("console", lambda msg: log["consoleErrors"].append(msg.text) if msg.type == "error" else None)
+    page.on("console", on_console)
     page.on("pageerror", lambda err: log["consoleErrors"].append(str(err)))
     return log
 
@@ -1492,7 +1509,7 @@ def run_v3_a10(browser: Any, out_dir: Path) -> dict[str, Any]:
             page1.wait_for_selector('[data-testid="org-editor"]', timeout=15000)
             name_a = page1.inner_text('[data-testid="org-current-name"]')
             ctx_a = page1.inner_text('[data-testid="org-context"]')
-            record(cases, "V3-A10", "two_tabs_same_id_distinct_tenant_data",
+            put(cases, "two_tabs_same_id_distinct_tenant_data",
                    "甲租户研发中心" in name_a and "T1" in ctx_a, f"tab1={name_a}/{ctx_a}")
 
             page2 = context.new_page()
@@ -1509,15 +1526,15 @@ def run_v3_a10(browser: Any, out_dir: Path) -> dict[str, Any]:
             )
             name_b = page2.inner_text('[data-testid="org-current-name"]')
             ctx_b = page2.inner_text('[data-testid="org-context"]')
-            record(cases, "V3-A10", "tenant_switch_broadcast_and_context_version",
+            put(cases, "tenant_switch_broadcast_and_context_version",
                    "乙租户市场中心" in name_b and "T2" in ctx_b and "v2" in ctx_b, f"tab2={name_b}/{ctx_b}")
-            record(cases, "V3-A10", "two_tabs_same_id_distinct_tenant_data",
+            put(cases, "two_tabs_same_id_distinct_tenant_data",
                    "乙租户市场中心" in name_b and "甲租户研发中心" in name_a, f"tab1={name_a} tab2={name_b}")
             rec.screenshot(page2, "tenant-b")
             page1.wait_for_selector('[data-testid="late-discarded"]:not([hidden])', timeout=10000)
             discarded = page1.get_attribute('[data-testid="late-discarded"]', "data-discarded") == "true"
             page1_text = page1.inner_text("body")
-            record(cases, "V3-A10", "late_response_discarded_no_old_data",
+            put(cases, "late_response_discarded_no_old_data",
                    discarded and "乙租户市场中心" not in page1_text and "甲租户研发中心" in page1_text,
                    f"discarded={discarded} page1HasA={'甲租户研发中心' in page1_text} page1HasB={'乙租户市场中心' in page1_text}")
             rec.screenshot(page1, "late-response-discarded")
@@ -1534,16 +1551,16 @@ def run_v3_a10(browser: Any, out_dir: Path) -> dict[str, Any]:
             org_t2 = dict(server.state.orgs["T2"]["dept-001"])
             zero_write = (org_t1["name"] == "甲租户研发中心" and org_t1["version"] == 1
                           and org_t2["name"] == "乙租户市场中心" and org_t2["version"] == 1)
-            record(cases, "V3-A10", "old_form_submit_rejected_zero_write",
+            put(cases, "old_form_submit_rejected_zero_write",
                    stale_code == "CONTEXT_STALE" and "上下文已失效" in stale_text and str(stale_req or "").startswith("req-U11-") and zero_write,
                    f"code={stale_code} requestId={stale_req} t1={org_t1} t2={org_t2}")
             page2_text = page2.inner_text("body")
-            record(cases, "V3-A10", "no_cross_tenant_write_or_display",
+            put(cases, "no_cross_tenant_write_or_display",
                    zero_write and "甲租户研发中心" not in page2_text and "乙租户市场中心" in page2_text
                    and not any(entry["action"] == "org.update" and entry["outcome"] == "SUCCESS" for entry in server.state.audits["T1"])
                    and not any(entry["action"] == "org.update" and entry["outcome"] == "SUCCESS" for entry in server.state.audits["T2"]),
                    f"t1Audit={server.state.audits['T1']} t2Audit={server.state.audits['T2']}")
-            record(cases, "V3-A10", "browser_no_console_errors", not net1["consoleErrors"], f"errors={net1['consoleErrors']}")
+            put(cases, "browser_no_console_errors", not net1["consoleErrors"], f"errors={net1['consoleErrors']}")
             details = {"orgT1": org_t1, "orgT2": org_t2, "staleRequestId": stale_req,
                        "tab1": name_a, "tab2": name_b}
         finally:
@@ -1577,7 +1594,7 @@ def run_v3_g02(browser: Any, out_dir: Path) -> dict[str, Any]:
             configs[deploy] = {"status": status_cfg, "sha256": sha256_bytes(cfg_body), "bytes": len(cfg_body)}
         app_digest = sha256_file(APP_HTML)
         same_artifact = all(docs[d]["status"] == 200 and docs[d]["sha256"] == app_digest for d in docs)
-        record(cases, "V3-G02", "same_artifact_digest_two_configs",
+        put(cases, "same_artifact_digest_two_configs",
                same_artifact and docs["a"]["sha256"] == docs["b"]["sha256"]
                and configs["a"]["sha256"] != configs["b"]["sha256"],
                f"artifact={app_digest} cfgA={configs['a']['sha256'][:12]} cfgB={configs['b']['sha256'][:12]}")
@@ -1598,7 +1615,7 @@ def run_v3_g02(browser: Any, out_dir: Path) -> dict[str, Any]:
                 page.wait_for_selector('[data-testid="login-page"]', timeout=15000)
                 version = page.inner_text('[data-testid="config-version"]')
                 app_name = page.inner_text('[data-testid="app-name"]')
-                record(cases, "V3-G02", f"config_{deploy}_version_traceable",
+                put(cases, f"config_{deploy}_version_traceable",
                        version == expected_version and app_name == expected_app
                        and any("/runtime-config.json" in item["url"] for item in net["requests"]),
                        f"version={version} appName={app_name}")
@@ -1615,13 +1632,13 @@ def run_v3_g02(browser: Any, out_dir: Path) -> dict[str, Any]:
                 login_page_count = page.locator('[data-testid="login-page"]').count()
                 login_requests = [item for item in net["requests"] if "/v1/auth/login" in item["url"] or "/v1/session" in item["url"]]
                 external_requests = [item for item in net["requests"] if "evil.example" in item["url"]]
-                record(cases, "V3-G02", f"{deploy}_config_rejected_no_login",
+                put(cases, f"{deploy}_config_rejected_no_login",
                        expected_code in code_text and login_page_count == 0 and not login_requests and not external_requests,
                        f"code={code_text} loginRequests={login_requests} externalRequests={external_requests}")
                 rec.screenshot(page, f"config-{deploy}-rejected")
                 records[deploy] = {"code": code_text, "requests": net["requests"], "loginRequests": login_requests}
                 page.close()
-            record(cases, "V3-G02", "network_records_captured",
+            put(cases, "network_records_captured",
                    all(records.get(deploy, {}).get("requests") for deploy in ("a", "b", "a-ext", "a-unknown")),
                    "已保留四个部署入口的浏览器网络记录")
         finally:
@@ -1690,7 +1707,7 @@ def run_v3_g03(out_dir: Path) -> dict[str, Any]:
             "app_id": "app-demo", "changes": changes, "expected_version": initial_version, "ttl_ms": 300000,
         })
         preview_ok = status == 200 and preview.get("preview_ref") and preview.get("role_snapshot") == initial_roles
-        record(cases, "V3-G03", "preview_returns_diff_version_and_role_snapshot",
+        put(cases, "preview_returns_diff_version_and_role_snapshot",
                preview_ok and preview.get("diff", {}).get("added") == ["POST /v1/reports/export"],
                f"status={status} diff={preview.get('diff')} version={preview.get('version')}")
         preview_ref = preview.get("preview_ref", "")
@@ -1706,7 +1723,7 @@ def run_v3_g03(out_dir: Path) -> dict[str, Any]:
                        and after_tamper["app"]["version"] == initial_version
                        and after_tamper["app"]["resources"] == initial_resources
                        and after_tamper["role_snapshot"] == initial_roles)
-        record(cases, "V3-G03", "tampered_path_zero_write", tamper_zero,
+        put(cases, "tampered_path_zero_write", tamper_zero,
                f"status={status} code={data.get('code')} version={after_tamper['app']['version']}")
 
         # 换操作者：admin2 使用 admin 的 preview_ref → 拒绝且零写
@@ -1719,7 +1736,7 @@ def run_v3_g03(out_dir: Path) -> dict[str, Any]:
                       and after_actor["app"]["version"] == initial_version
                       and after_actor["app"]["resources"] == initial_resources
                       and after_actor["role_snapshot"] == initial_roles)
-        record(cases, "V3-G03", "actor_change_zero_write", actor_zero,
+        put(cases, "actor_change_zero_write", actor_zero,
                f"status={status} code={data.get('code')} version={after_actor['app']['version']}")
 
         # 过期计划：ttl 1ms → 过期后应用被拒且零写
@@ -1735,7 +1752,7 @@ def run_v3_g03(out_dir: Path) -> dict[str, Any]:
         expired_zero = (status == 410 and data.get("code") == "PREVIEW_EXPIRED"
                         and after_expired["app"]["version"] == initial_version
                         and after_expired["app"]["resources"] == initial_resources)
-        record(cases, "V3-G03", "expired_preview_zero_write", expired_zero,
+        put(cases, "expired_preview_zero_write", expired_zero,
                f"status={status} code={data.get('code')} version={after_expired['app']['version']}")
 
         # 并发提交同一合法计划：仅一个成功，其余冲突，零重复写入
@@ -1768,7 +1785,7 @@ def run_v3_g03(out_dir: Path) -> dict[str, Any]:
             and after_concurrent["role_snapshot"] == initial_roles
             and len(success_audits) == 1
         )
-        record(cases, "V3-G03", "concurrent_submit_single_success", concurrent_ok,
+        put(cases, "concurrent_submit_single_success", concurrent_ok,
                f"statuses={statuses} version={after_concurrent['app']['version']} "
                f"conflict={conflict_body.get('code')} auditSuccess={len(success_audits)}")
         details["concurrentReceipt"] = success_body
@@ -1813,10 +1830,10 @@ def run_v3_g03(out_dir: Path) -> dict[str, Any]:
             and after_retry["role_snapshot"] == initial_roles
             and len(success_audits_after) == 2
         )
-        record(cases, "V3-G03", "lost_receipt_retry_idempotent_single_effect", lost_ok,
+        put(cases, "lost_receipt_retry_idempotent_single_effect", lost_ok,
                f"receiptLost={receipt_lost} retryStatus={retry_status} replay={retry_headers.get('idempotency-replayed')} "
                f"version={after_retry['app']['version']} audits={len(success_audits_after)}")
-        record(cases, "V3-G03", "resource_sync_never_auto_grants_roles",
+        put(cases, "resource_sync_never_auto_grants_roles",
                after_retry["role_snapshot"] == initial_roles and after_retry["grants_count"] == len(initial_roles),
                f"roles={after_retry['role_snapshot']} grantsCount={after_retry['grants_count']}")
         details.update({

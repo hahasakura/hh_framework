@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>HH Framework · 统一验收工作台</title>
+  <link rel="icon" href="data:," />
   <style>
     :root {
       --page-bg: #f5f7fa;
@@ -332,8 +333,8 @@
               <p class="muted">配置版本 <span data-testid="config-version">${escapeHtml(CONFIG.configVersion)}</span> · 同源会话登录（合成验收账号）</p>
             </div>
             <form id="login-form" class="stack">
-              <div class="field"><label for="login-username">账号</label><input class="input" id="login-username" data-testid="login-username" autocomplete="username" required /></div>
-              <div class="field"><label for="login-password">密码</label><input class="input" id="login-password" data-testid="login-password" type="password" autocomplete="current-password" required /></div>
+              <div class="field"><label for="login-username">账号</label><input class="input" id="login-username" data-testid="login-username" aria-label="账号" autocomplete="username" required /></div>
+              <div class="field"><label for="login-password">密码</label><input class="input" id="login-password" data-testid="login-password" type="password" aria-label="密码" autocomplete="current-password" required /></div>
               <div class="alert error" data-testid="login-error" hidden></div>
               <button class="btn primary" type="submit" data-testid="login-submit">登录</button>
             </form>
