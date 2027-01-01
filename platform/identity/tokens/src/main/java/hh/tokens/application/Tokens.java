@@ -262,8 +262,7 @@ public final class Tokens implements AccessTokenPort {
         if (session.authTime() != null) {
             idClaims.put("auth_time", session.authTime().getEpochSecond());
         }
-        String audience = signer.resourceAudience(client.poolId()) == null
-                ? RESOURCE_SERVER_AUDIENCE_FALLBACK : signer.resourceAudience(client.poolId());
+        String audience = resourceAudienceFor(client.poolId());
         Map<String, Object> accessClaims = new LinkedHashMap<>();
         accessClaims.put("iss", client.issuer());
         accessClaims.put("sub", grant.principalId());
@@ -404,9 +403,13 @@ public final class Tokens implements AccessTokenPort {
             recordEvent(poolId, "-", "USERINFO", "DENIED", "WRONG_TOKEN_TYPE");
             return new UserInfoResponse(401, Map.of("error", "invalid_token"), "invalid_token");
         }
+        // R01：访问令牌必须携带签名保护且与签发池一致的 pool 声明，旧格式令牌失败关闭
+        if (!poolId.equals(claims.get(CLAIM_POOL))) {
+            recordEvent(poolId, "-", "USERINFO", "DENIED", "POOL_CLAIM_MISMATCH");
+            return new UserInfoResponse(401, Map.of("error", "invalid_token"), "invalid_token");
+        }
         Object audience = claims.get("aud");
-        String expectedAudience = signer.resourceAudience(poolId) == null
-                ? RESOURCE_SERVER_AUDIENCE_FALLBACK : signer.resourceAudience(poolId);
+        String expectedAudience = resourceAudienceFor(poolId);
         if (!signer.issuer(poolId).equals(claims.get("iss"))
                 || !(audience instanceof String aud && aud.equals(expectedAudience))) {
             recordEvent(poolId, "-", "USERINFO", "DENIED", "AUDIENCE_MISMATCH");
@@ -489,16 +492,12 @@ public final class Tokens implements AccessTokenPort {
             filter += " AND client_id = ?";
         }
         String reason = isBlank(request.reason()) ? "REVOKED" : request.reason();
-        int active;
         int revoked;
         int already;
         try (Connection connection = connect()) {
             connection.setAutoCommit(false);
             try {
-                active = countTokens(connection, "pool_id = ? AND " + filter + " AND status = 'ACTIVE'",
-                        request.poolId(), request.value(), needsClient ? request.clientId() : null);
-                already = countTokens(connection, "pool_id = ? AND " + filter + " AND status = 'REVOKED'",
-                        request.poolId(), request.value(), needsClient ? request.clientId() : null);
+                // 先原子撤销再统计已撤销总数，避免并发撤销时先查后改导致 matched/revoked 计数失真
                 try (PreparedStatement update = connection.prepareStatement("UPDATE " + table("oauth_token")
                         + " SET status = 'REVOKED', revoked_at = ?, revoked_reason = ? WHERE pool_id = ? AND "
                         + filter + " AND status = 'ACTIVE'")) {
@@ -511,6 +510,8 @@ public final class Tokens implements AccessTokenPort {
                     }
                     revoked = update.executeUpdate();
                 }
+                already = countTokens(connection, "pool_id = ? AND " + filter + " AND status = 'REVOKED'",
+                        request.poolId(), request.value(), needsClient ? request.clientId() : null) - revoked;
                 connection.commit();
             } catch (SQLException | RuntimeException failure) {
                 connection.rollback();
@@ -564,7 +565,7 @@ public final class Tokens implements AccessTokenPort {
         doc.put("code_challenge_methods_supported", List.of("S256"));
         doc.put("claims_supported", List.of("sub", "iss", "aud", "exp", "iat", "nonce", "auth_time", "name",
                 "preferred_username", "email", "email_verified"));
-        doc.put("resource_audience", signer.resourceAudience(poolId));
+        doc.put("resource_audience", resourceAudienceFor(poolId));
         return doc;
     }
 
@@ -676,6 +677,12 @@ public final class Tokens implements AccessTokenPort {
 
     private String table(String name) {
         return "\"" + schema + "\"." + name;
+    }
+
+    /** 统一资源受众解析：未配置时回退到默认受众，保证发现文档与实际签发/校验一致。 */
+    private String resourceAudienceFor(String poolId) {
+        String configured = signer.resourceAudience(poolId);
+        return configured == null ? RESOURCE_SERVER_AUDIENCE_FALLBACK : configured;
     }
 
     private static TokenResponse error(int status, String code) {
@@ -800,8 +807,7 @@ public final class Tokens implements AccessTokenPort {
             throw new IssueRejected("INVALID_SCOPE");
         }
         String grantedScope = String.join(" ", requested);
-        String audience = signer.resourceAudience(client.poolId()) == null
-                ? RESOURCE_SERVER_AUDIENCE_FALLBACK : signer.resourceAudience(client.poolId());
+        String audience = resourceAudienceFor(client.poolId());
         String jti = newId();
         long iat = command.now().getEpochSecond();
         Instant expiresAt = command.now().plus(ACCESS_TOKEN_TTL);
