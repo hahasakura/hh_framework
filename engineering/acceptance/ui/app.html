@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HH Framework · 统一验收工作台</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --page-bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-alt: #fafafa;
+      --text: #1f2329;
+      --text-secondary: #646a73;
+      --border: #dee0e3;
+      --primary: #1677ff;
+      --primary-hover: #4096ff;
+      --danger: #d4380d;
+      --success: #389e0d;
+      --warning: #d48806;
+      --focus: #1677ff;
+      --radius: 8px;
+    }
+    html[data-theme='dark'] {
+      --page-bg: #141414;
+      --surface: #1f1f1f;
+      --surface-alt: #262626;
+      --text: #f0f0f0;
+      --text-secondary: #b8bcc4;
+      --border: #424242;
+      --primary: #4096ff;
+      --primary-hover: #69b1ff;
+      --danger: #ff7875;
+      --success: #95de64;
+      --warning: #ffc53d;
+      --focus: #69b1ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; min-height: 100%; }
+    body {
+      background: var(--page-bg);
+      color: var(--text);
+      font-family: "Noto Sans CJK SC", "DejaVu Sans", sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    button, input, select, a { font-family: inherit; font-size: inherit; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .app { min-height: 100vh; display: flex; flex-direction: column; width: 100%; }
+    .topbar {
+      min-height: 56px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 8px; padding: 8px 20px;
+      background: #001529; color: #ffffff;
+    }
+    .brand { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+    .topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+    .meta { font-size: 12px; color: #c9d1d9; overflow-wrap: anywhere; }
+    .tenant-select, .theme-btn, .btn {
+      min-height: 36px; padding: 4px 12px; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer;
+    }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.danger { border-color: var(--danger); color: var(--danger); }
+    .layout { flex: 1 1 auto; display: flex; min-width: 0; width: 100%; }
+    .sidebar {
+      width: 208px; flex: 0 0 208px; background: var(--surface);
+      border-right: 1px solid var(--border); padding: 16px 12px;
+    }
+    .nav-title { margin: 12px 0 4px; padding: 4px 8px; color: var(--text-secondary); font-size: 12px; }
+    .nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    .nav-item {
+      display: block; padding: 8px 12px; border-radius: 6px; color: var(--text);
+      text-decoration: none; overflow-wrap: anywhere;
+    }
+    .nav-item:hover { background: var(--surface-alt); }
+    .nav-item[aria-current='page'] { background: rgba(22, 119, 255, 0.12); color: var(--primary); font-weight: 600; }
+    .content { flex: 1 1 auto; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+    .page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .page-title { margin: 0; font-size: 20px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+    .page-subtitle { margin: 4px 0 0; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; min-width: 0; overflow-wrap: anywhere;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .field { display: grid; gap: 4px; min-width: 0; flex: 1 1 180px; }
+    .field label { color: var(--text-secondary); font-size: 12px; }
+    .input, .select {
+      width: 100%; min-height: 36px; padding: 4px 10px; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--surface); color: var(--text);
+    }
+    .table-wrap { width: 100%; overflow-x: hidden; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td {
+      padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left;
+      vertical-align: top; overflow-wrap: anywhere; word-break: break-word;
+    }
+    th { color: var(--text-secondary); font-weight: 500; background: var(--surface-alt); }
+    .tag { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+    .tag.ok { color: var(--success); border: 1px solid currentColor; }
+    .tag.warn { color: var(--warning); border: 1px solid currentColor; }
+    .alert { padding: 12px 14px; border-radius: 6px; border: 1px solid var(--border); overflow-wrap: anywhere; }
+    .alert.error { border-color: var(--danger); color: var(--danger); }
+    .alert.warning { border-color: var(--warning); color: var(--warning); }
+    .alert.success { border-color: var(--success); color: var(--success); }
+    .muted { color: var(--text-secondary); }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .stack { display: grid; gap: 12px; }
+    .login-wrap { max-width: 420px; margin: 48px auto; width: calc(100% - 32px); }
+    .login-brand { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+    .empty-state { padding: 32px 12px; text-align: center; color: var(--text-secondary); }
+    .banner { margin: 12px 24px 0; padding: 10px 12px; border: 1px solid var(--warning); color: var(--warning); border-radius: 6px; overflow-wrap: anywhere; }
+    .inline-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    @media (max-width: 760px) {
+      .topbar { padding: 8px 12px; }
+      .sidebar { width: 160px; flex-basis: 160px; padding: 12px 8px; }
+      .content { padding: 14px; gap: 12px; }
+      .row { flex-direction: column; align-items: stretch; }
+    }
+    @media (max-width: 560px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; flex-basis: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .nav-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content { padding: 12px; }
+      th, td { padding: 8px 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" data-ready="false"></div>
+  <script>
+    (() => {
+      'use strict';
+      const parts = window.location.pathname.split('/').filter(Boolean);
+      const DEPLOY = parts[1] || 'a';
+      const BASE = `/deploy/${DEPLOY}`;
+      const ALLOWED_CONFIG_KEYS = new Set([
+        'schemaVersion', 'configVersion', 'entryOrigin', 'defaultTenant', 'appName', 'theme', 'locale'
+      ]);
+      const FIXTURE_SNAPSHOT = '2027-01-01 12:00:00';
+      let CONFIG = null;
+      let SESSION = null;
+      let routeOverride = null;
+      let localEpoch = 0;
+      let patchSequence = 0;
+      const bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel('hh-u11-context') : null;
+
+      function appPath() {
+        const rest = window.location.pathname.split('/').slice(3).join('/');
+        return '/' + rest;
+      }
+      function currentRoute() {
+        const raw = routeOverride || appPath();
+        const path = raw.split('?')[0] || '/';
+        return path === '' ? '/' : path;
+      }
+      function queryParams() {
+        const raw = routeOverride || appPath();
+        const idx = raw.indexOf('?');
+        return new URLSearchParams(idx >= 0 ? raw.slice(idx + 1) : '');
+      }
+      function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+      function go(path) {
+        routeOverride = null;
+        window.history.pushState({}, '', BASE + path);
+        render();
+      }
+      function failConfig(code, message) {
+        window.__HH_CONFIG_REJECTED__ = code;
+        document.getElementById('app').innerHTML = `
+          <main class="login-wrap card" data-testid="config-rejected">
+            <h1 class="page-title">运行配置不可用</h1>
+            <p class="muted">前端制品已拒绝启动，未发起任何登录请求。</p>
+            <p class="alert error" data-testid="config-error-code">${escapeHtml(code)}：${escapeHtml(message)}</p>
+          </main>`;
+        document.getElementById('app').dataset.ready = 'true';
+      }
+      function validateConfig(cfg) {
+        if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return { ok: false, code: 'CONFIG_INVALID', message: '配置必须是对象' };
+        for (const key of Object.keys(cfg)) {
+          if (!ALLOWED_CONFIG_KEYS.has(key)) return { ok: false, code: 'UNKNOWN_CONFIG_KEY', message: '包含未知配置键：' + key };
+        }
+        if (cfg.schemaVersion !== 'hh-runtime-config/1.0') return { ok: false, code: 'CONFIG_SCHEMA_INVALID', message: 'schemaVersion 不匹配' };
+        if (typeof cfg.configVersion !== 'string' || !cfg.configVersion.trim()) return { ok: false, code: 'CONFIG_VERSION_INVALID', message: '缺少配置版本' };
+        if (typeof cfg.appName !== 'string' || !cfg.appName.trim()) return { ok: false, code: 'CONFIG_APP_NAME_INVALID', message: '缺少应用名称' };
+        if (typeof cfg.defaultTenant !== 'string' || !cfg.defaultTenant.trim()) return { ok: false, code: 'CONFIG_TENANT_INVALID', message: '缺少默认租户' };
+        if (cfg.theme !== 'light' && cfg.theme !== 'dark') return { ok: false, code: 'CONFIG_THEME_INVALID', message: '主题值非法' };
+        if (typeof cfg.entryOrigin !== 'string' || !cfg.entryOrigin.startsWith('/') || cfg.entryOrigin.startsWith('//')) {
+          return { ok: false, code: 'EXTERNAL_ORIGIN', message: '登录入口必须是同源站点路径' };
+        }
+        let parsed;
+        try { parsed = new URL(cfg.entryOrigin, window.location.origin); }
+        catch (_) { return { ok: false, code: 'EXTERNAL_ORIGIN', message: '登录入口地址非法' }; }
+        if (parsed.origin !== window.location.origin) return { ok: false, code: 'EXTERNAL_ORIGIN', message: '禁止外域登录入口' };
+        return { ok: true };
+      }
+      async function api(path, options = {}) {
+        const method = options.method || 'GET';
+        const headers = Object.assign({ Accept: 'application/json' }, options.headers || {});
+        if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+        if (SESSION && SESSION.csrf && !headers['X-CSRF-Token']) headers['X-CSRF-Token'] = SESSION.csrf;
+        const response = await fetch(path, {
+          method,
+          headers,
+          credentials: 'same-origin',
+          cache: 'no-store',
+          body: options.body === undefined ? undefined : JSON.stringify(options.body)
+        });
+        let data = {};
+        try { data = await response.json(); } catch (_) { data = {}; }
+        if (!response.ok) {
+          const error = new Error(data.message || `请求失败（${response.status}）`);
+          error.status = response.status;
+          error.code = data.code || 'REQUEST_FAILED';
+          error.requestId = data.request_id || response.headers.get('X-Request-ID') || '';
+          error.data = data;
+          throw error;
+        }
+        return data;
+      }
+      function applyTheme(theme) {
+        document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+      }
+      function hasPerm(permission) {
+        return !!(SESSION && Array.isArray(SESSION.permissions) && SESSION.permissions.includes(permission));
+      }
+      function hasAnyAdminPerm() {
+        return !!(SESSION && Array.isArray(SESSION.permissions) && SESSION.permissions.some((p) => p.endsWith('.manage') || p === 'audit.read'));
+      }
+      function shell(activePath, contentHtml) {
+        const app = document.getElementById('app');
+        const admin = hasAnyAdminPerm();
+        const tenantOptions = (SESSION.tenants || []).map((item) =>
+          `<option value="${escapeHtml(item.id)}" ${item.id === SESSION.tenant.id ? 'selected' : ''}>${escapeHtml(item.name)}</option>`
+        ).join('');
+        const theme = document.documentElement.dataset.theme || 'light';
+        const nav = [];
+        nav.push(`<li><a class="nav-item" data-testid="nav-account-security" data-link="/account/security" href="${BASE}/account/security" ${activePath === '/account/security' ? 'aria-current="page"' : ''}>安全中心</a></li>`);
+        if (admin) {
+          nav.push('<li class="nav-title">管理后台</li>');
+          nav.push(`<li><a class="nav-item" data-testid="nav-admin-directory" data-link="/admin/directory" href="${BASE}/admin/directory" ${activePath.startsWith('/admin/directory') ? 'aria-current="page"' : ''}>组织与成员</a></li>`);
+          nav.push(`<li><a class="nav-item" data-testid="nav-admin-grants" data-link="/admin/grants" href="${BASE}/admin/grants" ${activePath === '/admin/grants' ? 'aria-current="page"' : ''}>角色与授权</a></li>`);
+          nav.push(`<li><a class="nav-item" data-testid="nav-admin-audit" data-link="/admin/audit" href="${BASE}/admin/audit" ${activePath === '/admin/audit' ? 'aria-current="page"' : ''}>审计中心</a></li>`);
+        }
+        app.innerHTML = `
+          <div class="app">
+            <header class="topbar">
+              <div class="brand" data-testid="app-name">${escapeHtml(CONFIG.appName)}</div>
+              <div class="topbar-right">
+                <div class="meta">配置版本 <span data-testid="config-version">${escapeHtml(CONFIG.configVersion)}</span> · 数据时间 ${FIXTURE_SNAPSHOT}</div>
+                <select class="tenant-select" data-testid="tenant-select" aria-label="切换租户">${tenantOptions}</select>
+                <button class="theme-btn" type="button" data-testid="theme-toggle" aria-label="切换主题">主题：${theme === 'dark' ? '深色' : '浅色'}</button>
+                <button class="theme-btn" type="button" data-testid="logout-button">退出登录</button>
+              </div>
+            </header>
+            <div class="banner" data-testid="context-banner" hidden></div>
+            <div class="layout">
+              <nav class="sidebar" aria-label="主导航"><ul class="nav-list">${nav.join('')}</ul></nav>
+              <main class="content" id="content">${contentHtml}</main>
+            </div>
+          </div>`;
+        app.dataset.ready = 'true';
+        window.__HH_CONFIG__ = CONFIG;
+        app.querySelectorAll('[data-link]').forEach((link) => {
+          link.addEventListener('click', (event) => {
+            event.preventDefault();
+            go(link.getAttribute('data-link'));
+          });
+        });
+        const tenantSelect = app.querySelector('[data-testid="tenant-select"]');
+        if (tenantSelect) tenantSelect.addEventListener('change', () => switchTenant(tenantSelect.value));
+        const themeBtn = app.querySelector('[data-testid="theme-toggle"]');
+        if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+        const logoutBtn = app.querySelector('[data-testid="logout-button"]');
+        if (logoutBtn) logoutBtn.addEventListener('click', logout);
+      }
+      async function switchTenant(tenantId) {
+        try {
+          const data = await api('/v1/auth/context', { method: 'POST', body: { tenant_id: tenantId } });
+          SESSION = data.session;
+          applyTheme(SESSION.theme);
+          localEpoch += 1;
+          if (bc) bc.postMessage({ type: 'context-changed', tenant_id: SESSION.tenant.id, context_version: SESSION.context_version });
+          render();
+        } catch (error) {
+          await renderErrorPage(error);
+        }
+      }
+      async function toggleTheme() {
+        const next = (document.documentElement.dataset.theme || 'light') === 'dark' ? 'light' : 'dark';
+        try {
+          const data = await api('/v1/preferences/theme', { method: 'POST', body: { theme: next } });
+          SESSION = data.session;
+          applyTheme(SESSION.theme);
+          render();
+        } catch (error) {
+          await renderErrorPage(error);
+        }
+      }
+      async function logout() {
+        try { await api('/v1/auth/logout', { method: 'POST', body: {} }); } catch (_) { /* 本地退出忽略网络异常，仍清理内存态 */ }
+        SESSION = null;
+        routeOverride = '/login';
+        window.history.replaceState({}, '', BASE + '/login');
+        render();
+      }
+      async function refreshSession() {
+        try {
+          const data = await api('/v1/session');
+          SESSION = data.session;
+          applyTheme(SESSION.theme);
+        } catch (error) {
+          if (error.status === 401) SESSION = null;
+          else throw error;
+        }
+      }
+      function renderLogin() {
+        const next = queryParams().get('next') || '';
+        document.getElementById('app').innerHTML = `
+          <main class="login-wrap card stack" data-testid="login-page">
+            <div>
+              <div class="login-brand" data-testid="app-name">${escapeHtml(CONFIG.appName)}</div>
+              <p class="muted">配置版本 <span data-testid="config-version">${escapeHtml(CONFIG.configVersion)}</span> · 同源会话登录（合成验收账号）</p>
+            </div>
+            <form id="login-form" class="stack">
+              <div class="field"><label for="login-username">账号</label><input class="input" id="login-username" data-testid="login-username" aria-label="账号" autocomplete="username" required /></div>
+              <div class="field"><label for="login-password">密码</label><input class="input" id="login-password" data-testid="login-password" type="password" aria-label="密码" autocomplete="current-password" required /></div>
+              <div class="alert error" data-testid="login-error" hidden></div>
+              <button class="btn primary" type="submit" data-testid="login-submit">登录</button>
+            </form>
+          </main>`;
+        document.getElementById('app').dataset.ready = 'true';
+        const form = document.getElementById('login-form');
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const username = document.getElementById('login-username').value.trim();
+          const password = document.getElementById('login-password').value;
+          const errorBox = document.querySelector('[data-testid="login-error"]');
+          errorBox.hidden = true;
+          try {
+            const data = await api('/v1/auth/login', { method: 'POST', body: { username, password } });
+            SESSION = data.session;
+            applyTheme(SESSION.theme);
+            routeOverride = null;
+            let target = next && next.startsWith('/') && !next.startsWith('//') ? next : '';
+            if (!target) target = hasAnyAdminPerm() ? '/admin/directory' : '/account/security';
+            go(target);
+          } catch (error) {
+            errorBox.hidden = false;
+            errorBox.textContent = `${error.message}（请求号 ${error.requestId}）`;
+          }
+        });
+      }
+      async function renderErrorPage(error) {
+        const content = `<section class="card stack" data-testid="error-page"><h1 class="page-title">操作未完成</h1><p class="alert error">${escapeHtml(error.message || '请求失败')}</p><p class="muted">请求号：${escapeHtml(error.requestId || '-')}</p></section>`;
+        shell('/error', content);
+      }
+      function renderDenied(error, title = '无权访问管理后台') {
+        const requestId = error && error.requestId ? error.requestId : '-';
+        const content = `
+          <section class="card stack" data-testid="denied-panel" data-request-id="${escapeHtml(requestId)}">
+            <h1 class="page-title">${escapeHtml(title)}</h1>
+            <p class="alert error" data-testid="denied-message">当前账号缺少所需管理授权，界面不展示任何受保护数据。</p>
+            <p class="muted">服务端拒绝请求号：<span data-testid="denied-request-id">${escapeHtml(requestId)}</span></p>
+            <div><button class="btn" type="button" data-testid="refresh-permissions" data-action="refresh">刷新权限</button></div>
+          </section>`;
+        shell('/admin/directory', content);
+        const refreshBtn = document.querySelector('[data-testid="refresh-permissions"]');
+        if (refreshBtn) refreshBtn.addEventListener('click', async () => { await refreshSession(); render(); });
+      }
+      async function renderSecurity() {
+        let data;
+        try { data = await api('/v1/account/security'); } catch (error) { return renderDenied(error, '无法访问个人安全中心'); }
+        const roles = (SESSION.roles || []).map((r) => `<span class="tag ok">${escapeHtml(r)}</span>`).join(' ') || '<span class="muted">普通成员（无管理角色）</span>';
+        const content = `
+          <section class="stack" data-testid="security-page">
+            <div class="page-head">
+              <div>
+                <h1 class="page-title">个人安全中心</h1>
+                <p class="page-subtitle">普通成员可访问本人安全中心；无法越权查看其他主体</p>
+              </div>
+            </div>
+            <div class="card stack">
+              <div>当前主体：<strong data-testid="security-subject">${escapeHtml(data.subject_id)}</strong></div>
+              <div>显示名称：${escapeHtml(data.display_name)}</div>
+              <div>当前租户：${escapeHtml(data.tenant.name)}</div>
+              <div>当前角色：${roles}</div>
+              <div>登录设备：本机浏览器（合成会话，HttpOnly Cookie）</div>
+              <div>最近登录：${FIXTURE_SNAPSHOT}</div>
+              <div>主题：<span data-testid="security-theme">${document.documentElement.dataset.theme === 'dark' ? '深色' : '浅色'}</span></div>
+            </div>
+          </section>`;
+        shell('/account/security', content);
+      }
+      function filterMembers(members, keyword) {
+        const q = (keyword || '').trim();
+        if (!q) return members;
+        return members.filter((m) => (m.display_name + m.department + m.id).includes(q));
+      }
+      function renderMemberRows(members) {
+        if (!members.length) {
+          return '<div class="empty-state" data-testid="empty-state">成员列表为空：当前筛选条件下没有可展示的数据。</div>';
+        }
+        return `<div class="table-wrap"><table aria-label="成员列表"><thead><tr><th>姓名</th><th>部门</th><th>角色</th><th>状态</th></tr></thead><tbody>${
+          members.map((m) => `<tr data-testid="member-row" data-member-id="${escapeHtml(m.id)}">
+            <td>${escapeHtml(m.display_name)}</td>
+            <td data-testid="member-department-cell">${escapeHtml(m.department)}</td>
+            <td>${escapeHtml((m.roles || []).join('、') || '普通成员')}</td>
+            <td>${escapeHtml(m.status)} · v${escapeHtml(m.version)}</td>
+          </tr>`).join('')
+        }</tbody></table></div>`;
+      }
+      async function renderDirectory() {
+        let data;
+        try { data = await api('/v1/directory/members'); }
+        catch (error) {
+          if (error.status === 403) return renderDenied(error);
+          return renderErrorPage(error);
+        }
+        const content = `
+          <section class="stack" data-testid="directory-page">
+            <div class="page-head">
+              <div>
+                <h1 class="page-title">组织与成员</h1>
+                <p class="page-subtitle">当前租户：${escapeHtml(SESSION.tenant.name)} · 长部门名自动换行，双击只提交一次</p>
+              </div>
+            </div>
+            <div class="card stack">
+              <div class="row">
+                <div class="field"><label for="member-search">筛选成员</label><input class="input" id="member-search" data-testid="member-search" aria-label="按姓名或部门筛选成员" placeholder="输入姓名或部门" /></div>
+              </div>
+              <form id="create-form" class="row" aria-label="创建成员">
+                <div class="field"><label for="member-name">成员姓名</label><input class="input" id="member-name" data-testid="member-name" aria-label="新成员姓名" placeholder="例如：测试成员" /></div>
+                <div class="field"><label for="member-department">所属部门</label><input class="input" id="member-department" data-testid="member-department" aria-label="新成员部门" value="企业数字化转型与全球供应链协同运营管理中心（华东区域事业部）" /></div>
+                <button class="btn primary" type="submit" data-testid="create-member">创建成员</button>
+              </form>
+              <div class="alert error" data-testid="error-alert" hidden>
+                <div data-testid="error-text"></div>
+                <div class="muted">请求号：<span data-testid="error-request-id"></span></div>
+              </div>
+              <div class="alert success" data-testid="create-success" hidden></div>
+              <div id="member-list" data-testid="member-list">${renderMemberRows(data.members)}</div>
+            </div>
+          </section>`;
+        shell('/admin/directory', content);
+        const state = { members: data.members, creating: false };
+        const list = document.getElementById('member-list');
+        const search = document.getElementById('member-search');
+        search.addEventListener('input', () => { list.innerHTML = renderMemberRows(filterMembers(state.members, search.value)); });
+        const form = document.getElementById('create-form');
+        const button = form.querySelector('[data-testid="create-member"]');
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          if (state.creating) return;
+          state.creating = true;
+          button.disabled = true;
+          const errorBox = document.querySelector('[data-testid="error-alert"]');
+          const successBox = document.querySelector('[data-testid="create-success"]');
+          errorBox.hidden = true;
+          successBox.hidden = true;
+          const name = document.getElementById('member-name').value.trim();
+          const department = document.getElementById('member-department').value.trim();
+          const idem = 'idem-' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(++patchSequence));
+          try {
+            const result = await api('/v1/directory/member', {
+              method: 'POST',
+              headers: { 'Idempotency-Key': idem },
+              body: { member: { pool_id: 'P1', user_id: 'u-created', display_name: name, department, status: 'ACTIVE' }, expected_version: 0 }
+            });
+            const refreshed = await api('/v1/directory/members');
+            state.members = refreshed.members;
+            list.innerHTML = renderMemberRows(filterMembers(state.members, search.value));
+            successBox.hidden = false;
+            successBox.textContent = `成员已创建：${result.id}（v${result.version}，请求号 ${result.request_id}）`;
+          } catch (error) {
+            errorBox.hidden = false;
+            errorBox.querySelector('[data-testid="error-text"]').textContent = error.message || '请求失败';
+            errorBox.querySelector('[data-testid="error-request-id"]').textContent = error.requestId || '-';
+          } finally {
+            state.creating = false;
+            button.disabled = false;
+          }
+        });
+      }
+      async function renderOrgEditor(orgId) {
+        let data;
+        try { data = await api('/v1/directory/orgs'); }
+        catch (error) {
+          if (error.status === 403) return renderDenied(error);
+          return renderErrorPage(error);
+        }
+        const org = (data.orgs || []).find((item) => item.id === orgId);
+        if (!org) {
+          shell('/admin/directory', `<section class="card" data-testid="org-missing"><h1 class="page-title">部门不存在</h1><p class="muted">当前租户没有部门 ${escapeHtml(orgId)}</p></section>`);
+          return;
+        }
+        const formContext = { tenant_id: data.tenant_id, context_version: data.context_version };
+        const content = `
+          <section class="stack" data-testid="org-editor">
+            <div class="page-head">
+              <div>
+                <h1 class="page-title">编辑部门</h1>
+                <p class="page-subtitle">同号资源按租户隔离；提交时携带打开表单时的上下文版本</p>
+              </div>
+              <span class="tag warn" data-testid="org-context">${escapeHtml(formContext.tenant_id)} · v${escapeHtml(formContext.context_version)}</span>
+            </div>
+            <div class="card stack">
+              <div>部门标识：<strong>${escapeHtml(org.id)}</strong> · 版本 v<span data-testid="org-version">${escapeHtml(org.version)}</span></div>
+              <div data-testid="org-current-name">当前名称：${escapeHtml(org.name)}</div>
+              <div class="field"><label for="org-name">部门名称</label><input class="input" id="org-name" data-testid="org-name" value="${escapeHtml(org.name)}" /></div>
+              <div class="inline-actions">
+                <button class="btn primary" type="button" data-testid="org-save">保存旧表单</button>
+                <button class="btn" type="button" data-testid="slow-load">模拟慢查询</button>
+              </div>
+              <div class="alert warning" data-testid="late-discarded" hidden>旧响应已丢弃：上下文已变更，不展示过期数据。</div>
+              <div class="alert error" data-testid="context-stale" hidden></div>
+              <div class="alert success" data-testid="org-saved" hidden></div>
+            </div>
+          </section>`;
+        shell('/admin/directory', content);
+        const slowButton = document.querySelector('[data-testid="slow-load"]');
+        slowButton.addEventListener('click', async () => {
+          const startEpoch = localEpoch;
+          const startedVersion = SESSION.context_version;
+          try {
+            const slow = await api('/v1/directory/orgs?delay_ms=1500');
+            const discard = document.querySelector('[data-testid="late-discarded"]');
+            if (startEpoch !== localEpoch || startedVersion !== SESSION.context_version || slow.context_version !== SESSION.context_version) {
+              discard.hidden = false;
+              discard.textContent = '旧响应已丢弃：上下文已变更，不展示过期数据。';
+              discard.dataset.discarded = 'true';
+              return;
+            }
+            const current = (slow.orgs || []).find((item) => item.id === orgId);
+            if (current) document.querySelector('[data-testid="org-current-name"]').textContent = '当前名称：' + current.name;
+          } catch (error) {
+            await renderErrorPage(error);
+          }
+        });
+        document.querySelector('[data-testid="org-save"]').addEventListener('click', async () => {
+          const name = document.querySelector('[data-testid="org-name"]').value.trim();
+          const staleBox = document.querySelector('[data-testid="context-stale"]');
+          const savedBox = document.querySelector('[data-testid="org-saved"]');
+          staleBox.hidden = true;
+          savedBox.hidden = true;
+          try {
+            const saved = await api('/v1/directory/org/update', {
+              method: 'POST',
+              headers: { 'X-HH-Context': `${formContext.tenant_id}:${formContext.context_version}` },
+              body: { id: orgId, name, expected_version: org.version }
+            });
+            savedBox.hidden = false;
+            savedBox.textContent = `已保存：${saved.id} v${saved.version}（请求号 ${saved.request_id}）`;
+            document.querySelector('[data-testid="org-version"]').textContent = String(saved.version);
+            document.querySelector('[data-testid="org-current-name"]').textContent = '当前名称：' + saved.name;
+          } catch (error) {
+            staleBox.hidden = false;
+            staleBox.dataset.requestId = error.requestId || '';
+            staleBox.dataset.code = error.code || '';
+            staleBox.textContent = `${error.message || '提交失败'}（${error.code || 'FAILED'}，请求号 ${error.requestId || '-'}）`;
+          }
+        });
+      }
+      function grantPhaseHtml() {
+        return `<div class="card stack" data-testid="grants-page">
+          <div class="page-head"><div><h1 class="page-title">角色与授权</h1><p class="page-subtitle">预览增撤人数与版本后再应用，冲突整批零写</p></div></div>
+          <div class="row">
+            <div class="field"><label for="grant-member">成员</label><select class="select" id="grant-member" data-testid="grant-member"><option value="member">普通成员（member）</option></select></div>
+            <div class="field"><label for="grant-role">角色</label><select class="select" id="grant-role" data-testid="grant-role"></select></div>
+            <div class="field"><label for="grant-operation">操作</label><select class="select" id="grant-operation" data-testid="grant-operation"><option value="grant">授予角色</option><option value="revoke">撤销角色</option></select></div>
+          </div>
+          <div class="inline-actions"><button class="btn primary" type="button" data-testid="grant-preview">预览变更</button><button class="btn" type="button" data-testid="grant-apply" disabled>确认应用</button></div>
+          <div class="alert warning" data-testid="grant-preview-panel" hidden></div>
+          <div class="alert success" data-testid="grant-result" hidden></div>
+          <div class="alert error" data-testid="grant-error" hidden></div>
+          <div class="muted">当前授权版本：v<span data-testid="grant-version">-</span></div>
+        </div>`;
+      }
+      async function renderGrants() {
+        let state;
+        try { state = await api('/v1/grants/state?member_id=member'); }
+        catch (error) {
+          if (error.status === 403) return renderDenied(error);
+          return renderErrorPage(error);
+        }
+        shell('/admin/grants', grantPhaseHtml());
+        const roleSelect = document.getElementById('grant-role');
+        roleSelect.innerHTML = (state.roles || []).map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}（${escapeHtml(r.id)}）</option>`).join('');
+        document.querySelector('[data-testid="grant-version"]').textContent = String(state.version);
+        let lastPreview = null;
+        let currentVersion = state.version;
+        document.querySelector('[data-testid="grant-preview"]').addEventListener('click', async () => {
+          const errorBox = document.querySelector('[data-testid="grant-error"]');
+          const panel = document.querySelector('[data-testid="grant-preview-panel"]');
+          const applyBtn = document.querySelector('[data-testid="grant-apply"]');
+          errorBox.hidden = true;
+          panel.hidden = true;
+          applyBtn.disabled = true;
+          lastPreview = null;
+          const body = {
+            member_id: document.getElementById('grant-member').value,
+            role_id: roleSelect.value,
+            operation: document.getElementById('grant-operation').value,
+            mode: 'PREVIEW',
+            expected_version: currentVersion,
+            reason: 'U11 验收统一工作台真实授权旅程'
+          };
+          try {
+            const result = await api('/v1/grants', { method: 'POST', body });
+            lastPreview = { body, preview_ref: result.preview_ref };
+            panel.hidden = false;
+            panel.textContent = `预览：新增 ${result.added.length}，撤销 ${result.removed.length}，当前版本 v${result.version}，预览号 ${result.preview_ref}（请求号 ${result.request_id}）`;
+            applyBtn.disabled = false;
+          } catch (error) {
+            errorBox.hidden = false;
+            errorBox.textContent = `${error.message}（${error.code}，请求号 ${error.requestId}）`;
+          }
+        });
+        document.querySelector('[data-testid="grant-apply"]').addEventListener('click', async () => {
+          if (!lastPreview) return;
+          const errorBox = document.querySelector('[data-testid="grant-error"]');
+          const resultBox = document.querySelector('[data-testid="grant-result"]');
+          errorBox.hidden = true;
+          resultBox.hidden = true;
+          const applyBtn = document.querySelector('[data-testid="grant-apply"]');
+          applyBtn.disabled = true;
+          try {
+            const result = await api('/v1/grants', { method: 'POST', body: Object.assign({}, lastPreview.body, { mode: 'APPLY', preview_ref: lastPreview.preview_ref }) });
+            resultBox.hidden = false;
+            resultBox.innerHTML = `已应用：新增 ${result.added.length}，撤销 ${result.removed.length}，版本 v<span data-testid="grant-result-version">${escapeHtml(result.version)}</span>，请求号 <span data-testid="grant-result-request-id">${escapeHtml(result.request_id)}</span>，动作 ${escapeHtml(result.action || 'grant.apply')}`;
+            currentVersion = result.version;
+            document.querySelector('[data-testid="grant-version"]').textContent = String(currentVersion);
+            lastPreview = null;
+          } catch (error) {
+            errorBox.hidden = false;
+            errorBox.textContent = `${error.message}（${error.code}，请求号 ${error.requestId}）`;
+          }
+        });
+      }
+      function renderAuditRows(items) {
+        if (!items.length) return '<div class="empty-state" data-testid="audit-empty">暂无审计中心数据</div>';
+        return `<div class="table-wrap"><table aria-label="审计列表"><thead><tr><th>请求号</th><th>动作</th><th>操作者</th><th>对象</th><th>结果</th><th>脱敏差异</th></tr></thead><tbody>${
+          items.map((item) => `<tr data-testid="audit-row" data-request-id="${escapeHtml(item.request_id)}" data-action="${escapeHtml(item.action)}" data-outcome="${escapeHtml(item.outcome)}">
+            <td>${escapeHtml(item.request_id)}</td><td>${escapeHtml(item.action)}</td><td>${escapeHtml(item.actor_id)}</td>
+            <td>${escapeHtml(item.object_id)}</td><td>${escapeHtml(item.outcome)}</td><td>${escapeHtml(item.diff)}</td>
+          </tr>`).join('')
+        }</tbody></table></div>`;
+      }
+      async function renderAudit() {
+        let initial;
+        try { initial = await api('/v1/audit'); }
+        catch (error) {
+          if (error.status === 403) return renderDenied(error);
+          return renderErrorPage(error);
+        }
+        const content = `
+          <section class="stack" data-testid="audit-page">
+            <div class="page-head">
+              <div><h1 class="page-title">审计中心</h1><p class="page-subtitle">按请求号追溯首次管理员激活、授权、撤权与拒绝记录，只展示脱敏字段</p></div>
+            </div>
+            <div class="card stack">
+              <div class="row">
+                <div class="field"><label for="audit-request-id">请求号</label><input class="input" id="audit-request-id" data-testid="audit-request-id" aria-label="审计请求号" placeholder="例如 req-U11-BOOTSTRAP-0001" /></div>
+                <button class="btn primary" type="button" data-testid="audit-search">按请求号追溯</button>
+              </div>
+              <div class="muted">命中 <span data-testid="audit-count">${initial.items.length}</span> 条</div>
+              <div id="audit-result" data-testid="audit-result">${renderAuditRows(initial.items)}</div>
+            </div>
+          </section>`;
+        shell('/admin/audit', content);
+        document.querySelector('[data-testid="audit-search"]').addEventListener('click', async () => {
+          const requestId = document.querySelector('[data-testid="audit-request-id"]').value.trim();
+          try {
+            const data = await api('/v1/audit' + (requestId ? `?request_id=${encodeURIComponent(requestId)}` : ''));
+            document.querySelector('[data-testid="audit-count"]').textContent = String(data.items.length);
+            document.getElementById('audit-result').innerHTML = renderAuditRows(data.items);
+          } catch (error) {
+            document.getElementById('audit-result').innerHTML = `<div class="alert error" data-testid="audit-error">${escapeHtml(error.message)}（请求号 ${escapeHtml(error.requestId)}）</div>`;
+          }
+        });
+      }
+      async function render() {
+        if (!CONFIG) return;
+        const route = currentRoute();
+        if (!SESSION) { renderLogin(); return; }
+        if (route === '/login') { routeOverride = null; window.history.replaceState({}, '', BASE + (hasAnyAdminPerm() ? '/admin/directory' : '/account/security')); return render(); }
+        const path = route.split('?')[0];
+        if (path === '/account/security') { await renderSecurity(); return; }
+        if (path === '/admin/directory') { await renderDirectory(); return; }
+        if (path.startsWith('/admin/directory/org/')) { await renderOrgEditor(decodeURIComponent(path.split('/').pop())); return; }
+        if (path === '/admin/grants') { await renderGrants(); return; }
+        if (path === '/admin/audit') { await renderAudit(); return; }
+        if (path === '/') {
+          go(hasAnyAdminPerm() ? '/admin/directory' : '/account/security');
+          return;
+        }
+        shell('/', `<section class="card" data-testid="not-found"><h1 class="page-title">页面不存在</h1></section>`);
+      }
+      async function boot() {
+        try {
+          const response = await fetch(`${BASE}/runtime-config.json`, { credentials: 'same-origin', cache: 'no-store' });
+          if (!response.ok) { failConfig('CONFIG_FETCH_FAILED', '无法读取运行配置'); return; }
+          const cfg = await response.json();
+          const validation = validateConfig(cfg);
+          if (!validation.ok) { failConfig(validation.code, validation.message); return; }
+          CONFIG = cfg;
+          applyTheme(cfg.theme);
+          document.title = cfg.appName;
+          await refreshSession();
+          if (!SESSION) {
+            routeOverride = '/login';
+            window.history.replaceState({}, '', BASE + '/login');
+          }
+          await render();
+        } catch (error) {
+          failConfig('BOOT_FAILED', error.message || '启动失败');
+        }
+      }
+      window.addEventListener('popstate', () => { routeOverride = null; render(); });
+      if (bc) {
+        bc.onmessage = (event) => {
+          if (event.data && event.data.type === 'context-changed') {
+            localEpoch += 1;
+            if (SESSION) SESSION.context_version = event.data.context_version;
+            const banner = document.querySelector('[data-testid="context-banner"]');
+            if (banner) {
+              banner.hidden = false;
+              banner.textContent = '其他标签页已切换租户，当前页面表单仍绑定旧上下文版本。';
+            }
+            window.dispatchEvent(new CustomEvent('contextchange', { detail: event.data }));
+          }
+        };
+      }
+      boot();
+    })();
+  </script>
+</body>
+</html>
