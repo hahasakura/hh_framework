@@ -12,7 +12,7 @@
 
 - `engineering/acceptance/ui/app.html`：隔离验收工作台页面，覆盖运行配置校验、同源登录、个人安全中心、组织与成员（空集合、200 字错误、长部门名、双击防重）、部门编辑上下文、角色授权预览/应用、审计追溯、主题切换、跨标签页上下文广播与迟到响应丢弃。
 - `engineering/acceptance/ui/workbench.py`：随机端口隔离 HTTP 夹具 + 真实 Chromium（Playwright）三视口与独立场景编排，输出脱敏 `acceptance-report.json` 与 PNG 截图。
-- `engineering/checks/U11/check.py`：真实复跑工作台、逐项核对报告/截图摘要与 PNG 尺寸、AC02 放行门禁负例、上游 Vitest 回归，最终输出 verify 兼容信封。
+- `engineering/checks/U11/check.py`：真实复跑工作台、逐项核对报告/截图摘要与 PNG 尺寸、AC02 放行门禁负例、上游 Vitest（V3-G03/V3-G02）回归，最终输出 verify 兼容信封。V3-A10 由工作台的真实浏览器跨标签页场景覆盖，未修改白名单外且已到期的上游 auth-sdk 定时测试（见 `U11-issues.md` U11-I06）。
 - `engineering/acceptance/ui/README.md`、本报告、`U11-issues.md`、`U11-visual-review.md` 与 `docs/design/screenshots/U11/` 真实截图。
 
 ## 环境与工具
@@ -69,6 +69,6 @@
 ## 证据与限制
 
 - 真实运行报告由工作台输出，经 `check.py` 复跑核对；最终 verify 证据为 `.hh-evidence/U11/result.json`、`report.md`、`tests.json`，交付截图位于 `docs/design/screenshots/U11/`。
-- 未验证项与原因：隔离夹具未连接真实 K8s/身份后端，未与前端口头 BFF 进程联调；真实 S05 `AuditPage` 未挂载到运行路由，审计追溯按 API-034 契约由隔离工作台页面验证；正式视觉基准未写入，需要独立视觉基准维护人与模块评审人签收。
+- 未验证项与原因：隔离夹具未连接真实 K8s/身份后端，未与前端口头 BFF 进程联调；真实 S05 `AuditPage` 未挂载到运行路由，审计追溯按 API-034 契约由隔离工作台页面验证；正式视觉基准未写入，需要独立视觉基准维护人与模块评审人签收；上游 auth-sdk 的 v3a10 测试因硬编码过期时间在当前时钟下失败，属白名单外上游问题，已登记 U11-I06，不修改上游测试。
 - 回退路径：仅撤回本卡在 `engineering/acceptance/ui/`、`engineering/checks/U11/`、`docs/design/` 的增补即可，不影响其他源码、迁移或登记。
 - 当前状态：本地验收通过，可提请复核；不自行更新进度、不启动下一张卡。
