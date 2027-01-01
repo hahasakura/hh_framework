@@ -12,6 +12,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import concurrent.futures
 from pathlib import Path
 from typing import Any
 
@@ -402,16 +403,25 @@ def main() -> int:
         if len(shot_files) < 3 or bad_shots:
             errors.append("design screenshots insufficient or invalid")
 
-        # 4. 上游真实 Vitest 回归：V3-G03、V3-A10、V3-G02
-        run_vitest_target(groups, errors, "V3-G03", DIRECTORY, tmp / "directory-v3g03.json",
-                          "directory-v3-g03", ["-t", "v3-g03"], "V3-G03-upstream-vitest-v3-g03")
-        run_vitest_target(groups, errors, "V3-G03", DIRECTORY, tmp / "directory-ec331.json",
-                          "directory-ec331", ["-t", "ec331"], "V3-G03-upstream-vitest-lost-receipt")
-        run_vitest_target(groups, errors, "V3-A10", AUTH_SDK, tmp / "auth-sdk-v3a10.json",
-                          "auth-sdk-v3a10", ["-t", "v3a10"], "V3-A10-upstream-vitest-v3a10")
-        run_vitest_target(groups, errors, "V3-G02", SANDBOX_WEB, tmp / "sandbox-runtime-home.json",
-                          "sandbox-runtime-home", ["tests/runtime.test.ts", "tests/home.test.tsx"],
-                          "V3-G02-upstream-vitest-runtime-home")
+        # 4. 上游真实 Vitest 回归：V3-G03、V3-A10、V3-G02（四组独立定向回归并行执行）
+        vitest_jobs = [
+            ("V3-G03", DIRECTORY, tmp / "directory-v3g03.json",
+             "directory-v3-g03", ["-t", "v3-g03"], "V3-G03-upstream-vitest-v3-g03"),
+            ("V3-G03", DIRECTORY, tmp / "directory-ec331.json",
+             "directory-ec331", ["-t", "ec331"], "V3-G03-upstream-vitest-lost-receipt"),
+            ("V3-A10", AUTH_SDK, tmp / "auth-sdk-v3a10.json",
+             "auth-sdk-v3a10", ["-t", "v3a10"], "V3-A10-upstream-vitest-v3a10"),
+            ("V3-G02", SANDBOX_WEB, tmp / "sandbox-runtime-home.json",
+             "sandbox-runtime-home", ["tests/runtime.test.ts", "tests/home.test.tsx"],
+             "V3-G02-upstream-vitest-runtime-home"),
+        ]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            futures = [
+                pool.submit(run_vitest_target, groups, errors, group, cwd, out, label, extra, case_name)
+                for group, cwd, out, label, extra, case_name in vitest_jobs
+            ]
+            for future in futures:
+                future.result()
 
         # 5. AC02 独立门禁静态校验（无报告时使用空输入验证拒绝能力）
         if not report:
