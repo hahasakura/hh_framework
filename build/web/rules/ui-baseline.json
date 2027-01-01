@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "lockedAt": "2027-01-01",
+  "policyPath": "build/web/rules/ui-policy.json",
+  "policyDigest": "sha256:af2d3a5f901cd8b2b448965b014f9cf78c6b24141af8590fcdd0cac2f24473e1",
+  "protectedPrefixes": [
+    "docs/07-测试与验收/基线/",
+    "build/web/rules/ui-baseline.json",
+    "build/web/rules/ui-policy.json",
+    "build/web/rules/ui-extensions.json"
+  ],
+  "note": "U09 受保护 UI 约束基准。候选截图、候选规则与代理生成结果不得自动改写本文件；修改策略后必须经独立评审并同步更新摘要。"
+}
