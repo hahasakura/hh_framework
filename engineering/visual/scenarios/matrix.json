@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "hh-visual-matrix/1.0",
+  "task": "U10",
+  "ruleVersion": "hh-visual/3.3.5-u10",
+  "description": "U10 浏览器与视觉回归合成场景矩阵；仅提供测试与候选差异，不包含正式视觉基准或正式阈值修改通道。",
+  "environment": {
+    "browser": "chromium",
+    "browserVersion": "146.0.7680.31",
+    "locale": "zh-CN",
+    "timezone": "Asia/Shanghai",
+    "colorScheme": "light",
+    "reducedMotion": "reduce",
+    "deviceScaleFactor": 1,
+    "fixedTime": "2027-01-01T04:00:00.000Z",
+    "fixedDisplayTime": "2027-01-01 12:00:00",
+    "fontFamilies": [
+      "Noto Sans CJK SC",
+      "DejaVu Sans"
+    ],
+    "deterministicArgs": [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--hide-scrollbars",
+      "--force-color-profile=srgb",
+      "--disable-lcd-text",
+      "--font-render-hinting=none"
+    ]
+  },
+  "policy": {
+    "rounds": 3,
+    "maxDiffRatio": 0.0,
+    "perPixelTolerance": 0,
+    "compareAllRounds": true,
+    "allowBaselineAutoUpdate": false,
+    "formalBaselineDir": "engineering/visual/baselines",
+    "writesCi": false,
+    "writesFormalBaseline": false,
+    "workflow": [
+      "candidate",
+      "review",
+      "lock"
+    ]
+  },
+  "viewports": [
+    {
+      "id": "1440x900",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "id": "1280x720",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "390x844",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "normal-long-department",
+      "state": "normal",
+      "title": "正常列表与长部门名",
+      "interaction": "none",
+      "dynamicRegions": []
+    },
+    {
+      "id": "empty",
+      "state": "empty",
+      "title": "空集合",
+      "interaction": "none",
+      "dynamicRegions": []
+    },
+    {
+      "id": "loading",
+      "state": "loading",
+      "title": "加载中",
+      "interaction": "none",
+      "dynamicRegions": [
+        {
+          "id": "loading-progress",
+          "selector": "[data-dynamic='loading-progress']",
+          "reason": "加载进度条按固定时钟冻结；登记为动态区域并在差异比较时遮蔽",
+          "mask": true
+        }
+      ]
+    },
+    {
+      "id": "error-200",
+      "state": "error",
+      "title": "200 字错误",
+      "interaction": "none",
+      "dynamicRegions": []
+    },
+    {
+      "id": "unauthorized",
+      "state": "unauthorized",
+      "title": "无权账号",
+      "interaction": "none",
+      "dynamicRegions": []
+    },
+    {
+      "id": "conflict",
+      "state": "conflict",
+      "title": "并发冲突",
+      "interaction": "none",
+      "dynamicRegions": []
+    },
+    {
+      "id": "double-click",
+      "state": "normal",
+      "title": "双击主按钮只提交一次",
+      "interaction": "double-click",
+      "dynamicRegions": []
+    }
+  ],
+  "syntheticSamples": {
+    "longDepartmentName": "企业数字化转型与全球供应链协同运营管理中心（华东区域事业部）",
+    "emptyCollection": "成员列表为空：当前筛选条件下没有可展示的数据。",
+    "unauthorizedAccount": "只读访客（无成员管理权限）",
+    "errorMessageLength": 200,
+    "errorMessage": "请求处理失败：企业成员导入校验未通过。错误详情：第1行字段格式不符合平台校验规则，请修正后重新提交。错误详情：第2行字段格式不符合平台校验规则，请修正后重新提交。错误详情：第3行字段格式不符合平台校验规则，请修正后重新提交。错误详情：第4行字段格式不符合平台校验规则，请修正后重新提交。错误详情：第5行字段格式不符合平台校验规则，请修正后重新提交。错误详情：第6行字段格式不符合平台校验规则，请修正后",
+    "doubleClick": "连续双击触发两次主按钮点击，仅允许 1 次提交请求，按钮进入禁用态。"
+  }
+}

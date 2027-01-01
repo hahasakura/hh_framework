@@ -97,6 +97,21 @@ class EngineeringTests(unittest.TestCase):
         self.assertTrue(all("D07" in paths[k] for k in optional))
         self.assertFalse(optional & paths["D07"])
 
+    def test_studio_reverse_links_and_scenario_drift(self):
+        breakdown = checks.read(checks.dirs[6] / "HH-Deploy-Studio-开发任务拆分.md")
+        scenarios = checks.read(checks.dirs[7] / "HH-Deploy-Studio-验收矩阵.md")
+        matrix = checks.read(checks.dirs[7] / "需求追踪矩阵.md").split("## 反向查询")[0]
+        prd = checks.read(checks.dirs[1] / "HH-Deploy-Studio-PRD.md")
+        order = checks.find(r'\[TASK-([A-Z]\d\d) ', checks.read(checks.dirs[6] / "任务执行顺序.md"))
+        checks.check_studio(self.cards, breakdown, matrix, scenarios, order, prd)
+        for old, new, reason in (("W01、W03、W05、W11", "W05、W11", "任务反查"),
+                                 ("SV01、SV12", "SV12", "场景反查")):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                checks.check_studio(self.cards, breakdown, matrix, scenarios, order, prd.replace(old, new))
+        with self.assertRaisesRegex(ValueError, "场景断言漂移"):
+            checks.check_studio(self.cards, breakdown, matrix,
+                                scenarios.replace("同名空间", "另一空间"), order, prd)
+
     def test_cannot_move_a_task_into_parent_wave(self):
         graph, waves, rows = self.schedule
         checks.check_schedule(self.cards, graph, waves, rows)

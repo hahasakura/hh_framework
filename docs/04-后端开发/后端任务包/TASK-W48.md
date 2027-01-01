@@ -12,7 +12,7 @@ R3 · 平台负责人 / 独立验收负责人（决策 / 复核）。推荐 L3�
 
 ## 3. 前置条件
 
-W40、W43、W47、W49、X04 已签收。正式启用后核对直接上游与实际领取记录。定义摘要为 `5cfed737dedaeb2a982bf7a3d3a9bf4416fa5983b06c6a61e3a84417f6cf2aee`。在项目根目录运行 `python docs/plan/plan.py check`、`python docs/plan/plan.py ready`、`python docs/plan/plan.py prompt W48`。核实本人、领取时间、claim_id、工具及环境，未满足即停。
+W40、W43、W47、W49、X04 已签收。正式启用后核对直接上游与实际领取记录。定义摘要为 `d8a49fb3af21b059e02a200ecd3dc25ddb9535c6795ee999fdec8d85b4d41ccb`。在项目根目录运行 `python docs/plan/plan.py check`、`python docs/plan/plan.py ready`、`python docs/plan/plan.py prompt W48`。核实本人、领取时间、claim_id、工具及环境，未满足即停。
 
 ## 4. 最小必要上下文
 

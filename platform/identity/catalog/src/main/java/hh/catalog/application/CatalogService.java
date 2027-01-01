@@ -71,7 +71,7 @@ public final class CatalogService {
         PREVIEW_BINDING_REQUIRED, PREVIEW_NOT_FOUND, PREVIEW_SUBJECT_MISMATCH, PREVIEW_CONTENT_MISMATCH,
         PREVIEW_EXPIRED, PREVIEW_CANCELLED, PREVIEW_ALREADY_USED, PREVIEW_STALE_GENERATION,
         PREVIEW_CLOCK_SKEW, REQUEST_KEY_CONFLICT, DELETE_HAS_IMPACT, STALE_GENERATION, RESOURCE_NOT_FOUND,
-        NOT_FOUND, PREVIEW_FORBIDDEN
+        NOT_FOUND, PREVIEW_FORBIDDEN, ENTRY_AMBIGUOUS
     }
 
     public static final class CatalogException extends RuntimeException {
@@ -148,6 +148,14 @@ public final class CatalogService {
     }
 
     public record LoginResolution(String mode, String entryUrl, long generation) {
+    }
+
+    /**
+     * 入口公开只读视图：供内部网关按 entryId 解析应用入口归属（应用、租户、启用状态与允许池）。
+     * 不包含回调白名单、客户端机密或授权码等敏感字段。
+     */
+    public record EntryView(String entryId, String env, String appId, String tenantId, boolean enabled,
+                            String clientId, String kind, List<String> pools) {
     }
 
     // ---------- 产品与入口登记 ----------
@@ -359,6 +367,40 @@ public final class CatalogService {
             }
             requireTenant(caller, row.tenantId);
             return viewOf(toDomainApp(connection, row));
+        });
+    }
+
+    /**
+     * 按入口标识公开只读查询入口归属（供 P06 网关权威适配器使用）。
+     * 入口跨应用/环境重复登记时失败关闭（ENTRY_AMBIGUOUS），不存在返回 null；不读取或暴露客户端机密。
+     */
+    public EntryView lookupEntry(String entryId) {
+        if (entryId == null || entryId.isBlank() || entryId.length() > 128) {
+            throw new CatalogException(ErrorCode.INVALID_INPUT, "entryId required");
+        }
+        return tx(connection -> {
+            List<EntryView> found = new ArrayList<>();
+            try (PreparedStatement query = connection.prepareStatement(
+                    "SELECT cp.entry_id, cp.env, cp.app_id, a.tenant_id, a.enabled, cp.client_id, cp.kind, cp.pool_ids "
+                            + "FROM " + t("client_policy") + " cp JOIN " + t("app") + " a ON a.app_id = cp.app_id "
+                            + "WHERE cp.entry_id = ? ORDER BY cp.app_id, cp.env")) {
+                query.setString(1, entryId);
+                try (ResultSet rs = query.executeQuery()) {
+                    while (rs.next()) {
+                        found.add(new EntryView(rs.getString("entry_id"), rs.getString("env"), rs.getString("app_id"),
+                                rs.getString("tenant_id"), rs.getBoolean("enabled"), rs.getString("client_id"),
+                                rs.getString("kind"), List.copyOf(split(rs.getString("pool_ids")))));
+                    }
+                }
+            }
+            if (found.isEmpty()) {
+                return null;
+            }
+            if (found.size() > 1) {
+                // 入口标识必须全局唯一，否则网关无法确认应用/租户归属，拒绝猜测
+                throw new CatalogException(ErrorCode.ENTRY_AMBIGUOUS, "entry id registered by multiple apps");
+            }
+            return found.get(0);
         });
     }
 

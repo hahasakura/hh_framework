@@ -64,6 +64,8 @@ public final class DecisionService {
     public record RevokeResult(boolean allowed, String reason) {
     }
 
+    private static final int MAX_CACHED_DECISIONS = 4096;
+
     private final List<PolicyRow> policies = new ArrayList<>();
     private final Map<String, Decision> cache = new LinkedHashMap<>();
     private final Set<String> disabledDirectories = new LinkedHashSet<>();
@@ -144,13 +146,13 @@ public final class DecisionService {
         String hardDeny = hardDeny(facts.subject(), facts.orgId(), facts.now(), facts.context());
         if (hardDeny != null) {
             Decision denied = new Decision(decisionId, false, revision, List.of(), hardDeny);
-            cache.put(decisionId, denied);
+            remember(denied);
             return denied;
         }
         List<PolicyRow> matched = match(facts.resourceId(), facts.actionId(), facts.subject(), facts.roles(), facts.groups(), facts.now());
         if (matched.isEmpty()) {
             Decision denied = new Decision(decisionId, false, revision, List.of(), "NO_POLICY");
-            cache.put(decisionId, denied);
+            remember(denied);
             return denied;
         }
         List<Scope> scopes = new ArrayList<>();
@@ -160,7 +162,7 @@ public final class DecisionService {
             if ("ROLE".equals(row.subjectKind()) && row.orgIds() != null && !row.orgIds().isEmpty()
                     && !row.orgIds().contains(facts.orgId())) {
                 Decision denied = new Decision(decisionId, false, revision, List.of(), "CROSS_ORG_ROLE_MIX");
-                cache.put(decisionId, denied);
+                remember(denied);
                 return denied;
             }
             scopes.add(new Scope(row.policyId(), row.actionId(), row.kind(), List.copyOf(row.orgIds())));
@@ -174,13 +176,23 @@ public final class DecisionService {
             if (!covers && !(facts.orgId().equals(requestedOrg) && scopes.stream().anyMatch(s -> s.kind() == ScopeKind.SELF
                     || s.kind() == ScopeKind.DEPT || s.kind() == ScopeKind.DEPT_AND_CHILDREN))) {
                 Decision denied = new Decision(decisionId, false, revision, List.of(), "FILTER_OUT_OF_SCOPE");
-                cache.put(decisionId, denied);
+                remember(denied);
                 return denied;
             }
         }
         Decision allowed = new Decision(decisionId, true, Math.max(maxRevision, revision), List.copyOf(scopes), "命中授权范围");
-        cache.put(decisionId, allowed);
+        remember(allowed);
         return allowed;
+    }
+
+    /** 记录决策缓存并在超限时淘汰最旧条目，避免长期运行无界增长；被淘汰的旧决策按未知拒绝。 */
+    private void remember(Decision decision) {
+        cache.put(decision.decisionId(), decision);
+        while (cache.size() > MAX_CACHED_DECISIONS) {
+            var iterator = cache.entrySet().iterator();
+            iterator.next();
+            iterator.remove();
+        }
     }
 
     /** 旧缓存/旧代次决策核验：目录、绑定、门闩任一换代或影响版本未知即拒绝。 */
@@ -213,6 +225,13 @@ public final class DecisionService {
         List<PolicyRow> matched = match(resourceId, actionId, subject, roles, groups, now);
         if (matched.isEmpty()) {
             return new FieldPolicy(List.of(), List.of(), "NO_POLICY");
+        }
+        for (PolicyRow row : matched) {
+            // 与 authorize 保持一致：跨组织角色策略不得参与字段策略合并
+            if ("ROLE".equals(row.subjectKind()) && row.orgIds() != null && !row.orgIds().isEmpty()
+                    && !row.orgIds().contains(orgId)) {
+                return new FieldPolicy(List.of(), List.of(), "CROSS_ORG_ROLE_MIX");
+            }
         }
         Set<String> allowed = new LinkedHashSet<>();
         Set<String> denied = new LinkedHashSet<>();
@@ -257,6 +276,9 @@ public final class DecisionService {
                 continue;
             }
             if (filters.containsKey("deptId") && !Objects.equals(filters.get("deptId"), doc.deptId())) {
+                continue;
+            }
+            if (filters.containsKey("orgId") && !Objects.equals(filters.get("orgId"), doc.orgId())) {
                 continue;
             }
             filtered.add(doc);

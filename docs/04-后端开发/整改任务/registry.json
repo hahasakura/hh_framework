@@ -146,7 +146,11 @@
       ],
       "paths": [
         "platform/identity/integration/",
-        "engineering/checks/RM06/"
+        "engineering/checks/RM06/",
+        "platform/identity/catalog/",
+        "platform/identity/pools/",
+        "platform/gateway/",
+        "foundation/java/hh-auth-bff-starter/"
       ],
       "depends_on": [
         "RM01",
@@ -180,7 +184,12 @@
         "IT-15",
         "IT-16",
         "IT-17",
-        "IT-18"
+        "IT-18",
+        "IT-19",
+        "IT-20",
+        "IT-21",
+        "IT-22",
+        "IT-23"
       ]
     },
     "RM07": {
@@ -249,22 +258,24 @@
       ],
       "paths": [
         "platform/identity/catalog/",
-        "platform/identity/integration/"
+        "platform/identity/integration/",
+        "engineering/checks/RM09/",
+        "engineering/checks/_it_runner.py"
       ],
       "depends_on": [
         "RM04"
       ],
       "executor": "doubao-main",
-      "status": "pending",
-      "claimed_at": null,
-      "claim_id": null,
+      "status": "claimed",
+      "claimed_at": "2026-12-31T15:06:53Z",
+      "claim_id": "rm09-a6278e2f297243d3",
       "risk": "R3",
       "owner": "doubao-main",
       "reviewer": "独立复核方（未签收）",
       "required_checks": [
         "ALL"
       ],
-      "enabled": false,
+      "enabled": true,
       "finding": "CatalogService 仅提供 resolveLoginEntry(appId, entryUrl, caller) 与 getApp(appId, caller)，缺少按 entryId 的公开只读查询端口；集成测试通过 EntryDirectory 测试 lambda 注入入口视图，生产装配缺少目录/应用入口权威适配器。"
     },
     "RM10": {
@@ -275,22 +286,24 @@
       ],
       "paths": [
         "platform/gateway/",
-        "platform/identity/integration/"
+        "platform/identity/integration/",
+        "engineering/checks/RM10/",
+        "engineering/checks/_it_runner.py"
       ],
       "depends_on": [
         "RM04"
       ],
       "executor": "doubao-main",
-      "status": "pending",
-      "claimed_at": null,
-      "claim_id": null,
+      "status": "claimed",
+      "claimed_at": "2026-12-31T15:06:53Z",
+      "claim_id": "rm10-76f20f5f1f834a45",
       "risk": "R3",
       "owner": "doubao-main",
       "reviewer": "独立复核方（未签收）",
       "required_checks": [
         "ALL"
       ],
-      "enabled": false,
+      "enabled": true,
       "finding": "RequestGuard 单实例绑定单一 issuer/resourceAudience，DomainGatewayAuthority 绑定单一 poolId；多池网关需要按签发方/池隔离实例或路由装配，并补充跨池拒绝与路由测试。"
     },
     "RM11": {
@@ -301,22 +314,24 @@
       ],
       "paths": [
         "foundation/java/hh-auth-bff-starter/",
-        "platform/identity/integration/"
+        "platform/identity/integration/",
+        "engineering/checks/RM11/",
+        "engineering/checks/_it_runner.py"
       ],
       "depends_on": [
         "RM05"
       ],
       "executor": "doubao-main",
-      "status": "pending",
-      "claimed_at": null,
-      "claim_id": null,
+      "status": "claimed",
+      "claimed_at": "2026-12-31T15:06:53Z",
+      "claim_id": "rm11-9e186ad8e9a0403e",
       "risk": "R3",
       "owner": "doubao-main",
       "reviewer": "独立复核方（未签收）",
       "required_checks": [
         "ALL"
       ],
-      "enabled": false,
+      "enabled": true,
       "finding": "H09BffRenewalPort.vault 与 BffStarter 会话/事务表均为进程内 Map；BFF 重启或多副本会丢失服务端刷新凭据与会话，504 未知结果仅保留会话无后台对账。"
     },
     "RM12": {
@@ -327,23 +342,25 @@
       ],
       "paths": [
         "platform/identity/refresh/",
-        "platform/identity/integration/"
+        "platform/identity/integration/",
+        "engineering/checks/RM12/",
+        "engineering/checks/_it_runner.py"
       ],
       "depends_on": [
         "RM03",
         "RM04"
       ],
       "executor": "doubao-main",
-      "status": "pending",
-      "claimed_at": null,
-      "claim_id": null,
+      "status": "claimed",
+      "claimed_at": "2026-12-31T15:06:53Z",
+      "claim_id": "rm12-851667d186da4c58",
       "risk": "R3",
       "owner": "doubao-main",
       "reviewer": "独立复核方（未签收）",
       "required_checks": [
         "ALL"
       ],
-      "enabled": false,
+      "enabled": true,
       "finding": "Refresh.purgeExpiredRequests 仅提供方法无运行调度；DirectoryMemberDirectory.members 使用 Instant.now() 而非请求时间，权威成员有效期判定不可注入且与网关缓存时间基准可能不一致。"
     },
     "RM13": {
@@ -356,22 +373,24 @@
       "paths": [
         "platform/identity/pools/",
         "foundation/java/hh-auth-bff-starter/",
-        "platform/identity/integration/"
+        "platform/identity/integration/",
+        "engineering/checks/RM13/",
+        "engineering/checks/_it_runner.py"
       ],
       "depends_on": [
         "RM05"
       ],
       "executor": "doubao-main",
-      "status": "pending",
-      "claimed_at": null,
-      "claim_id": null,
+      "status": "claimed",
+      "claimed_at": "2026-12-31T15:06:53Z",
+      "claim_id": "rm13-d81412553db84ca0",
       "risk": "R3",
       "owner": "doubao-main",
       "reviewer": "独立复核方（未签收）",
       "required_checks": [
         "ALL"
       ],
-      "enabled": false,
+      "enabled": true,
       "finding": "BindingService 的绑定、账户、会话映射全部为进程内 Map（lines 111-120），无 PostgreSQL 持久化实现；BffStarter 使用静态 PoolConfig 表（lines 35/114/163），生产回调未读取 P15 正式绑定能力，重启或多副本无法保持一致。"
     }
   }

@@ -176,7 +176,7 @@ def check_schedule(cards, graph, waves, breakdown):
               key+' 工程任务与派发定义不符')
 
 
-def check_studio(cards, breakdown, matrix, scenarios, order):
+def check_studio(cards, breakdown, matrix, scenarios, order, prd):
     """Cross-check the Studio dispatch index and each scenario against the actual AC."""
     rows = find(r'^\| \[(W\d\d) ([^\]]+)\]\([^)]+\) \| (.+?) \| (\d+) \| (R\d) \| (REQ-\d+) \|', breakdown)
     check([r[0] for r in rows] == [k for k in order if k in plan.STUDIO], 'Studio 执行顺序错误')
@@ -203,7 +203,18 @@ def check_studio(cards, breakdown, matrix, scenarios, order):
             assigned.append(code)
         check(assigned and len(assigned) == len(set(assigned)), key+' 场景缺失或重复')
         used.update(assigned)
-    check(used == set(cases) == {f'SV{i:02}' for i in range(1, 78)}, 'Studio 验收覆盖不完整')
+    check(used == set(cases) == {f'SV{i:02}' for i in range(1, 96)}, 'Studio 验收覆盖不完整')
+    appendix = find(r'^\| (HDS-\d\d) · [^|]+ \| ([^|]+) \| ([^|]+) \|$', prd)
+    headings = find(r'^### (HDS-\d\d) ', prd)
+    check(sorted(headings) == [f'HDS-{i:02}' for i in range(1, 45)] ==
+          [row[0] for row in appendix], 'Studio PRD 定义与附录编号不一致')
+    tasks = find(r'^\| REQ-\d+ \| ([^|]+) \| .*?\[TASK-(W\d\d)\]', matrix)
+    refs = find(r'^\| (SV\d\d) \| ([^|]+) \|', scenarios)
+    for hds, task_ids, scenario_ids in appendix:
+        check(task_ids.split('、') == sorted(k for sources, k in tasks if hds in sources.split('、')),
+              hds+' PRD 任务反查不符')
+        check(scenario_ids.split('、') == sorted(k for k, sources in refs if hds in sources.split('、')),
+              hds+' PRD 场景反查不符')
 
 
 def check_feature(card, feature, row):
@@ -352,13 +363,13 @@ def main():
     check(all(order.index(x) < order.index(y) for x, y in edges), '前置顺序')
     check_schedule(cards, doc(6, '任务依赖图'), doc(6, '并行开发策略'), doc(6, 'V3.3任务分解'))
     check_studio(cards, doc(6, 'HH-Deploy-Studio-开发任务拆分'), matrix,
-                 doc(7, 'HH-Deploy-Studio-验收矩阵'), order)
+                 doc(7, 'HH-Deploy-Studio-验收矩阵'), order, doc(1, 'HH-Deploy-Studio-PRD'))
     ancestry = plan.validate(cards)
     for x, y in find(r'([A-Z]\d\d) 与 ([A-Z]\d\d)', doc(6, '开发阶段划分')):
         check(x not in ancestry[y] and y not in ancestry[x], f'{x} {y} 不能并行')
     check(sum(len(c['acceptance']) for k, c in cards.items() if k not in plan.STUDIO) == 303,
           '原卡验收数量变更')
-    check(sum(len(cards[k]['acceptance']) for k in plan.STUDIO) == 268, 'Studio 验收数量变更')
+    check(sum(len(cards[k]['acceptance']) for k in plan.STUDIO) == 286, 'Studio 验收数量变更')
     for code, (owner, review) in plan.ENGINEERING_CASES.items():
         case = next(item for item in cards[owner]['cases'] if item['id'] == code)
         line = next(l for l in doc(7, '前后端联调规范').splitlines() if l.startswith('| TEST-'+code+' |'))

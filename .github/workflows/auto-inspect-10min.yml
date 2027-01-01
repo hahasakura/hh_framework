@@ -1,0 +1,44 @@
+name: 10 分钟巡检
+
+on:
+  schedule:
+    # 每 10 分钟执行一次只读巡检（GitHub 定时任务可能因负载略有延迟）
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  checks: read
+  statuses: read
+
+concurrency:
+  group: auto-inspect-10min
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    name: 只读巡检与 PR/Issue 汇总
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install jsonschema pyyaml
+      - name: Run inspection
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python -B .github/scripts/inspect.py --skip-local --output inspection-report.md
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: inspection-report
+          path: inspection-report.md
+          retention-days: 7
