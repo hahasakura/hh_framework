@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1.0",
+  "appId": "app-a",
+  "configVersion": "cfg-a-1",
+  "apiBase": "/",
+  "loginPath": "/demo",
+  "featureFlags": { "baseRuntime": true, "probeRefresh": true }
+}

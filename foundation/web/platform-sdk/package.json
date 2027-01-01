@@ -1,0 +1,26 @@
+{
+  "name": "@hh/web-platform-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HH Framework Web 接入包：同源会话 SDK、权限组件与资源映射发布包",
+  "main": "./dist/hh-platform-sdk.js",
+  "module": "./dist/hh-platform-sdk.js",
+  "exports": {
+    ".": {
+      "import": "./dist/hh-platform-sdk.js",
+      "default": "./dist/hh-platform-sdk.js"
+    },
+    "./styles.css": "./dist/hh-platform-sdk.css"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "antd": "^6.0.0",
+    "@ant-design/pro-components": "^3.0.0"
+  }
+}
