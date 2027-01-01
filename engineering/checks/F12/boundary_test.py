@@ -312,8 +312,8 @@ REAL_UNITS = (
     ("open", ("hh.gateway",), ()),
     # S03 编号、S01 数据字典与 S02 分层参数同属基础能力单元，不增加跨单元依赖。
     ("basic", ("hh.numbering", "hh.dictionary", "hh.settings"), ()),
-    # 文件服务模块（platform/file，P11）归属与 build/units/units.json 一致
-    ("file", ("hh.file",), ()),
+    # 文件服务与数据交换模块（platform/file、platform/data-transfer）归属与 build/units/units.json 的 file 一致
+    ("file", ("hh.file", "hh.export", "hh.imports"), ()),
     # 身份链路集成装配模块（platform/identity/integration）显式声明可依赖的单元
     ("identity-integration", ("hh.integration",), ("iam", "open", "auth-bff-starter")),
     # M02 消息模板与站内信（platform/messaging）归属独立消息单元，与 build/units/units.json 的 message 模块一致
