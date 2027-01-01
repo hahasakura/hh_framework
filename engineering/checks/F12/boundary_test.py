@@ -316,6 +316,8 @@ REAL_UNITS = (
     ("file", ("hh.file",), ()),
     # 身份链路集成装配模块（platform/identity/integration）显式声明可依赖的单元
     ("identity-integration", ("hh.integration",), ("iam", "open", "auth-bff-starter")),
+    # M02 消息模板与站内信（platform/messaging）归属独立消息单元，与 build/units/units.json 的 message 模块一致
+    ("message", ("hh.messaging",), ()),
     # 同源 BFF 启动器（foundation/java/hh-auth-bff-starter）独立成单元
     ("auth-bff-starter", ("hh.hhauthbffstarter",), ()),
 )
