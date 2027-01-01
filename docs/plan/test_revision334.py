@@ -31,7 +31,7 @@ class RevisionTests(unittest.TestCase):
     def test_task_vectors(self):
         paths = list(docs.here.glob("*/*任务包/*.md"))
         self.assertEqual(len([p for p in paths if p.stem[5:] not in plan.STUDIO]), 108)
-        self.assertEqual(len(paths), 164)
+        self.assertEqual(len(paths), 170)
         paths += [docs.dirs[7]/"API测试规范.md", docs.dirs[7]/"前后端联调规范.md"]
         docs.check_vectors(self.spec, {p: docs.read(p) for p in paths})
 

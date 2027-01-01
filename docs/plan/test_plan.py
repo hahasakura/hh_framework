@@ -239,7 +239,7 @@ class PlanTests(unittest.TestCase):
 
     def test_schedule_and_all_prompts(self):
         self.assertEqual(len(self.cards.keys() - plan.STUDIO), 108)
-        self.assertEqual(len(self.cards), 164)
+        self.assertEqual(len(self.cards), 170)
         self.assertEqual(sum(len(c["cases"]) for c in self.cards.values()), 41)
         self.assertEqual(sum(c.get("release_gate", False) for c in self.cards.values()), 10)
         self.assertEqual(len(self.cli("milestones").splitlines()), 10)
@@ -329,14 +329,18 @@ class PlanTests(unittest.TestCase):
             self.move("W01", "执行中")
 
     def test_studio_dependencies_and_scope(self):
-        self.assertEqual(len(plan.STUDIO), 56)
-        self.assertEqual(sum(len(self.cards[k]["requires"]) for k in plan.STUDIO), 123)
-        for key, dep in (("W28", "W50"), ("W19", "W54"), ("W23", "X06")):
+        self.assertEqual(len(plan.STUDIO), 62)
+        self.assertEqual(sum(len(self.cards[k]["requires"]) for k in plan.STUDIO), 146)
+        for key, dep in (("W28", "W50"), ("W19", "W54"), ("W23", "X06"),
+                         ("W28", "W62"), ("W61", "W19"), ("W62", "W60")):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 cards = plan.read_cards()
                 cards[key]["requires"].remove(dep)
                 plan.validate(cards)
         plan.check_path(self.cards["W31"], "engineering/cli/deploy/apply.py")
+        plan.check_path(self.cards["W61"], "engineering/cli/deploy/operations.py")
+        with self.assertRaises(ValueError):
+            plan.check_path(self.cards["W57"], "engineering/cli/deploy/operations.py")
         for path in ("engineering/cli/deploy/apply.py", "docs/plan/progress.json",
                      "engineering/checks/W31/check.py"):
             with self.assertRaises(ValueError):

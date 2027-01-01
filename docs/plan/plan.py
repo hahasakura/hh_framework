@@ -40,7 +40,7 @@ RECHECK = {
     "V07": "D01 D02 D03 G08",
 }
 HEAD = re.compile(r"^## ([A-Z]\d\d) (.+)$", re.M)
-STUDIO = frozenset(f"W{i:02}" for i in range(1, 57))
+STUDIO = frozenset(f"W{i:02}" for i in range(1, 63))
 STUDIO_GATE = "W28"
 
 
@@ -245,7 +245,7 @@ def studio_binder(docs):
     design = chapters((docs / "03-系统架构/HH-Deploy-Studio-技术架构设计.md").read_text("utf-8"))
     qa = (docs / "07-测试与验收/HH-Deploy-Studio-验收矩阵.md").read_text("utf-8")
     rows = unique_rows(qa, r"^\| (SV\d\d) \| (.+)$")
-    require(set(rows) == {f"SV{i:02}" for i in range(1, 78)}, "Studio 场景目录不完整")
+    require(set(rows) == {f"SV{i:02}" for i in range(1, 96)}, "Studio 场景目录不完整")
     work = unique_rows((docs / "06-执行计划/HH-Deploy-Studio-开发任务拆分.md").read_text("utf-8"),
                        r"^\| (W\d\d) (.+)$")
     require(set(work) == STUDIO, "Studio 工作项不完整")
@@ -670,6 +670,7 @@ def validate(cards):
         "W05": {"X03"}, "W12": {"X04"}, "W15": {"X05"}, "W23": {"X06"},
         "W27": {"X02"}, "W19": {"W31", "W33", "W54"}, "W34": {"W48", "W33"},
         "W35": {"W19", "W34", "W55"}, "W36": {"W35"},
+        "W61": {"W19", "W31", "W54", "W55"}, "W62": {"W36", "W56", "W60", "W61"},
     }.items():
         require(prerequisites <= ancestry[key], key+" 缺少 Studio 安全或交付前置")
     return ancestry
