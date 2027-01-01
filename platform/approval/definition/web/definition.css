@@ -1,0 +1,5 @@
+.hh-definition-page { display: flex; flex-direction: column; gap: clamp(8px, 1vw, 16px); min-width: 0; }
+.hh-definition-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hh-definition-versions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hh-definition-nodes { min-width: 0; overflow-wrap: anywhere; }
+.hh-definition-empty { padding: 16px; color: #646a73; }
