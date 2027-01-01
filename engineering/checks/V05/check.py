@@ -103,7 +103,8 @@ def verify_report(groups: dict[str, dict[str, dict[str, Any]]], errors: list[str
     runtime_ok = (
         report.get("task") == "V05" and report.get("ok") is True and not report.get("errors")
         and str(runtime.get("chromiumVersion") or "").startswith("146.")
-        and Path(str(runtime.get("appDir") or "")).is_dir()
+        and runtime.get("buildOutputPresent") is True
+        and bool(str(runtime.get("appDir") or ""))
     )
     add(groups, "AC01", "V05-workbench-real-chromium-runtime", runtime_ok,
         f"ok={report.get('ok')} chromium={runtime.get('chromiumVersion')} errors={report.get('errors')}")

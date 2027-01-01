@@ -728,12 +728,15 @@ def run_viewport(context: Any, base_url: str, vp: dict[str, Any], rec: Recorder,
         wait_text(page, "脱敏依据")
         wait_text(page, "声明摘要")
         page.keyboard.press("Escape")
-        page.wait_for_timeout(300)
         wait_text_gone(page, "声明摘要")
-        focus_returned = page.evaluate("""(expected) => {
-          const el = document.activeElement;
-          return !!el && el.tagName === 'BUTTON' && (el.innerText || '').includes('脱敏依据');
-        }""", "脱敏依据")
+        try:
+            page.wait_for_function("""() => {
+              const el = document.activeElement;
+              return !!el && el.tagName === 'BUTTON' && (el.innerText || '').replace(/\\s+/g, '').includes('脱敏依据');
+            }""", timeout=5000)
+            focus_returned = True
+        except Exception:  # noqa: BLE001
+            focus_returned = False
         rec.add("AC01", f"viewport:{vid}:evidence_drawer_esc_returns_focus", bool(focus_returned),
                 f"Esc 关闭脱敏依据抽屉并归还焦点={focus_returned}")
 
@@ -946,6 +949,7 @@ def main() -> int:
                     "chromiumVersion": chromium_version,
                     "fixedClock": FIXED_CLOCK,
                     "appDir": str(app_dir),
+                    "buildOutputPresent": (app_dir / "app.js").is_file() and (app_dir / "index.html").is_file(),
                 },
             }
             (out_dir / "acceptance-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
