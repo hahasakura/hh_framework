@@ -1,0 +1,5 @@
+.hh-approval-workbench { display: flex; flex-direction: column; gap: clamp(8px, 1vw, 16px); min-width: 0; }
+.hh-approval-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hh-approval-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hh-approval-actions { display: flex; gap: 8px; }
+.hh-approval-empty { padding: 16px; color: #646a73; }
