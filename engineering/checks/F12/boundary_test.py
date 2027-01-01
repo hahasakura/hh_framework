@@ -310,8 +310,8 @@ REAL_UNITS = (
     # 业务模块归属与 build/units/units.json 一致，不增加跨单元依赖。
     ("ops", ("hh.audit", "hh.jobs"), ()),
     ("open", ("hh.gateway",), ()),
-    # S03 编号与 S01 数据字典同属基础能力单元，不增加跨单元依赖。
-    ("basic", ("hh.numbering", "hh.dictionary"), ()),
+    # S03 编号、S01 数据字典与 S02 分层参数同属基础能力单元，不增加跨单元依赖。
+    ("basic", ("hh.numbering", "hh.dictionary", "hh.settings"), ()),
     # 文件服务模块（platform/file，P11）归属与 build/units/units.json 一致
     ("file", ("hh.file",), ()),
     # 身份链路集成装配模块（platform/identity/integration）显式声明可依赖的单元
