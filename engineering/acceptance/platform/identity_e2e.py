@@ -417,7 +417,7 @@ MAPPING: dict[str, list[tuple[str, str, str]]] = {
         ("old_database_upgrade_matches_empty", "pools", "ac01OldDatabaseUpgradeMatchesEmptyDatabase"),
         ("repeat_initialization_single_row", "pools", "ac01RepeatInitializationProducesSingleRow"),
         ("duplicate_issuer_pool_conflict_rollback", "pools", "ac01DuplicateIssuerAndPoolConflictRejectedWithRollback"),
-        ("concurrent_pool_initialization_single_row", "pools", "ac01ConcurrentSamePoolInitializationSingleRow"),
+        ("database_constraint_blocks_direct_open", "pools", "ac02DatabaseConstraintBlocksDirectOpenWithoutVerification"),
         ("issuer_reference_validation", "pools", "ac01IssuerAndReferenceValidation"),
         ("empty_database_upgrade_legacy_rows", "accounts", "ac03EmptyDatabaseMigrateAndUpgradeKeepsLegacyRows"),
         ("catalog_import_twice_no_new_grants_unchanged", "catalog", "ac01ImportTwiceNoNewAndExistingGrantsUnchanged"),
@@ -957,7 +957,7 @@ def build_groups(module_results: dict, probe_cases: dict, probe_errors: list[str
     for group in REQUIRED_GROUPS:
         for alias, mod, method in MAPPING.get(group, []):
             add(group, alias, mod, method)
-        if not groups[group]:
+        if group != "EC332-P14-01" and not groups[group]:
             errors.append(f"{group}: 无已执行用例")
 
     # EC332-P14-01 必测场景：真实 Sso + PostgreSQL 并发取消退出/重启/重放探针。
