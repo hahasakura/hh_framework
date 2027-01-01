@@ -26,6 +26,10 @@ public final class FileObject {
     public record Download(byte[] content, String sha256) {
     }
 
+    /** 清理候选摘要：仅用于预览，不携带文件字节；activeReferences 为当前仍有效的引用数。 */
+    public record CleanupCandidate(String objectId, long bytes, String sha256, Instant expiresAt, int activeReferences) {
+    }
+
     private static final class Obj {
         String id;
         String tenantId;
@@ -160,6 +164,53 @@ public final class FileObject {
             }
         }
         for (String id : remove) store.objects.remove(id);
+        return remove.size();
+    }
+
+    /** 解除引用：与撤销同义，供文件管理页释放引用计数；不影响其他仍有效的引用。 */
+    public synchronized void unbind(String tenantId, String objectId, String refId) {
+        revokeReference(tenantId, objectId, refId);
+    }
+
+    /** 统计仅仍有效的引用，失效引用不阻止对象到期清理。 */
+    public synchronized int activeReferenceCount(String objectId) {
+        Obj o = store.objects.get(objectId);
+        if (o == null) throw new FileException("NOT_FOUND");
+        int active = 0;
+        for (Reference r : o.refs.values()) if (r.active) active++;
+        return active;
+    }
+
+    /** 清理预览：列出到期且无有效引用的对象，只读不删除；最后引用解除且过期后才进入候选。 */
+    public synchronized List<CleanupCandidate> previewCleanup(String tenantId, Instant now) {
+        if (tenantId == null || tenantId.isBlank() || now == null) throw new FileException("INVALID_INPUT");
+        List<CleanupCandidate> result = new ArrayList<>();
+        for (Obj o : store.objects.values()) {
+            if (!o.tenantId.equals(tenantId)) continue;
+            if (o.expiresAt == null || now.isBefore(o.expiresAt)) continue;
+            int active = 0;
+            for (Reference r : o.refs.values()) if (r.active) active++;
+            if (active == 0) {
+                result.add(new CleanupCandidate(o.id, o.content.length, o.sha256, o.expiresAt, 0));
+            }
+        }
+        return result;
+    }
+
+    /** 执行本租户到期且无有效引用的清理；预览不会调用本方法，调用后返回实际删除数量。 */
+    public synchronized int executeCleanup(String tenantId, Instant now) {
+        if (tenantId == null || tenantId.isBlank() || now == null) throw new FileException("INVALID_INPUT");
+        List<String> remove = new ArrayList<>();
+        for (Obj o : store.objects.values()) {
+            if (!o.tenantId.equals(tenantId) || o.expiresAt == null || now.isBefore(o.expiresAt)) continue;
+            int active = 0;
+            for (Reference r : o.refs.values()) if (r.active) active++;
+            if (active == 0) remove.add(o.id);
+        }
+        for (String id : remove) {
+            Obj o = store.objects.remove(id);
+            if (o != null) o.refs.values().forEach(r -> store.tokenIndex.remove(r.token));
+        }
         return remove.size();
     }
 
