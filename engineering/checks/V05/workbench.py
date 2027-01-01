@@ -586,7 +586,7 @@ def run_viewport(context: Any, base_url: str, vp: dict[str, Any], rec: Recorder,
         page.wait_for_url("**/versions?status=MIXED", timeout=10000)
         wait_text(page, "混合 MIXED")
         assert_not_contains(page, "team2")
-        assert_not_contains(page, "旧实例")
+        wait_text_gone(page, "0.9.0")
         rec.add("AC01", f"viewport:{vid}:filter_mixed", True, "仅返回 A/test 混合状态")
         check_no_overflow(page, "list-filter-mixed", rec, vid)
         capture(page, vp, "list-filter-mixed", out_dir, shots)
