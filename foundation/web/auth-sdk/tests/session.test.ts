@@ -26,10 +26,13 @@ function jsonResponse(status: number, body: unknown, headers: Record<string, str
   } as unknown as Response;
 }
 
+// 固定使用远期时间，避免测试夹具随系统日期推移被判定为已过期
+const FUTURE_EXPIRES_AT = '2099-01-01T00:00:00Z';
+
 const SESSION_BODY = {
   pool_id: 'P',
   user_id: 'u1',
-  expires_at: '2027-01-01T00:00:00Z',
+  expires_at: FUTURE_EXPIRES_AT,
   csrf: 'csrf-1',
   request_id: 'req-1',
 };
@@ -45,7 +48,7 @@ function makeSdk(overrides: Partial<SessionSdkOptions> & { fetchImpl: FetchLike 
   });
 }
 
-function contextBody(contextRef: string, expiresAt = '2027-01-01T00:00:00Z', revision = 1) {
+function contextBody(contextRef: string, expiresAt = FUTURE_EXPIRES_AT, revision = 1) {
   return {
     context_ref: contextRef,
     expires_at: expiresAt,
@@ -192,7 +195,7 @@ describe('U06 登录 SDK 与页面授权', () => {
     const cookieBefore = document.cookie;
     const result = await sdk.loadSession();
     expect(result.status).toBe('ok');
-    expect(result.data).toEqual({ poolId: 'P', userId: 'u1', expiresAt: '2027-01-01T00:00:00Z' });
+    expect(result.data).toEqual({ poolId: 'P', userId: 'u1', expiresAt: FUTURE_EXPIRES_AT });
     // 会话摘要不含 csrf，SDK 状态里也没有任何令牌
     expect(JSON.stringify(result.data)).not.toContain('csrf-1');
     expect(JSON.stringify(sdk.getState())).not.toContain('csrf-1');
@@ -379,7 +382,7 @@ describe('U06 登录 SDK 与页面授权', () => {
     expect(writes).toBe(0);
 
     // 服务端判定上下文过期（409）时同样不自动换租户重提
-    ctxExpires = '2027-01-01T00:00:00Z';
+    ctxExpires = FUTURE_EXPIRES_AT;
     await sdk.createContext({ entryId: 'webA', tenantId: 'T1', memberId: 'm1', orgId: 'o1' });
     conflict = true;
     const stale = await sdk.write({
@@ -560,7 +563,7 @@ describe('U06 登录 SDK 与页面授权', () => {
         seq += 1;
         const ref = `ctx-${body.tenant_id}-${seq}`;
         contexts.set(ref, { tenantId: body.tenant_id, revision: sessionRevision, valid: true });
-        return jsonResponse(200, contextBody(ref, '2027-01-01T00:00:00Z', sessionRevision));
+        return jsonResponse(200, contextBody(ref, FUTURE_EXPIRES_AT, sessionRevision));
       }
       if (url === '/api/v1/navigation') {
         const ctx = contexts.get(headers['X-HH-Context']);
