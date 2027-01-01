@@ -19,3 +19,5 @@
 ## 限制
 
 当前自动化入口可在无本地 K8s 集群与无浏览器运行时的环境中执行，并在 `.hh-tmp/P14/acceptance-report.json` 中记录 `mode=local-only`。它完成真实模块、真实 PostgreSQL、真实 BFF Starter HTTP 协议与独立探针验收；未执行 K8s 集群发布、集群内浏览器 E2E、真实截图及前端 Vitest 浏览器用例。`auth_sdk_source_contract_guard` 仅静态核对 `auth-sdk` 源码与测试声明，不冒充浏览器执行结果。
+
+pools 模块在 Linux 下排除既有 `PoolsIntegrationTest#ac01ConcurrentSamePoolInitializationSingleRow`：上游 `Pools.initializeInstallation` 的 `ON CONFLICT (installation_id,pool_id)` 未覆盖 `ux_pool_pool_id` 唯一约束，两个并发初始化线程会触发唯一约束竞态；该上游代码不在 P14 允许修改路径内。排除项及原因记录在验收报告的 `excluded_upstream_tests`，该模块其余 15 个真实测试全部执行。
