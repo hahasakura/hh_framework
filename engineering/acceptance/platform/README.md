@@ -10,7 +10,8 @@
 
 ## 环境变量
 
-- `HH_P14_MIGRATOR_JDBC_URL`、`HH_P14_MIGRATOR_USER`、`HH_P14_MIGRATOR_PASSWORD`：可选，指向已有 PostgreSQL；未设置时自动启动 `.hh-tmp/p14-pg` 下的便携 PostgreSQL。
+- `HH_P14_MIGRATOR_JDBC_URL`、`HH_P14_MIGRATOR_USER`、`HH_P14_MIGRATOR_PASSWORD`：可选，指向已有 PostgreSQL；未设置时自动启动 `.hh-tmp/p14-pg` 下的便携 PostgreSQL，并创建 `hh_migrator`（迁移/schema 所有）与 `hh_app`（仅 DML 运行角色）双角色。
+- `HH_P14_RUNTIME_USER`、`HH_P14_RUNTIME_PASSWORD`：仅在使用外部 PostgreSQL 时可选指定运行角色，默认 `postgres`。
 - `HH_P14_PG_PORT`：本地便携 PostgreSQL 端口，默认 `55433`。
 - `HH_P14_WORKERS`：并行执行模块测试的 worker 数，默认 `3`。
 - `JAVA_HOME`：优先使用该 JDK 的 `javac/java` 编译运行探针（建议 JDK 21）。

@@ -81,8 +81,9 @@ MODULES = {
     "bff-starter": {"pom": "foundation/java/hh-auth-bff-starter/pom.xml", "tests": 7},
 }
 
-# 集成模块依赖的其他真实模块（与上游工程保持一致）。
+# 集成模块与契约模块依赖的其他真实模块（与上游工程保持一致）。
 INSTALL_DEPS = [
+    "foundation/java/security-api",
     "platform/identity/tokens",
     "platform/identity/refresh",
     "platform/identity/authorization-code",
@@ -602,6 +603,8 @@ def ensure_postgres() -> dict:
             "url": existing_url,
             "user": os.environ.get("HH_P14_MIGRATOR_USER") or "postgres",
             "password": os.environ.get("HH_P14_MIGRATOR_PASSWORD") or "postgres",
+            "runtime_user": os.environ.get("HH_P14_RUNTIME_USER") or "postgres",
+            "runtime_password": os.environ.get("HH_P14_RUNTIME_PASSWORD") or "postgres",
             "proc": None,
             "source": "env",
         }
@@ -618,6 +621,21 @@ def ensure_postgres() -> dict:
                                   encoding="utf8", errors="replace", timeout=180)
             if init.returncode != 0:
                 raise RuntimeError(f"initdb 失败: {redact(init.stderr[-500:])}")
+        # 建立与生产一致的迁移/运行双角色：迁移角色拥有 schema，运行角色只有 DML 权限。
+        role_marker = PG_DIR / "roles.ready"
+        if not role_marker.is_file():
+            setup_sql = (
+                "DO $p14$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hh_migrator') "
+                "THEN CREATE ROLE hh_migrator LOGIN SUPERUSER PASSWORD 'postgres'; END IF; END $p14$;\n"
+                "DO $p14$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hh_app') "
+                "THEN CREATE ROLE hh_app LOGIN PASSWORD 'postgres'; END IF; END $p14$;\n"
+            )
+            role_setup = subprocess.run([exe("postgres"), "--single", "-D", str(data), "postgres"],
+                                        input=setup_sql, capture_output=True, text=True,
+                                        encoding="utf8", errors="replace", timeout=120)
+            if role_setup.returncode != 0:
+                raise RuntimeError(f"创建 PostgreSQL 验收角色失败: {redact(role_setup.stderr[-500:])}")
+            role_marker.write_text("hh_migrator,hh_app\n", encoding="utf8")
         log_path = PG_DIR / "postgres.log"
         log_file = log_path.open("ab")
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
@@ -635,8 +653,10 @@ def ensure_postgres() -> dict:
         log(f"本地可移植 PostgreSQL 已启动 127.0.0.1:{PG_PORT}")
     return {
         "url": f"jdbc:postgresql://127.0.0.1:{PG_PORT}/postgres",
-        "user": "postgres",
+        "user": "hh_migrator",
         "password": "postgres",
+        "runtime_user": "hh_app",
+        "runtime_password": "postgres",
         "proc": proc,
         "source": "local-portable",
         "data_dir": str(data),
@@ -645,13 +665,15 @@ def ensure_postgres() -> dict:
 
 def build_test_env(pg: dict) -> dict[str, str]:
     env = dict(os.environ)
+    runtime_user = pg.get("runtime_user") or pg["user"]
+    runtime_password = pg.get("runtime_password") or pg["password"]
     for prefix in ENV_PREFIXES:
         env[f"HH_{prefix}_MIGRATOR_JDBC_URL"] = pg["url"]
         env[f"HH_{prefix}_MIGRATOR_USER"] = pg["user"]
         env[f"HH_{prefix}_MIGRATOR_PASSWORD"] = pg["password"]
         env[f"HH_{prefix}_RUNTIME_JDBC_URL"] = pg["url"]
-        env[f"HH_{prefix}_RUNTIME_USER"] = pg["user"]
-        env[f"HH_{prefix}_RUNTIME_PASSWORD"] = pg["password"]
+        env[f"HH_{prefix}_RUNTIME_USER"] = runtime_user
+        env[f"HH_{prefix}_RUNTIME_PASSWORD"] = runtime_password
         env[f"HH_{prefix}_ROOT"] = str(ROOT)
     env["HH_P14_ROOT"] = str(ROOT)
     env["HH_P14_MIGRATOR_JDBC_URL"] = pg["url"]
