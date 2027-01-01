@@ -401,10 +401,13 @@ public final class RequestGuard {
         if (member.disabled()) {
             throw new GuardException("MEMBER_DISABLED");
         }
+        // 入口是应用级配置：租户必须精确匹配；成员/组织固定值用于登记绑定，"-" 表示应用级通配（由成员关系单独校验）
+        boolean entryMemberMatches = isBlank(entry.memberId()) || "-".equals(entry.memberId())
+                || entry.memberId().equals(memberId);
+        boolean entryOrgMatches = isBlank(entry.orgId()) || "-".equals(entry.orgId()) || entry.orgId().equals(orgId);
         if (!member.subject().equals(claims.subject()) || !member.poolId().equals(claims.poolId())
                 || !member.tenantId().equals(tenantId) || !member.orgId().equals(orgId)
-                || !entry.memberId().equals(memberId) || !entry.tenantId().equals(tenantId)
-                || !entry.orgId().equals(orgId)) {
+                || !entryMemberMatches || !entryOrgMatches || !entry.tenantId().equals(tenantId)) {
             throw new GuardException("ENTRY_FORBIDDEN");
         }
         SessionView session = requireActiveSession(claims.poolId(), claims.subject(), now);

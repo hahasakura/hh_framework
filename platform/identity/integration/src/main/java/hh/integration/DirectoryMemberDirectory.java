@@ -22,8 +22,13 @@ public final class DirectoryMemberDirectory implements DomainGatewayAuthority.Me
 
     @Override
     public List<MemberView> members(String poolId, String subject) {
+        return members(poolId, subject, Instant.now());
+    }
+
+    @Override
+    public List<MemberView> members(String poolId, String subject, Instant now) {
+        Instant at = now == null ? Instant.now() : now;
         List<MemberView> result = new ArrayList<>();
-        Instant now = Instant.now();
         for (DirectoryService.TenantView tenant : directory.listTenants()) {
             for (DirectoryService.MemberView member : directory.listMembers(tenant.tenantId())) {
                 if (!poolId.equals(member.poolId()) || !subject.equals(member.principalId())) {
@@ -31,8 +36,8 @@ public final class DirectoryMemberDirectory implements DomainGatewayAuthority.Me
                 }
                 String orgId = "-";
                 for (DirectoryService.AssignmentView assignment : directory.assignmentsAt(tenant.tenantId(),
-                        member.memberId(), now)) {
-                    if (assignment.until() == null || now.isBefore(assignment.until())) {
+                        member.memberId(), at)) {
+                    if (assignment.until() == null || at.isBefore(assignment.until())) {
                         if ("PRIMARY".equals(assignment.kind()) || "-".equals(orgId)) {
                             orgId = assignment.orgId();
                         }

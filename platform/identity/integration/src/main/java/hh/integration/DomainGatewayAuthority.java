@@ -23,6 +23,11 @@ public final class DomainGatewayAuthority implements GatewayAuthority {
     /** 成员目录公开端口（生产实现见 {@link DirectoryMemberDirectory}）。 */
     public interface MemberDirectory {
         List<MemberView> members(String poolId, String subject);
+
+        /** 带请求时间的权威读取：生产适配器按调用方时间判定成员/分配有效期。 */
+        default List<MemberView> members(String poolId, String subject, Instant now) {
+            return members(poolId, subject);
+        }
     }
 
     /** 应用入口公开端口：由目录/应用登记领域实现按 entry_id 返回已解析入口。 */
@@ -120,11 +125,16 @@ public final class DomainGatewayAuthority implements GatewayAuthority {
 
     @Override
     public List<MemberView> members(String poolId, String subject) {
+        return members(poolId, subject, Instant.now());
+    }
+
+    @Override
+    public List<MemberView> members(String poolId, String subject, Instant now) {
         if (!this.poolId.equals(poolId)) {
             return List.of();
         }
         try {
-            List<MemberView> loaded = directory.members(poolId, subject);
+            List<MemberView> loaded = directory.members(poolId, subject, now);
             return loaded == null ? List.of() : loaded;
         } catch (AuthorityUnavailable failure) {
             throw failure;

@@ -143,8 +143,8 @@ def audit_verify_behavior():
     cards = verify.remediation_cards()
     expect({f"RM{n:02d}" for n in range(1, 9)} <= set(cards), f"remediation cards incomplete: {sorted(cards)}")
     expect({f"RM{n:02d}" for n in range(9, 14)} <= set(cards), f"follow-up remediation cards missing: {sorted(cards)}")
-    expect(cards["RM06"]["required_checks"] == [f"IT-{n:02d}" for n in range(1, 19)],
-           "RM06 required IT-01..IT-18 must be wired into unified verify")
+    expect(cards["RM06"]["required_checks"] == [f"IT-{n:02d}" for n in range(1, 24)],
+           "RM06 required IT-01..IT-23 must be wired into unified verify")
     expect(len({c["definition"] for c in cards.values()}) == len(cards), "remediation definitions must be unique")
     try:
         verify.execute("engineering/checks/RM07/no_such_checker.py")

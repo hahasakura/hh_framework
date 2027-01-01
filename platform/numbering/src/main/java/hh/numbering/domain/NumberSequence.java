@@ -55,7 +55,8 @@ public final class NumberSequence {
     /** 登记编码及序列上限（默认 999999）；上限用于耗尽场景，配置后立即生效。 */
     public synchronized void configure(String tenantId, String code, long max) {
         if (blank(tenantId) || blank(code) || max <= 0) throw new NumberingException("INVALID_INPUT");
-        maxByCode.put(code, max);
+        // 配置按租户 + 编码隔离，避免一租户调整上限影响其他租户同编码序列
+        maxByCode.put(tenantId + "|" + code, max);
     }
 
     /** 分配编号：同一幂等键同参数返回原结果不重复消耗；同键异参拒绝；耗尽拒绝且不递增。 */
@@ -73,7 +74,7 @@ public final class NumberSequence {
         }
         String period = periodResolver.apply(clock.get());
         String key = tenantId + "|" + code + "|" + period;
-        long max = maxByCode.getOrDefault(code, 999999L);
+        long max = maxByCode.getOrDefault(tenantId + "|" + code, 999999L);
         Partition partition = partitions.computeIfAbsent(key, k -> new Partition(max));
         if (partition.max != max) {
             throw new NumberingException("CONFIG_CONFLICT");
