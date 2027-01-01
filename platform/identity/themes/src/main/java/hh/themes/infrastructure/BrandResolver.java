@@ -70,7 +70,7 @@ public final class BrandResolver {
         if (now == null) throw new ThemeException("INVALID_INPUT");
         Entry entry = entries.get(host);
         if (entry == null || entry.mode() != mode) {
-            return fallback("WRONG_ENTRY");
+            return fallback("WRONG_ENTRY", entry);
         }
         if (tenantSelection != null && !trustedTenants.contains(tenantSelection)) {
             throw new ThemeException("UNTRUSTED_TENANT");
@@ -79,12 +79,13 @@ public final class BrandResolver {
             throw new ThemeException("UNTRUSTED_TENANT");
         }
         if (mode == EntryMode.DEFAULT) {
-            return renderModel(entry.defaultBrandId(), "DEFAULT", false, "", 0, entry, Map.of());
+            return renderModel(entry.defaultBrandId(), "DEFAULT", false, "", 0, entry, Map.of(),
+                    entry.requiredAuthLevel());
         }
         if (resource == null || resource.assets() == null || resource.assets().isEmpty()
                 || !resource.assets().containsKey("css") || !resource.assets().containsKey("logo")) {
             // 主题资源缺失：回到安全默认样式，表单与验证保持可用
-            return fallback("THEME_RESOURCE_MISSING");
+            return fallback("THEME_RESOURCE_MISSING", entry);
         }
         if (resource.templateUrl() != null && !resource.templateUrl().isBlank()
                 && resource.templateUrl().matches("(?i).*(https?://|javascript:|@import).*")) {
@@ -101,17 +102,17 @@ public final class BrandResolver {
             throw new ThemeException("TEMPLATE_NOT_APPROVED");
         }
         if (!Objects.equals(resource.themeId(), entry.themeId())) {
-            return fallback("THEME_MISMATCH");
+            return fallback("THEME_MISMATCH", entry);
         }
         if (resource.version() > entry.activeVersion()) {
-            return fallback("VERSION_CONFLICT");
+            return fallback("VERSION_CONFLICT", entry);
         }
         if (resource.version() < entry.activeVersion()) {
             // 旧版本回退：不得继续使用旧版本，降级安全默认
-            return fallback("OLD_VERSION_ROLLBACK");
+            return fallback("OLD_VERSION_ROLLBACK", entry);
         }
         if (resource.expiresAt() != null && !now.isBefore(resource.expiresAt())) {
-            return fallback("THEME_EXPIRED");
+            return fallback("THEME_EXPIRED", entry);
         }
         String themeAuth = resource.authLevel() == null || resource.authLevel().isBlank() ? baselineAuthLevel : resource.authLevel();
         if (!AUTH_RANK.containsKey(themeAuth) || AUTH_RANK.get(themeAuth) < AUTH_RANK.get(entry.requiredAuthLevel())) {
@@ -123,7 +124,7 @@ public final class BrandResolver {
             throw new ThemeException("AUTH_REQUIREMENT_DOWNGRADE_REJECTED");
         }
         return renderModel(entry.brandId(), mode == EntryMode.CUSTOM ? "CUSTOM" : "THEME", false, "",
-                resource.version(), entry, resource.assets());
+                resource.version(), entry, resource.assets(), themeAuth);
     }
 
     /** 应用侧仅得到登录页渲染模型（品牌、样式资源与验证规则），不接触密码/秘钥等凭据。 */
@@ -136,16 +137,18 @@ public final class BrandResolver {
                 + "</form>";
     }
 
-    private Resolution fallback(String reason) {
+    private Resolution fallback(String reason, Entry entry) {
+        // 降级到默认主题时仍保留入口要求的认证等级，避免安全降级降低认证要求
+        String authLevel = entry == null ? baselineAuthLevel : entry.requiredAuthLevel();
         return new Resolution("default", "HH 登录", "HH", "#1677ff", "DEFAULT", true, reason,
-                true, true, baselineAuthLevel, 0, false);
+                true, true, authLevel, 0, false);
     }
 
     private Resolution renderModel(String brandId, String source, boolean safeFallback, String reason,
-                                   int themeVersion, Entry entry, Map<String, String> assets) {
+                                   int themeVersion, Entry entry, Map<String, String> assets, String authLevel) {
         Brand brand = BRANDS.getOrDefault(brandId, BRANDS.get("default"));
         String color = assets.getOrDefault("primaryColor", brand.primaryColor());
         return new Resolution(brand.id(), brand.name(), brand.logoText(), color, source, safeFallback, reason,
-                true, true, entry.requiredAuthLevel(), themeVersion, false);
+                true, true, authLevel, themeVersion, false);
     }
 }
