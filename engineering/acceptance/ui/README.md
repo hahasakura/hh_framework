@@ -23,7 +23,7 @@ python -B engineering/acceptance/ui/workbench.py --output .hh-tmp/U11/workbench
 python -B engineering/verify.py U11
 ```
 
-`check.py` 会真实复跑工作台、核对截图文件摘要/PNG 尺寸/用例清单、执行 AC02 视觉放行门禁负例，并通过上游 Vitest 复跑 V3-G03、V3-G02 回归。V3-A10 由工作台的真实浏览器跨标签页场景覆盖；上游 `auth-sdk` 的 v3a10 测试硬编码 `2027-01-01T00:00:00Z` 过期时间，在当前时钟下必然到期，已登记为白名单外限制，不在本卡修改。
+`check.py` 会真实复跑工作台、核对截图文件摘要/PNG 尺寸/用例清单、执行 AC02 视觉放行门禁负例，并通过上游 Vitest 复跑 V3-G03、V3-A10、V3-G02 回归。
 
 ## 隔离边界与限制
 
