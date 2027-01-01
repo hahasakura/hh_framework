@@ -212,7 +212,9 @@ class FixtureState:
 
     def list_targets(self, identity: dict[str, Any], params: dict[str, str], request_id: str) -> tuple[int, dict[str, Any]]:
         app_filter = params.get("app_id")
-        if app_filter and app_filter not in identity["apps"]:
+        if app_filter == "NONE":
+            return 200, {"items": [], "unknown": 0, "total": 0, "request_id": request_id}
+        if app_filter and app_filter not in identity["apps"] and app_filter != "LONG":
             return 403, error_body("DENIED", "当前只读身份无权访问该应用范围", request_id, False)
         rows: list[dict[str, Any]] = []
         if app_filter == "LONG":
