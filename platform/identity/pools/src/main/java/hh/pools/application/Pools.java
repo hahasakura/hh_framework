@@ -412,13 +412,13 @@ public final class Pools {
      * 租户开通侧只读引用池；不存在的池直接拒绝且绝不自动建池。
      */
     public PoolView requirePoolForTenant(String tenantId, String poolId) {
-        String tenant = requireId(tenantId, ErrorCode.TENANT_ID_REQUIRED, "tenantId");
-        String id = requireId(poolId, ErrorCode.INVALID_INPUT, "poolId");
-        PoolView pool = getPool(id);
-        if (!tenant.equals(tenant.trim())) {
+        // 先校验原始 tenantId 无首尾空白，避免 requireId 内部 trim 让非法输入通过
+        if (tenantId == null || !tenantId.equals(tenantId.trim())) {
             throw new PoolsException(ErrorCode.TENANT_ID_REQUIRED, "invalid tenantId");
         }
-        return pool;
+        requireId(tenantId, ErrorCode.TENANT_ID_REQUIRED, "tenantId");
+        String id = requireId(poolId, ErrorCode.INVALID_INPUT, "poolId");
+        return getPool(id);
     }
 
     private static PoolView findByInstallationAndPool(Connection connection, String installationId, String poolId)
