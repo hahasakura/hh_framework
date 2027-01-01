@@ -1,0 +1,35 @@
+{
+  "task": "P14",
+  "synthetic": true,
+  "marker": "HH-P14-SYNTHETIC-MARKER-6f2c9d1e",
+  "pools": {
+    "P": {"issuer": "https://idp-p.example.invalid", "audience": "api-p.example.invalid", "bff": "bff-a", "callback": "https://bff-a.example.invalid/bff/p/callback"},
+    "Q": {"issuer": "https://idp-q.example.invalid", "audience": "api-q.example.invalid", "bff": "bff-b", "callback": "https://bff-b.example.invalid/bff/q/callback"}
+  },
+  "tenants": {
+    "T1": {"name": "tenant-one", "pool": "P"},
+    "T2": {"name": "tenant-two", "pool": "Q"}
+  },
+  "principals": {
+    "P": {"subject_id": "sub-p-0001", "phone": "13800000000", "department": "研发部", "pool": "P", "tenant": "T1"},
+    "Q": {"subject_id": "sub-q-0002", "phone": "13800000000", "department": "研发部", "pool": "Q", "tenant": "T2"}
+  },
+  "departments": {
+    "T1": {"id": "dept-t1-rd", "name": "研发部"},
+    "T2": {"id": "dept-t2-rd", "name": "研发部"}
+  },
+  "apps": {
+    "A": {"client_id": "bff-a", "pools": ["P"], "bff": "bff-a.example.invalid"},
+    "B": {"client_id": "bff-b", "pools": ["P", "Q"], "bff": "bff-b.example.invalid"}
+  },
+  "bffs": {
+    "bff-a": {"pool_scope": ["P"], "origin": "https://bff-a.example.invalid"},
+    "bff-b": {"pool_scope": ["P", "Q"], "origin": "https://bff-b.example.invalid"}
+  },
+  "scenario_ec332_p14_01": {
+    "tenants": ["P", "Q"],
+    "cancel": ["LOGOUT", "PERMISSION_REVOKED"],
+    "exit": ["REVOKED", "RESTART_NO_RESURRECTION"],
+    "replay": ["IDEMPOTENT", "ZERO_AUDIT_DELTA"]
+  }
+}
