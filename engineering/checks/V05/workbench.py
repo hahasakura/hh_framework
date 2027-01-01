@@ -766,7 +766,7 @@ def run_viewport(context: Any, base_url: str, vp: dict[str, Any], rec: Recorder,
         capture(page, vp, "upgrades-default", out_dir, shots)
 
         # 打开只读详情抽屉并关闭
-        page.locator("tr", has_text="upg-overdue").get_by_role("button", name="查看").click()
+        page.locator("tr", has_text="upg-overdue").locator("button").first.click()
         wait_text(page, "升级任务详情")
         wait_text(page, "rule-forced-expiry")
         page.keyboard.press("Escape")
