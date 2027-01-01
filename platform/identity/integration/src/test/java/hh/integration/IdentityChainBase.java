@@ -9,10 +9,14 @@ import hh.authorizationcode.application.AuthorizationCode.AuthorizeOutcome;
 import hh.authorizationcode.application.AuthorizationCode.AuthorizeRequest;
 import hh.authorizationcode.application.AuthorizationCode.CodeGrant;
 import hh.authorizationcode.application.AuthorizationCode.ClientInfo;
+import hh.catalog.application.CatalogMigrations;
+import hh.catalog.application.CatalogService;
 import hh.directory.application.DirectoryMigrations;
 import hh.directory.application.DirectoryService;
 import hh.gateway.interfaces.RequestGuard;
 import hh.gateway.state.JdbcGatewayStateStore;
+import hh.pools.application.BindingService;
+import hh.pools.application.JdbcPoolBindingStateStore;
 import hh.refresh.application.Refresh;
 import hh.refresh.application.Refresh.ClientCredential;
 import hh.tokens.application.RsaJwtSigner;
@@ -108,10 +112,14 @@ abstract class IdentityChainBase {
     String codeSchema;
     String dirSchema;
     String gwSchema;
+    String catalogSchema;
+    String bffSchema;
+    String bindSchema;
     Tokens tokens;
     Refresh refresh;
     AuthorizationCode authorizationCode;
     DirectoryService directory;
+    CatalogService catalog;
     JdbcGatewayStateStore gatewayStore;
     final Map<String, boolean[]> subjectActive = new HashMap<>();
     Refresh.InitialGrant lastInitialGrant;
@@ -124,7 +132,10 @@ abstract class IdentityChainBase {
         codeSchema = prefix + "_code";
         dirSchema = prefix + "_dir";
         gwSchema = prefix + "_gw";
-        for (String schema : List.of(tokSchema, refSchema, codeSchema, dirSchema, gwSchema)) {
+        catalogSchema = prefix + "_cat";
+        bffSchema = prefix + "_bff";
+        bindSchema = prefix + "_bind";
+        for (String schema : List.of(tokSchema, refSchema, codeSchema, dirSchema, gwSchema, catalogSchema, bffSchema, bindSchema)) {
             execute("CREATE SCHEMA " + schema + " AUTHORIZATION " + M_USER);
         }
         Tokens.migrate(M_URL, M_USER, M_PASS, tokSchema,
@@ -135,8 +146,12 @@ abstract class IdentityChainBase {
                 Path.of(ROOT, "platform/identity/authorization-code/src/main/resources/db/migration/authcode").toString(), null);
         DirectoryMigrations.migrate(M_URL, M_USER, M_PASS, dirSchema,
                 Path.of(ROOT, "platform/identity/directory/src/main/resources/db/migration/org").toString(), null);
+        CatalogMigrations.migrate(M_URL, M_USER, M_PASS, catalogSchema,
+                Path.of(ROOT, "platform/identity/catalog/src/main/resources/db/migration/catalog").toString(), null);
         applyGatewaySchema();
-        for (String schema : List.of(tokSchema, refSchema, codeSchema, dirSchema, gwSchema)) {
+        applySqlSchema(bffSchema, "platform/identity/integration/src/main/resources/db/migration/bff/V1__bff_state.sql");
+        applySqlSchema(bindSchema, "platform/identity/pools/src/main/resources/db/migration/bindings/V1__pool_binding_state.sql");
+        for (String schema : List.of(tokSchema, refSchema, codeSchema, dirSchema, gwSchema, catalogSchema, bffSchema, bindSchema)) {
             grantRuntime(schema);
         }
         authorizationCode = AuthorizationCode.of(R_URL, R_USER, R_PASS, codeSchema, h06Registry(), (pool, login, password) -> {
@@ -172,11 +187,12 @@ abstract class IdentityChainBase {
         directory = DirectoryService.of(R_URL, R_USER, R_PASS, dirSchema,
                 (tenantId, memberId) -> new DirectoryService.RestoreEligibility(true, true, true, "integration"));
         gatewayStore = new JdbcGatewayStateStore(R_URL, R_USER, R_PASS, gwSchema);
+        catalog = CatalogService.of(R_URL, R_USER, R_PASS, catalogSchema);
     }
 
     @AfterEach
     void tearDownSchemas() {
-        for (String schema : List.of(tokSchema, refSchema, codeSchema, dirSchema, gwSchema)) {
+        for (String schema : List.of(tokSchema, refSchema, codeSchema, dirSchema, gwSchema, catalogSchema, bffSchema, bindSchema)) {
             try {
                 execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
             } catch (Exception ignored) {
@@ -236,10 +252,14 @@ abstract class IdentityChainBase {
     }
 
     private void applyGatewaySchema() throws Exception {
-        String sql = Files.readString(Path.of(ROOT,
-                "platform/gateway/src/main/resources/db/migration/gateway/V1__gateway_state.sql"), StandardCharsets.UTF_8);
+        applySqlSchema(gwSchema, "platform/gateway/src/main/resources/db/migration/gateway/V1__gateway_state.sql");
+    }
+
+    /** 按 schema 顺序执行生产迁移脚本（过滤注释行，供集成测试真实建表；不修改历史迁移文件）。 */
+    private void applySqlSchema(String schema, String relativePath) throws Exception {
+        String sql = Files.readString(Path.of(ROOT, relativePath), StandardCharsets.UTF_8);
         try (Connection connection = connect(M_URL, M_USER, M_PASS); Statement statement = connection.createStatement()) {
-            statement.execute("SET search_path TO " + gwSchema);
+            statement.execute("SET search_path TO " + schema);
             StringBuilder cleaned = new StringBuilder();
             for (String line : sql.split("\\R")) {
                 if (!line.trim().startsWith("--")) {

@@ -131,12 +131,20 @@ public final class DatabasePorts {
                     probe.next();
                 }
                 boolean autoCommit = connection.getAutoCommit();
-                connection.setAutoCommit(false);
-                try (ResultSet probe = statement.executeQuery("SELECT 1 LIMIT 1")) {
-                    probe.next();
-                } finally {
-                    connection.rollback();
-                    connection.setAutoCommit(autoCommit);
+                if (autoCommit) {
+                    // 仅在连接处于自动提交时自行开启探测事务，避免回滚调用方已开启事务中的写入
+                    connection.setAutoCommit(false);
+                    try (ResultSet probe = statement.executeQuery("SELECT 1 LIMIT 1")) {
+                        probe.next();
+                    } finally {
+                        connection.rollback();
+                        connection.setAutoCommit(true);
+                    }
+                } else {
+                    // 调用方事务内只做只读探测，不改动事务边界也不回滚
+                    try (ResultSet probe = statement.executeQuery("SELECT 1 LIMIT 1")) {
+                        probe.next();
+                    }
                 }
             } catch (SQLException error) {
                 throw new CapabilityUnavailableException("DATABASE_UNREACHABLE", error);

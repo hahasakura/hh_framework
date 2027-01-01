@@ -43,17 +43,23 @@ EXPECTED = {
     "it16IssuedTokenCompatibilityFailsClosedForLegacyAndAcceptsNew",
     "it17RefreshScopeConsistencyNoEscalation",
     "it18ProductionAssemblyStartupCheck",
+    "it19CatalogEntryLookupPowersProductionGatewayAuthority",
+    "it20MultiPoolGatewayRoutesRealPoolTokensAndIsolatesContext",
+    "it21RetentionSchedulerPurgesExpiredRequestsAndDirectoryUsesInjectedTime",
+    "it22BffSessionAndVaultPersistAcrossRestartAndUnknownResultReconcilesSafely",
+    "it23P15BindingStatePersistsAndBffProductionBindingDirectoryUsesFormalService",
 }
 DEPENDENCY_MODULES = [
     "platform/identity/tokens",
     "platform/identity/refresh",
     "platform/identity/authorization-code",
     "platform/identity/directory",
+    "platform/identity/catalog",
     "platform/identity/pools",
     "platform/gateway",
     "foundation/java/hh-auth-bff-starter",
 ]
-groups: dict[str, dict[str, dict]] = {f"IT-{n:02d}": {} for n in range(1, 19)}
+groups: dict[str, dict[str, dict]] = {f"IT-{n:02d}": {} for n in range(1, 24)}
 errors: list[str] = []
 
 

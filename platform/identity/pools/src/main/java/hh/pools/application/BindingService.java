@@ -118,13 +118,49 @@ public final class BindingService {
     private final Map<String, String> tenantNames = new LinkedHashMap<>();
     private final Map<String, String> memberTenant = new LinkedHashMap<>();
     private final Map<String, String> memberRole = new LinkedHashMap<>();
+    private final BindingStateStore stateStore;
+    private long stateRevision;
 
     public BindingService(AuthPort auth, ProviderPort provider) {
+        this(auth, provider, null);
+    }
+
+    /**
+     * R13 生产构造：注入 PostgreSQL 持久化状态端口后，所有变更同步落库并以 revision CAS 防止覆盖；
+     * stateStore 为 null 时仅保留既有纯内存语义供单元测试/参考模型使用。
+     */
+    public BindingService(AuthPort auth, ProviderPort provider, BindingStateStore stateStore) {
         if (auth == null || provider == null) {
             throw new PoolBindingException(ErrorCode.INVALID_INPUT, "dependencies required");
         }
         this.auth = auth;
         this.provider = provider;
+        this.stateStore = stateStore;
+        if (stateStore != null) {
+            BindingStateStore.Snapshot snapshot = stateStore.load();
+            if (snapshot != null) {
+                this.stateRevision = snapshot.revision();
+                if (snapshot.payload() != null && !snapshot.payload().isEmpty()) {
+                    decodeState(snapshot.payload());
+                }
+            }
+        }
+    }
+
+    /** 持久化当前状态；未配置持久化端口时为空操作。乐观版本冲突向上抛 VERSION_CONFLICT。 */
+    private void persist() {
+        if (stateStore != null) {
+            stateRevision = stateStore.save(encodeState(), stateRevision);
+        }
+    }
+
+    /** BFF/网关等生产装配只读判定：绑定已启用且允许该用户池时返回 true（不暴露内部记录与账户）。 */
+    public boolean clientPoolAllowed(String appId, String env, String clientId, String poolId) {
+        if (!token(appId) || !token(env) || !token(clientId) || !token(poolId)) {
+            return false;
+        }
+        BindingRecord rec = bindings.get(key(appId, env, clientId));
+        return rec != null && rec.status != Status.DISABLED && rec.desired.contains(poolId);
     }
 
     // ---------- API-023 / API-024 / API-082 ----------
@@ -194,6 +230,7 @@ public final class BindingService {
             result = applyGrowth(cmd, rec, desired, observed, added, removed);
         }
         rememberReceipt(cmd, result);
+        persist();
         return result;
     }
 
@@ -256,6 +293,7 @@ public final class BindingService {
             rec.checkedAt = cmd.now();
             rec.providerConfirmed = true;
             appPools.put(cmd.appId(), sortedSet(cmd.productPools()));
+            persist();
             return new BindingView(rec.appId, rec.env, rec.clientId, sortedSet(desired), sortedSet(readback),
                     PoolBinding.added(sortedSet(desired), sortedSet(observed)), PoolBinding.removed(sortedSet(desired), sortedSet(observed)),
                     rec.version, rec.status.name(), "APPLY", cmd.requestId(), cmd.now(), true);
@@ -270,6 +308,7 @@ public final class BindingService {
         rec.pendingProductPools = sortedSet(cmd.productPools());
         rec.observed = sortedSet(observed);
         rec.providerConfirmed = false;
+        persist();
         return view(rec, desired, readback == null ? observed : readback, "APPLY", cmd.requestId(), cmd.now(), false,
                 Status.PENDING_RECONCILE.name());
     }
@@ -312,6 +351,7 @@ public final class BindingService {
         }
         Set<String> postObserved = sortedSet(observedlist);
         String viewStatus = rec.pendingDesired != null ? Status.PENDING_RECONCILE.name() : rec.status.name();
+        persist();
         return new BindingView(cmd.appId(), cmd.env(), cmd.clientId(), sortedSet(desired), postObserved,
                 PoolBinding.added(sortedSet(desired), sortedSet(observed)), PoolBinding.removed(sortedSet(desired), sortedSet(observed)),
                 rec.version, viewStatus, "APPLY", cmd.requestId(), cmd.now(), rec.providerConfirmed);
@@ -349,6 +389,7 @@ public final class BindingService {
         }
         rec.observed = sortedSet(observed);
         rec.providerConfirmed = false;
+        persist();
         return view(rec, target, readback, "RECONCILE", "reconcile", now, false,
                 rec.pendingDesired != null ? Status.PENDING_RECONCILE.name() : rec.status.name());
     }
@@ -365,6 +406,7 @@ public final class BindingService {
         rec.status = rec.desired.isEmpty() ? Status.DISABLED : Status.ENABLED;
         rec.providerConfirmed = true;
         rec.checkedAt = now;
+        persist();
     }
 
     /** 禁用绑定：本地立即撤销全部授权并即时生效，再看签发模块是否确认。 */
@@ -401,6 +443,7 @@ public final class BindingService {
         } catch (RuntimeException ignored) {
             // 签发模块不可用：本地已撤销，待对账追踪确认
         }
+        persist();
         return new BindingView(appId, env, clientId, Set.of(), sortedSet(observed), Set.of(), sortedSet(before),
                 rec.version, Status.DISABLED.name(), "DISABLE", "disable", rec.checkedAt, rec.providerConfirmed);
     }
@@ -417,6 +460,7 @@ public final class BindingService {
             throw new PoolBindingException(ErrorCode.VERSION_CONFLICT, "stale expected version");
         }
         bindings.remove(k);
+        persist();
     }
 
     // ---------- 账户、成员与跨池访问隔离 ----------
@@ -434,6 +478,7 @@ public final class BindingService {
         Account account = new Account("sub-" + sha256Hex(poolId + "|" + phone).substring(0, 12), poolId, displayName);
         accountsByPoolPhone.put(k, account);
         accountsByPoolSubject.put(poolId + "|" + account.subjectId(), account);
+        persist();
         return account;
     }
 
@@ -445,6 +490,7 @@ public final class BindingService {
     public void registerTenant(String poolId, String tenantId, String name) {
         tenantNames.put(poolId + "|" + tenantId, name);
         tenantNames.put(tenantId + "|name", name);
+        persist();
     }
 
     public String tenantName(String poolId, String tenantId) {
@@ -458,6 +504,7 @@ public final class BindingService {
         }
         memberTenant.put(poolId + "|" + subjectId, tenantId);
         memberRole.put(poolId + "|" + subjectId, role);
+        persist();
     }
 
     /** 按应用/环境/客户端与池解析成员：A 指定未绑定池 Q 拒绝；禁用的绑定拒绝；猜测他池成员标识拒绝。 */
@@ -486,6 +533,7 @@ public final class BindingService {
         String sessionId = "sess-" + randomToken(18);
         PoolSession session = new PoolSession(sessionId, poolId, account.subjectId());
         sessions.put(sessionId, session);
+        persist();
         return session;
     }
 
@@ -558,6 +606,7 @@ public final class BindingService {
             throw new PoolBindingException(ErrorCode.INVALID_INPUT, "invalid pool issuer");
         }
         poolIssuers.put(poolId, issuer);
+        persist();
     }
 
     public String issuerOf(String poolId) {
@@ -571,6 +620,181 @@ public final class BindingService {
         if (expected == null || callbackIssuer == null || !expected.equals(callbackIssuer)) {
             throw new PoolBindingException(ErrorCode.ISSUER_MISMATCH, "callback issuer mismatch");
         }
+    }
+
+    // ---------- R13 状态持久化编码（仅服务端存储格式，不含凭据/密码明文） ----------
+
+    private String encodeState() {
+        StringBuilder out = new StringBuilder("v1\n");
+        for (BindingRecord rec : bindings.values()) {
+            out.append("B\t").append(encField(rec.appId)).append('\t').append(encField(rec.env)).append('\t')
+                    .append(encField(rec.clientId)).append('\t').append(encSet(rec.productPools)).append('\t')
+                    .append(encSet(rec.desired)).append('\t').append(encNullableSet(rec.pendingDesired)).append('\t')
+                    .append(encNullableSet(rec.pendingProductPools)).append('\t').append(encSet(rec.observed)).append('\t')
+                    .append(encField(String.valueOf(rec.version))).append('\t')
+                    .append(encField(rec.status.name())).append('\t')
+                    .append(encField(rec.checkedAt == null ? null : String.valueOf(rec.checkedAt.toEpochMilli()))).append('\t')
+                    .append(rec.providerConfirmed ? '1' : '0').append('\n');
+        }
+        for (Map.Entry<String, BindingView> receipt : receiptsByIdempotencyKey.entrySet()) {
+            out.append("R\t").append(encField(receipt.getKey())).append('\t').append(encView(receipt.getValue())).append('\n');
+        }
+        for (Map.Entry<String, Set<String>> app : appPools.entrySet()) {
+            out.append("A\t").append(encField(app.getKey())).append('\t').append(encSet(app.getValue())).append('\n');
+        }
+        for (Map.Entry<String, Account> account : accountsByPoolPhone.entrySet()) {
+            Account value = account.getValue();
+            out.append("U\t").append(encField(value.poolId())).append('\t').append(encField(account.getKey()
+                    .substring(value.poolId().length() + 1))).append('\t').append(encField(value.subjectId())).append('\t')
+                    .append(encField(value.displayName())).append('\n');
+        }
+        for (Map.Entry<String, PoolSession> session : sessions.entrySet()) {
+            PoolSession value = session.getValue();
+            out.append("S\t").append(encField(session.getKey())).append('\t').append(encField(value.poolId())).append('\t')
+                    .append(encField(value.subjectId())).append('\n');
+        }
+        for (Map.Entry<String, String> issuer : poolIssuers.entrySet()) {
+            out.append("I\t").append(encField(issuer.getKey())).append('\t').append(encField(issuer.getValue())).append('\n');
+        }
+        for (Map.Entry<String, String> tenant : tenantNames.entrySet()) {
+            if (!tenant.getKey().contains("|name")) {
+                out.append("T\t").append(encField(tenant.getKey())).append('\t').append(encField(tenant.getValue())).append('\n');
+            }
+        }
+        for (Map.Entry<String, String> member : memberTenant.entrySet()) {
+            out.append("M\t").append(encField(member.getKey())).append('\t').append(encField(member.getValue())).append('\t')
+                    .append(encField(memberRole.get(member.getKey()))).append('\n');
+        }
+        return out.toString();
+    }
+
+    private String encView(BindingView view) {
+        return String.join("\t", encField(view.appId()), encField(view.env()), encField(view.clientId()),
+                encSet(view.desired()), encSet(view.observed()), encSet(view.added()), encSet(view.removed()),
+                encField(String.valueOf(view.version())), encField(view.status()), encField(view.mode()),
+                encField(view.requestId()), encField(view.checkedAt() == null ? null : String.valueOf(view.checkedAt().toEpochMilli())),
+                view.providerConfirmed() ? "1" : "0");
+    }
+
+    private BindingView decView(String[] f) {
+        if (f.length != 13) {
+            throw new PoolBindingException(ErrorCode.INVALID_INPUT, "invalid persisted binding view");
+        }
+        String checked = decField(f[11]);
+        return new BindingView(decField(f[0]), decField(f[1]), decField(f[2]), decSet(f[3]), decSet(f[4]),
+                decSet(f[5]), decSet(f[6]), Integer.parseInt(decField(f[7])), decField(f[8]), decField(f[9]),
+                decField(f[10]), checked == null ? null : Instant.ofEpochMilli(Long.parseLong(checked)), "1".equals(f[12]));
+    }
+
+    private void decodeState(String payload) {
+        bindings.clear();
+        receiptsByIdempotencyKey.clear();
+        appPools.clear();
+        accountsByPoolPhone.clear();
+        accountsByPoolSubject.clear();
+        poolIssuers.clear();
+        sessions.clear();
+        tenantNames.clear();
+        memberTenant.clear();
+        memberRole.clear();
+        String[] lines = payload.split("\n");
+        for (String line : lines) {
+            if (line.isEmpty() || "v1".equals(line)) {
+                continue;
+            }
+            String[] f = line.split("\t", -1);
+            switch (f[0]) {
+                case "B" -> {
+                    if (f.length != 13) {
+                        throw new PoolBindingException(ErrorCode.INVALID_INPUT, "invalid persisted binding");
+                    }
+                    BindingRecord rec = new BindingRecord(decField(f[1]), decField(f[2]), decField(f[3]));
+                    rec.productPools = sortedSet(decSet(f[4]));
+                    rec.desired = sortedSet(decSet(f[5]));
+                    rec.pendingDesired = decNullableSet(f[6]);
+                    rec.pendingProductPools = decNullableSet(f[7]);
+                    rec.observed = sortedSet(decSet(f[8]));
+                    rec.version = Integer.parseInt(decField(f[9]));
+                    rec.status = Status.valueOf(decField(f[10]));
+                    String checked = decField(f[11]);
+                    rec.checkedAt = checked == null ? null : Instant.ofEpochMilli(Long.parseLong(checked));
+                    rec.providerConfirmed = "1".equals(f[12]);
+                    bindings.put(key(rec.appId, rec.env, rec.clientId), rec);
+                }
+                case "R" -> {
+                    if (f.length != 15) {
+                        throw new PoolBindingException(ErrorCode.INVALID_INPUT, "invalid persisted receipt");
+                    }
+                    receiptsByIdempotencyKey.put(decField(f[1]), decView(java.util.Arrays.copyOfRange(f, 2, 15)));
+                }
+                case "A" -> appPools.put(decField(f[1]), sortedSet(decSet(f[2])));
+                case "U" -> {
+                    String poolId = decField(f[1]);
+                    String phone = decField(f[2]);
+                    Account account = new Account(decField(f[3]), poolId, decField(f[4]));
+                    accountsByPoolPhone.put(poolId + "|" + phone, account);
+                    accountsByPoolSubject.put(poolId + "|" + account.subjectId(), account);
+                }
+                case "S" -> sessions.put(decField(f[1]), new PoolSession(decField(f[1]), decField(f[2]), decField(f[3])));
+                case "I" -> poolIssuers.put(decField(f[1]), decField(f[2]));
+                case "T" -> {
+                    String poolTenant = decField(f[1]);
+                    String name = decField(f[2]);
+                    tenantNames.put(poolTenant, name);
+                    int bar = poolTenant.indexOf('|');
+                    if (bar > 0) {
+                        tenantNames.put(poolTenant.substring(bar + 1) + "|name", name);
+                    }
+                }
+                case "M" -> {
+                    String memberKey = decField(f[1]);
+                    memberTenant.put(memberKey, decField(f[2]));
+                    memberRole.put(memberKey, decField(f[3]));
+                }
+                default -> throw new PoolBindingException(ErrorCode.INVALID_INPUT, "unknown persisted binding record");
+            }
+        }
+    }
+
+    private static String encField(String value) {
+        return value == null ? "~" : Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String decField(String value) {
+        return "~".equals(value) ? null : new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
+    }
+
+    private static String encSet(Set<String> values) {
+        return encNullableSet(values == null ? Set.of() : values);
+    }
+
+    private static String encNullableSet(Set<String> values) {
+        if (values == null) {
+            return "~";
+        }
+        if (values.isEmpty()) {
+            return "";
+        }
+        return String.join(",", sortedSet(values).stream().map(BindingService::encField).toList());
+    }
+
+    private static Set<String> decNullableSet(String value) {
+        if ("~".equals(value)) {
+            return null;
+        }
+        return decSet(value);
+    }
+
+    private static Set<String> decSet(String value) {
+        Set<String> result = new LinkedHashSet<>();
+        if (value == null || value.isEmpty()) {
+            return result;
+        }
+        for (String part : value.split(",")) {
+            result.add(decField(part));
+        }
+        return result;
     }
 
     // ---------- 内部工具 ----------
