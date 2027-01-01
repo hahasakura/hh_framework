@@ -1,6 +1,8 @@
 package hh.session.domain;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -369,8 +371,12 @@ public final class LogoutCoordinator {
         }
         Receipt receipt = logoutSso(actor, sidHash, returnKey);
         String key = returnKey == null || returnKey.isBlank() ? "home" : returnKey;
-        String url = callback.redirectUri() + "?receipt_id=" + receipt.receiptId()
-                + "&pending=" + receipt.pending() + "&return_key=" + key;
+        // 回调地址可能已带查询参数；对参数值编码，避免 returnKey 注入额外参数或片段
+        String base = callback.redirectUri().toString();
+        String separator = base.contains("?") ? (base.endsWith("?") || base.endsWith("&") ? "" : "&") : "?";
+        String url = base + separator + "receipt_id=" + URLEncoder.encode(receipt.receiptId(), StandardCharsets.UTF_8)
+                + "&pending=" + receipt.pending()
+                + "&return_key=" + URLEncoder.encode(key, StandardCharsets.UTF_8);
         return new EndSessionResult(url, receipt);
     }
 
