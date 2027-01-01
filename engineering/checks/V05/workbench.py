@@ -350,7 +350,7 @@ def make_handler(state: FixtureState, site_dir: Path):
                 self.end_headers()
                 return
             if path.startswith("/assets/"):
-                self._serve_file(site_dir / path.lstrip("/"))
+                self._serve_file(site_dir / path[len("/assets/"):])
                 return
             if path in ("/", "/versions", "/versions/detail", "/versions/upgrades"):
                 self._serve_file(site_dir / "index.html")
