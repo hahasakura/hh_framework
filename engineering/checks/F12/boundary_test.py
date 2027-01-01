@@ -318,6 +318,10 @@ REAL_UNITS = (
     ("identity-integration", ("hh.integration",), ("iam", "open", "auth-bff-starter")),
     # M02 消息模板与站内信（platform/messaging）归属独立消息单元，与 build/units/units.json 的 message 模块一致
     ("message", ("hh.messaging",), ()),
+    # M04 版本化审批定义（platform/approval/definition）归属工作流审批单元
+    ("workflow", ("hh.definition",), ()),
+    # M03 实时通知入口（platform/realtime）归属独立实时通知单元
+    ("realtime", ("hh.realtime",), ()),
     # 同源 BFF 启动器（foundation/java/hh-auth-bff-starter）独立成单元
     ("auth-bff-starter", ("hh.hhauthbffstarter",), ()),
 )
