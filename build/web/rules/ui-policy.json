@@ -1,0 +1,116 @@
+{
+  "version": "hh-ui-governance/1.0",
+  "ruleVersion": "hh-ui-governance/3.3.5-u09",
+  "frameworkPrefixes": ["foundation/web/"],
+  "standardPrefixes": ["platform/", "products/", "modules/", "applications/"],
+  "sandboxPrefixes": ["applications/sandbox-web/"],
+  "extensionsManifest": "build/web/rules/ui-extensions.json",
+  "scanRoots": ["foundation/web", "applications", "platform", "products", "modules", "extensions"],
+  "excludePatterns": [
+    "node_modules/",
+    "dist/",
+    "build-out/",
+    "coverage/",
+    ".umi/",
+    ".umi-production/",
+    ".vite/",
+    ".cache/",
+    "screenshots/",
+    "tests/",
+    "__tests__/"
+  ],
+  "controlAllowlist": {
+    "antd": [
+      "Alert",
+      "App",
+      "Button",
+      "ConfigProvider",
+      "Drawer",
+      "Empty",
+      "Form",
+      "Input",
+      "Modal",
+      "Result",
+      "Select",
+      "Space",
+      "Spin",
+      "Table",
+      "Tag",
+      "Tooltip",
+      "Typography"
+    ],
+    "pro": [
+      "PageContainer",
+      "ProDescriptions",
+      "ProForm",
+      "ProFormText",
+      "ProLayout",
+      "ProTable"
+    ],
+    "icons": ["ReloadOutlined"]
+  },
+  "standardAllowed": {
+    "antd": ["Alert", "App", "Button", "ConfigProvider", "Empty", "Space", "Tag"],
+    "pro": [],
+    "icons": []
+  },
+  "bypassTemplateReplacements": {
+    "antd": {
+      "Form": "HHForm",
+      "Table": "HHList",
+      "Drawer": "HHDetail",
+      "Modal": "HHConfirmDiff",
+      "Upload": "HHUpload",
+      "DatePicker": "HHForm",
+      "Input": "HHForm",
+      "Select": "HHForm"
+    },
+    "pro": {
+      "ProTable": "HHList",
+      "ProDescriptions": "HHDetail",
+      "ProForm": "HHForm",
+      "ProFormText": "HHForm",
+      "ProLayout": "HHShell",
+      "PageContainer": "HHShell"
+    },
+    "icons": {
+      "*": "HH 公共图标组件或设计变量驱动的 CSS 图标"
+    }
+  },
+  "extraUiLibraries": [
+    "@mui/*",
+    "@material-ui/*",
+    "@chakra-ui/*",
+    "@mantine/*",
+    "@emotion/*",
+    "styled-components",
+    "tailwindcss",
+    "@headlessui/*",
+    "@radix-ui/*",
+    "react-icons",
+    "lucide-react",
+    "@heroicons/*",
+    "antd-mobile",
+    "element-plus",
+    "ant-design-vue",
+    "@arco-design/*",
+    "@douyinfe/*",
+    "daisyui",
+    "bootstrap",
+    "react-bootstrap",
+    "primereact",
+    "@fluentui/*"
+  ],
+  "extraUiHeuristic": "(mui|chakra|mantine|emotion|styled-components|tailwind|headlessui|radix-ui|react-icons|lucide-react|heroicons|element-plus|design-vue|arco-design|semi-ui|fluentui|vuetify|bootstrap|daisyui|primereact|evergreen-ui)",
+  "globalStyleSelectors": [":root", "html", "body", "*", "#root"],
+  "baseline": {
+    "manifest": "build/web/rules/ui-baseline.json",
+    "protectedPrefixes": [
+      "docs/07-测试与验收/基线/",
+      "build/web/rules/ui-baseline.json",
+      "build/web/rules/ui-policy.json",
+      "build/web/rules/ui-extensions.json"
+    ]
+  },
+  "policyProtectedPrefixes": ["engineering/governance/ui/", "build/web/rules/", "engineering/ci/ui/"]
+}

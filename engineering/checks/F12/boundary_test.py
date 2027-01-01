@@ -310,11 +310,18 @@ REAL_UNITS = (
     # 业务模块归属与 build/units/units.json 一致，不增加跨单元依赖。
     ("ops", ("hh.audit", "hh.jobs"), ()),
     ("open", ("hh.gateway",), ()),
-    ("basic", ("hh.numbering",), ()),
+    # S03 编号、S01 数据字典与 S02 分层参数同属基础能力单元，不增加跨单元依赖。
+    ("basic", ("hh.numbering", "hh.dictionary", "hh.settings"), ()),
     # 文件服务模块（platform/file，P11）归属与 build/units/units.json 一致
     ("file", ("hh.file",), ()),
     # 身份链路集成装配模块（platform/identity/integration）显式声明可依赖的单元
     ("identity-integration", ("hh.integration",), ("iam", "open", "auth-bff-starter")),
+    # M02 消息模板与站内信（platform/messaging）归属独立消息单元，与 build/units/units.json 的 message 模块一致
+    ("message", ("hh.messaging",), ()),
+    # M04 版本化审批定义（platform/approval/definition）归属工作流审批单元
+    ("workflow", ("hh.definition",), ()),
+    # M03 实时通知入口（platform/realtime）归属独立实时通知单元
+    ("realtime", ("hh.realtime",), ()),
     # 同源 BFF 启动器（foundation/java/hh-auth-bff-starter）独立成单元
     ("auth-bff-starter", ("hh.hhauthbffstarter",), ()),
 )

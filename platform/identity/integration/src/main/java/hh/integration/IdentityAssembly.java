@@ -1,8 +1,12 @@
 package hh.integration;
 
+import hh.gateway.interfaces.MultiPoolRequestGuard;
+import hh.gateway.state.GatewayStateStore;
 import hh.refresh.application.Refresh;
 import hh.tokens.application.AccessTokenPort;
 import hh.tokens.application.Tokens;
+import java.time.Duration;
+import java.util.Map;
 
 /**
  * 生产装配入口：显式把 H07 公开访问令牌端口 {@link AccessTokenPort} 注入 H09 刷新域，
@@ -22,5 +26,11 @@ public final class IdentityAssembly {
             throw new IllegalArgumentException("tokens must implement AccessTokenPort");
         }
         return Refresh.of(refreshJdbcUrl, user, password, refreshSchema, clients, port, config);
+    }
+
+    /** 生产装配多池网关守卫：按池提供独立 issuer/audience/权威端口，共享同一 PostgreSQL 状态存储。 */
+    public static MultiPoolRequestGuard wireMultiPoolGuard(Map<String, MultiPoolRequestGuard.PoolEndpoint> endpoints,
+                                                           GatewayStateStore store, Duration maxStaleness) {
+        return new MultiPoolRequestGuard(endpoints, store, maxStaleness);
     }
 }

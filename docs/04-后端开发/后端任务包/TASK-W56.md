@@ -12,7 +12,7 @@ R3 · 平台负责人 / 独立安全复核人（决策 / 复核）。推荐 L3�
 
 ## 3. 前置条件
 
-W22、W53、W54、W55 已签收。正式启用后核对直接上游与实际领取记录。定义摘要为 `0ac7cf63694b5e0b39ddfd29034e3c65f34fbadb82017a946de3b168790b8b4a`。在项目根目录运行 `python docs/plan/plan.py check`、`python docs/plan/plan.py ready`、`python docs/plan/plan.py prompt W56`。核实本人、领取时间、claim_id、工具及环境，未满足即停。
+W22、W53、W54、W55 已签收。正式启用后核对直接上游与实际领取记录。定义摘要为 `b609a17536db2330d80a24102cd485d9ea7b9aa53d31989a97fef0eba9c1b8dc`。在项目根目录运行 `python docs/plan/plan.py check`、`python docs/plan/plan.py ready`、`python docs/plan/plan.py prompt W56`。核实本人、领取时间、claim_id、工具及环境，未满足即停。
 
 ## 4. 最小必要上下文
 
