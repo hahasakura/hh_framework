@@ -13,13 +13,17 @@ import hh.authorizationcode.application.AuthorizationCode;
 import hh.authorizationcode.application.AuthorizationCode.AuthorizeOutcome;
 import hh.authorizationcode.application.AuthorizationCode.AuthorizeRequest;
 import hh.authorizationcode.application.AuthorizationCode.ClientInfo;
+import hh.catalog.application.CatalogService;
+import hh.catalog.domain.Application;
 import hh.directory.application.DirectoryService;
+import hh.gateway.interfaces.MultiPoolRequestGuard;
 import hh.gateway.interfaces.RequestGuard;
 import hh.gateway.interfaces.RequestGuard.IdentityClass;
 import hh.gateway.state.GatewayAuthority.EntryView;
 import hh.gateway.state.GatewayAuthority.MemberView;
 import hh.hhauthbffstarter.application.BffSession;
 import hh.hhauthbffstarter.application.BffSession.InMemorySessionStore;
+import hh.hhauthbffstarter.application.BffSession.RenewalDecision;
 import hh.hhauthbffstarter.application.BffStarter;
 import hh.hhauthbffstarter.application.OidcClient;
 import hh.pools.application.BindingService;
@@ -28,9 +32,12 @@ import hh.pools.application.BindingService.SyncCommand;
 import hh.pools.application.BindingService.WriteOutcome;
 import hh.pools.application.BindingService.WriteRequest;
 import hh.pools.application.BindingService.WriteResult;
+import hh.pools.application.JdbcPoolBindingStateStore;
+import hh.pools.domain.PoolBinding.PoolBindingException;
 import hh.refresh.application.Refresh;
 import hh.refresh.application.Refresh.RefreshResponse;
 import hh.refresh.application.Refresh.RotateCommand;
+import hh.refresh.application.RequestRetentionScheduler;
 import hh.tokens.application.AccessTokenPort;
 import hh.tokens.application.RsaJwtSigner;
 import hh.tokens.application.Tokens;
@@ -38,14 +45,21 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -766,6 +780,272 @@ class IdentityChainTest extends IdentityChainBase {
         Refresh.InitialGrant grant = service.issueInitial(POOL_A, "u1", clientId, "openid profile",
                 H09BffRenewalPort.sharedSessionRef(POOL_A, "u1"), T0.plusSeconds(3));
         return grant.refreshToken();
+    }
+
+    // ---------- IT-19（RM09） ----------
+
+    @Test
+    void it19CatalogEntryLookupPowersProductionGatewayAuthority() {
+        TenantFixture tenant = createTenant("T1", "甲企业");
+        DirectoryService.MemberView member = addMember(tenant, POOL_A, "u1", "甲成员");
+        CatalogService.Caller manager = CatalogService.Caller.manage("owner-1", "T1");
+        catalog.importProducts(List.of(new CatalogService.ProductSpec("appA", "产品A", "owner-1", "T1",
+                List.of(POOL_A))), manager, T0);
+        Application.ClientPolicy policy = new Application.ClientPolicy("webA", "c1", "test", "BFF", "appA",
+                List.of(REDIRECT_C1), List.of("https://client.example.invalid/logout"), AUD_A,
+                List.of("openid", "profile"), List.of(POOL_A), List.of("authorization_code"));
+        catalog.saveClient("appA", "产品A", "owner-1", "T1", List.of(POOL_A), policy, 1L, manager, T0);
+        CatalogService.EntryView lookup = catalog.lookupEntry("webA");
+        assertNotNull(lookup);
+        assertEquals("appA", lookup.appId());
+        assertEquals("T1", lookup.tenantId());
+        assertTrue(lookup.enabled());
+        assertEquals(List.of(POOL_A), lookup.pools());
+        assertTrue(catalog.lookupEntry("absent-entry") == null);
+        CodeFlow flow = authorize("appA", "test", "webA", "c1", POOL_A, REDIRECT_C1, "openid profile",
+                "alice", "good-alice", "nonce-it19", T0);
+        Tokens.TokenResponse login = login(tokenRequest(flow, SECRET_C1), POOL_A, "u1", "c1", T0.plusSeconds(2));
+        String access = (String) login.body().get("access_token");
+        RequestGuard guard = new RequestGuard(ISS_A, AUD_A, new DomainGatewayAuthority(tokens, refresh, POOL_A,
+                new DirectoryMemberDirectory(directory), new CatalogEntryDirectory(catalog)), gatewayStore,
+                Duration.ofSeconds(2));
+        RequestGuard.ContextView context = guard.createContext(access, "webA", "T1", member.memberId(), tenant.orgId,
+                "tab19", T0.plusSeconds(5), Duration.ofMinutes(5));
+        assertEquals("T1", guard.submitForm(access, context.contextRef(), "tab19", 1, null, T0.plusSeconds(6)).tenantId());
+        assertGuardReason("ENTRY_FORBIDDEN", () -> guard.createContext(access, "absent-entry", "T1", member.memberId(),
+                tenant.orgId, "tab19b", T0.plusSeconds(5), Duration.ofMinutes(5)));
+        catalog.disableApp("appA", 2L, manager, T0.plusSeconds(7));
+        assertFalse(catalog.lookupEntry("webA").enabled());
+        assertGuardReason("ENTRY_FORBIDDEN", () -> guard.createContext(access, "webA", "T1", member.memberId(),
+                tenant.orgId, "tab19c", T0.plusSeconds(9), Duration.ofMinutes(5)));
+    }
+
+    // ---------- IT-20（RM10） ----------
+
+    @Test
+    void it20MultiPoolGatewayRoutesRealPoolTokensAndIsolatesContext() {
+        CodeFlow flowA = authorize("appA", "test", "webA", "c1", POOL_A, REDIRECT_C1, "openid profile",
+                "alice", "good-alice", "nonce-it20a", T0);
+        Tokens.TokenResponse loginA = login(tokenRequest(flowA, SECRET_C1), POOL_A, "u1", "c1", T0.plusSeconds(2));
+        String accessA = (String) loginA.body().get("access_token");
+        CodeFlow flowB = authorize("appB", "test", "webB", "c2", POOL_B, REDIRECT_C1, "openid profile",
+                "alice", "good-alice", "nonce-it20b", T0);
+        Tokens.TokenResponse loginB = login(tokenRequest(flowB, SECRET_C2), POOL_B, "u1", "c2", T0.plusSeconds(2));
+        String accessB = (String) loginB.body().get("access_token");
+        DomainGatewayAuthority authorityA = new DomainGatewayAuthority(tokens, refresh, POOL_A,
+                members(new MemberView("m1", "u1", POOL_A, "T1", "o1", false)),
+                entries(new EntryView("eA", "appA", "T1", "m1", "o1")));
+        DomainGatewayAuthority authorityB = new DomainGatewayAuthority(tokens, refresh, POOL_B,
+                members(new MemberView("mB", "u1", POOL_B, "T2", "o2", false)),
+                entries(new EntryView("eB", "appB", "T2", "mB", "o2")));
+        MultiPoolRequestGuard multi = IdentityAssembly.wireMultiPoolGuard(Map.of(
+                POOL_A, new MultiPoolRequestGuard.PoolEndpoint(POOL_A, ISS_A, AUD_A, authorityA),
+                POOL_B, new MultiPoolRequestGuard.PoolEndpoint(POOL_B, ISS_B, AUD_B, authorityB)),
+                gatewayStore, Duration.ofSeconds(2));
+        assertEquals(POOL_A, multi.verifyAccessToken(accessA, T0.plusSeconds(5), "openid", "c1").poolId());
+        assertEquals(POOL_B, multi.verifyAccessToken(accessB, T0.plusSeconds(5), "openid", "c2").poolId());
+        RequestGuard singleA = new RequestGuard(ISS_A, AUD_A, authorityA, gatewayStore, Duration.ofSeconds(2));
+        assertGuardReason("KEY_UNVERIFIABLE", () -> singleA.verifyAccessToken(accessB, T0.plusSeconds(5), "openid", "c2"));
+        RequestGuard.ContextView ctxA = multi.createContext(accessA, "eA", "T1", "m1", "o1", "tab20a", T0.plusSeconds(6),
+                Duration.ofMinutes(5));
+        RequestGuard.ContextView ctxB = multi.createContext(accessB, "eB", "T2", "mB", "o2", "tab20b", T0.plusSeconds(6),
+                Duration.ofMinutes(5));
+        assertEquals("T1", multi.submitForm(accessA, ctxA.contextRef(), "tab20a", 1, null, T0.plusSeconds(7)).tenantId());
+        assertEquals("T2", multi.submitForm(accessB, ctxB.contextRef(), "tab20b", 1, null, T0.plusSeconds(7)).tenantId());
+        assertGuardReason("CONTEXT_FORBIDDEN", () -> multi.submitForm(accessB, ctxA.contextRef(), "tab20a", 1, null,
+                T0.plusSeconds(8)));
+        String evilPayload = "{\"iss\":\"https://evil.invalid\",\"aud\":\"" + AUD_A + "\",\"sub\":\"u1\","
+                + "\"client_id\":\"c1\",\"jti\":\"evil-jti\",\"pool\":\"" + POOL_A + "\",\"scope\":\"openid\",\"exp\":"
+                + T0.plusSeconds(600).getEpochSecond() + ",\"token_use\":\"access\"}";
+        String evil = RequestGuard.signJwt(KEY_A.keyPair().getPrivate(), KID_A, "RS256", "at+jwt", evilPayload);
+        assertGuardReason("UNKNOWN_ISSUER", () -> multi.verifyAccessToken(evil, T0.plusSeconds(8), "openid", "c1"));
+        assertEquals("T2", multi.runInContext(accessB, ctxB.contextRef(), "tab20b", T0.plusSeconds(8),
+                () -> multi.requireTrustedContext().tenantId()));
+        assertGuardReason("CONTEXT_MISSING", () -> multi.requireTrustedContext());
+    }
+
+    // ---------- IT-21（RM12） ----------
+
+    @Test
+    void it21RetentionSchedulerPurgesExpiredRequestsAndDirectoryUsesInjectedTime() throws Exception {
+        CodeFlow flow = authorize("appA", "test", "webA", "c1", POOL_A, REDIRECT_C1, "openid profile",
+                "alice", "good-alice", "nonce-it21", T0);
+        login(tokenRequest(flow, SECRET_C1), POOL_A, "u1", "c1", T0.plusSeconds(2));
+        RefreshResponse rotated = refresh.rotate(new RotateCommand("c1", SECRET_C1, lastInitialGrant.refreshToken(),
+                "it21-req"), T0.plusSeconds(10));
+        assertEquals(200, rotated.status());
+        assertEquals(0, refresh.purgeExpiredRequests(T0.plusSeconds(11)));
+        assertEquals(1, refresh.countRows("refresh_request"));
+        Properties props = new Properties();
+        props.setProperty("user", M_USER);
+        props.setProperty("password", M_PASS);
+        try (Connection connection = DriverManager.getConnection(M_URL, props);
+             PreparedStatement update = connection.prepareStatement(
+                     "UPDATE \"" + refSchema + "\".refresh_request SET retain_until = ? WHERE request_id = ?")) {
+            update.setTimestamp(1, Timestamp.from(T0.minusSeconds(1)));
+            update.setString(2, "it21-req");
+            assertEquals(1, update.executeUpdate());
+        }
+        Instant later = T0.plus(Duration.ofDays(100));
+        RequestRetentionScheduler scheduler = new RequestRetentionScheduler(refresh, Duration.ofMillis(20),
+                Clock.fixed(later, ZoneOffset.UTC));
+        scheduler.start();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (refresh.countRows("refresh_request") > 0 && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        scheduler.close();
+        assertEquals(0, refresh.countRows("refresh_request"), "调度器应清理超过保留期的终态请求");
+        assertEquals(0, scheduler.runOnce());
+        assertThrows(IllegalArgumentException.class, () -> new RequestRetentionScheduler(refresh, Duration.ZERO,
+                Clock.fixed(later, ZoneOffset.UTC)));
+
+        TenantFixture tenant = createTenant("T21", "时效企业");
+        DirectoryService.MemberView member = directory.createMember(tenant.tenantId, null, POOL_A, "u21", "时效成员",
+                tenant.revision++, tenant.admin, T0);
+        directory.assign(tenant.tenantId, member.memberId(), tenant.orgId,
+                hh.directory.domain.Membership.AssignmentKind.PRIMARY, T0.minusSeconds(60), T0.plusSeconds(3600),
+                tenant.revision++, tenant.admin, T0);
+        DirectoryMemberDirectory adapter = new DirectoryMemberDirectory(directory);
+        assertEquals(tenant.orgId, adapter.members(POOL_A, "u21", T0.plusSeconds(100)).get(0).orgId());
+        assertEquals("-", adapter.members(POOL_A, "u21", T0.plusSeconds(7200)).get(0).orgId(),
+                "权威成员读取必须使用调用方注入的请求时间而非 wall clock");
+    }
+
+    // ---------- IT-22（RM11） ----------
+
+    @Test
+    void it22BffSessionAndVaultPersistAcrossRestartAndUnknownResultReconcilesSafely() {
+        CodeFlow flow = authorize("appA", "test", "webA", "c1", POOL_A, REDIRECT_C1, "openid profile",
+                "alice", "good-alice", "nonce-it22", T0);
+        Tokens.TokenResponse login = login(tokenRequest(flow, SECRET_C1), POOL_A, "u1", "c1", T0.plusSeconds(2));
+        String loginAccess = (String) login.body().get("access_token");
+        BffSession session = BffSession.create(POOL_A, "u1", "Alice", T0.plusSeconds(2), T0.plusSeconds(2),
+                Duration.ofMinutes(12));
+        JdbcBffSessionStore store = new JdbcBffSessionStore(R_URL, R_USER, R_PASS, bffSchema);
+        store.save(session);
+        BffSession loaded = new JdbcBffSessionStore(R_URL, R_USER, R_PASS, bffSchema).find(session.sessionId())
+                .orElseThrow();
+        assertEquals(session.csrfToken(), loaded.csrfToken());
+        assertEquals(session.expiresAt(), loaded.expiresAt());
+        assertEquals(0, loaded.credentialRevision());
+        Map<String, H09BffRenewalPort.PoolClient> clients = Map.of(POOL_A,
+                new H09BffRenewalPort.PoolClient("c1", SECRET_C1));
+        H09BffRenewalPort port = new H09BffRenewalPort(refresh, tokens, clients, Duration.ofMinutes(10),
+                Duration.ofSeconds(600), new JdbcCredentialVault(R_URL, R_USER, R_PASS, bffSchema));
+        port.issued(loaded, loginAccess, null, "openid profile", T0.plusSeconds(2));
+        assertNotNull(new JdbcCredentialVault(R_URL, R_USER, R_PASS, bffSchema).load(session.sessionId()));
+        BffSession stale = new JdbcBffSessionStore(R_URL, R_USER, R_PASS, bffSchema).find(session.sessionId())
+                .orElseThrow();
+        Instant due = loaded.expiresAt().minusSeconds(599);
+        H09BffRenewalPort restartedPort = new H09BffRenewalPort(refresh, tokens, clients, Duration.ofMinutes(10),
+                Duration.ofSeconds(600), new JdbcCredentialVault(R_URL, R_USER, R_PASS, bffSchema));
+        RenewalDecision renewed = restartedPort.renew(loaded, due);
+        assertEquals(RenewalDecision.Action.RENEW, renewed.action(), String.valueOf(renewed.reason()));
+        assertTrue(loaded.applyRenewal(loaded.credentialRevision(), renewed.newExpiresAt(), due));
+        new JdbcBffSessionStore(R_URL, R_USER, R_PASS, bffSchema).save(loaded);
+        BffSession reloaded = new JdbcBffSessionStore(R_URL, R_USER, R_PASS, bffSchema).find(session.sessionId())
+                .orElseThrow();
+        assertEquals(1, reloaded.credentialRevision());
+        assertEquals(renewed.newExpiresAt(), reloaded.expiresAt());
+        H09BffRenewalPort.ServerCredentials rotatedCreds = new JdbcCredentialVault(R_URL, R_USER, R_PASS, bffSchema)
+                .load(session.sessionId());
+        assertNotNull(rotatedCreds);
+        assertNotEquals(loginAccess, rotatedCreds.accessToken());
+        RequestGuard guard = gateway(members(new MemberView("m1", "u1", POOL_A, "T1", "o1", false)),
+                entries(new EntryView("e1", "appA", "T1", "m1", "o1")));
+        assertEquals("u1", guard.verifyAccessToken(rotatedCreds.accessToken(), due.plusSeconds(1), "openid", "c1").subject());
+        // 落后副本持同代次旧快照不能覆盖已续期会话
+        assertTrue(stale.applyRenewal(0, stale.expiresAt().plusSeconds(10000), due));
+        new JdbcBffSessionStore(R_URL, R_USER, R_PASS, bffSchema).save(stale);
+        BffSession afterStaleSave = new JdbcBffSessionStore(R_URL, R_USER, R_PASS, bffSchema).find(session.sessionId())
+                .orElseThrow();
+        assertEquals(1, afterStaleSave.credentialRevision());
+        assertEquals(renewed.newExpiresAt(), afterStaleSave.expiresAt());
+        // 响应未知（504）：记录待对账 request_id；重启后下次续期向 H09 对账，已应用但凭据丢失则安全终结并撤销
+        Instant secondDue = reloaded.expiresAt().minusSeconds(599);
+        refresh.injectLoseResponseAfterCommitOnce();
+        RenewalDecision unknown = restartedPort.renew(reloaded, secondDue);
+        assertEquals(RenewalDecision.Action.KEEP, unknown.action());
+        assertEquals("H09_UNKNOWN_RESULT", unknown.reason());
+        JdbcCredentialVault vaultAfterUnknown = new JdbcCredentialVault(R_URL, R_USER, R_PASS, bffSchema);
+        assertNotNull(vaultAfterUnknown.pending(session.sessionId()));
+        H09BffRenewalPort restartedAgain = new H09BffRenewalPort(refresh, tokens, clients, Duration.ofMinutes(10),
+                Duration.ofSeconds(600), new JdbcCredentialVault(R_URL, R_USER, R_PASS, bffSchema));
+        RenewalDecision reconciled = restartedAgain.renew(reloaded, secondDue.plusSeconds(1));
+        assertEquals(RenewalDecision.Action.END, reconciled.action());
+        assertEquals("H09_UNKNOWN_APPLIED_RELOGIN_REQUIRED", reconciled.reason());
+        assertTrue(refresh.session(POOL_A, "u1").revoked());
+        assertTrue(new JdbcCredentialVault(R_URL, R_USER, R_PASS, bffSchema).load(session.sessionId()) == null);
+    }
+
+    // ---------- IT-23（RM13） ----------
+
+    @Test
+    void it23P15BindingStatePersistsAndBffProductionBindingDirectoryUsesFormalService() {
+        Map<String, Set<String>> configured = new LinkedHashMap<>();
+        BindingService.ProviderPort provider = new BindingService.ProviderPort() {
+            @Override
+            public List<String> read(String appId, String env, String clientId) {
+                return List.copyOf(configured.getOrDefault(appId + "|" + env + "|" + clientId, Set.of()));
+            }
+
+            @Override
+            public WriteResult write(WriteRequest request) {
+                configured.put(request.appId() + "|" + request.env() + "|" + request.clientId(),
+                        new java.util.TreeSet<>(request.desiredPools()));
+                return new WriteResult(WriteOutcome.CONFIRMED);
+            }
+        };
+        BindingService.AuthPort auth = actor -> "admin".equals(actor);
+        BindingService first = new BindingService(auth, provider,
+                new JdbcPoolBindingStateStore(R_URL, R_USER, R_PASS, bindSchema));
+        assertEquals(1, first.sync(new SyncCommand("admin", "appA", "test", "c1", Set.of("P"), Set.of("P"),
+                Mode.APPLY, 0, "sync-1", "req-1", T0)).version());
+        BindingService.Account account = first.registerAccount("P", "13800000001", "P-alice");
+        first.registerTenant("P", "T1", "甲企业");
+        first.addMember("P", "T1", account.subjectId(), "member");
+        first.registerPoolIssuer("P", ISS_A);
+        BindingService.PoolSession poolSession = first.login("P", "13800000001", "appA", "test", "c1");
+        BindingService restarted = new BindingService(auth, provider,
+                new JdbcPoolBindingStateStore(R_URL, R_USER, R_PASS, bindSchema));
+        assertTrue(restarted.clientPoolAllowed("appA", "test", "c1", "P"));
+        assertFalse(restarted.clientPoolAllowed("appA", "test", "c1", "Q"));
+        assertEquals("P-alice", restarted.resolveLogin("appA", "test", "c1", "P", "13800000001").displayName());
+        assertEquals(account.subjectId(), restarted.reuseSession("appA", "test", "c1", poolSession.sessionId()));
+        assertEquals("T1", restarted.tenantOf("P", account.subjectId()));
+        assertEquals("member", restarted.roleOf("P", account.subjectId()));
+        assertEquals(ISS_A, restarted.issuerOf("P"));
+        assertEquals("甲企业", restarted.tenantName("P", "T1"));
+        assertTrue(restarted.membersOf("P").contains(account.subjectId()));
+        assertEquals(1, restarted.getBinding("admin", "appA", "test", "c1", "req-check", T0.plusSeconds(5)).version());
+        BindingService third = new BindingService(auth, provider,
+                new JdbcPoolBindingStateStore(R_URL, R_USER, R_PASS, bindSchema));
+        restarted.registerTenant("P", "T2", "乙企业");
+        PoolBindingException conflict = assertThrows(PoolBindingException.class,
+                () -> third.registerTenant("P", "T3", "丙企业"));
+        assertEquals("VERSION_CONFLICT", conflict.errorCode().name());
+        P15PoolBindingDirectory directory = new P15PoolBindingDirectory(restarted,
+                Map.of("c1", new P15PoolBindingDirectory.ClientBinding("appA", "test")));
+        assertTrue(directory.clientPoolBound("P", "c1"));
+        assertFalse(directory.clientPoolBound("Q", "c1"));
+        assertFalse(directory.clientPoolBound("P", "unknown-client"));
+        // BFF 生产装配注入 P15 目录：未绑定客户端在登录发起/回调入口即被拒绝，不进入 OIDC 发现或换码
+        BffStarter.Config deniedConfig = new BffStarter.Config(PUBLIC_ORIGIN,
+                Map.of("p", new BffStarter.PoolConfig(POOL_A, ISS_A, "unbound-client", SECRET_C1, "/bff/p/callback")),
+                Set.of(TRUSTED_REMOTE), Set.of("bff.example.invalid"), Set.of(PUBLIC_ORIGIN), Set.of("/"),
+                Duration.ofMinutes(30), Duration.ofMinutes(2));
+        H09BffRenewalPort bffRenewal = new H09BffRenewalPort(refresh, tokens,
+                Map.of(POOL_A, new H09BffRenewalPort.PoolClient("c1", SECRET_C1)), Duration.ofMinutes(10),
+                Duration.ofSeconds(600));
+        BffStarter deniedBff = new BffStarter(deniedConfig, new OidcClient(),
+                new JdbcBffSessionStore(R_URL, R_USER, R_PASS, bffSchema), bffRenewal, directory);
+        BffStarter.Response loginDenied = deniedBff.beginLogin("p", "/", T0.plusSeconds(10));
+        assertEquals(403, loginDenied.status());
+        assertTrue(loginDenied.body().contains("POOL_BINDING_DENIED"), loginDenied.body());
+        BffStarter.Response callbackDenied = deniedBff.callback("p", Map.of("state", "x"), T0.plusSeconds(10));
+        assertEquals(403, callbackDenied.status());
+        assertTrue(callbackDenied.body().contains("POOL_BINDING_DENIED"), callbackDenied.body());
     }
 }
 

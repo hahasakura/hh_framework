@@ -1,0 +1,8 @@
+/* 反例二：标准页面声明全局选择器覆盖主题。 */
+:root {
+  --hh-color-primary: #ff0000;
+}
+
+body {
+  color: #111111 !important;
+}

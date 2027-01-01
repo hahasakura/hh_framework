@@ -50,6 +50,14 @@ public interface GatewayAuthority {
     /** 按用户池 + 主体返回全部企业成员身份（同一主体可在多个企业拥有成员身份）。 */
     List<MemberView> members(String poolId, String subject);
 
+    /**
+     * 带请求时间的成员权威读取：默认委托无时间重载以兼容既有适配器；
+     * 生产适配器应覆盖本方法，按调用方请求时间判定成员/组织分配有效期并与网关缓存时间基准一致。
+     */
+    default List<MemberView> members(String poolId, String subject, Instant now) {
+        return members(poolId, subject);
+    }
+
     /** 按入口标识返回入口登记信息；未知返回 null。 */
     EntryView entry(String entryId);
 }

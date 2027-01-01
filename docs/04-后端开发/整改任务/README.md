@@ -45,13 +45,21 @@ H06/H07/H08/H09/P02/P06/P15 及其直接依赖公共模块之间的契约不一�
 | RM01 | 已修复/已验证（本地复核） | `.hh-evidence/RM01/` | H07+P06 真实测试委托运行通过；未独立签收（受阻） |
 | RM02 | 已修复/已验证（本地复核） | `.hh-evidence/RM02/` | H09 + 跨模块 IT 真实运行通过；未独立签收（受阻） |
 | RM03 | 已修复/已验证（本地复核） | `.hh-evidence/RM03/` | H09 真实库对账测试通过；未独立签收（受阻） |
-| RM04 | 已修复主体/已验证（本地复核） | `.hh-evidence/RM04/` | P06 + 跨模块 IT 真实运行通过；遗留 RM09/RM10/RM12；未独立签收（受阻） |
-| RM05 | 已修复/已验证（本地复核） | `.hh-evidence/RM05/` | P02 + 跨模块 IT 真实运行通过；遗留 RM11；未独立签收（受阻） |
-| RM06 | 已补全/已验证（本地复核） | `.hh-evidence/RM06/` | IT-01..IT-18 真实 PostgreSQL 全部通过；未独立签收（受阻） |
+| RM04 | 已修复/已验证（本地复核） | `.hh-evidence/RM04/` | P06 + 跨模块 IT 真实运行通过；遗留 RM09/RM10/RM12 已由第二轮修复；未独立签收（受阻） |
+| RM05 | 已修复/已验证（本地复核） | `.hh-evidence/RM05/` | P02 + 跨模块 IT 真实运行通过；遗留 RM11 已由第二轮修复；未独立签收（受阻） |
+| RM06 | 已补全/已验证（本地复核） | `.hh-evidence/RM06/` | IT-01..IT-23 真实 PostgreSQL 全部通过（含第二轮 RM09–RM13 场景）；未独立签收（受阻） |
 | RM07 | 已修复/已验证（本地复核） | `.hh-evidence/RM07/` | 统一入口与检查器防绕过审计/自检通过；未独立签收（受阻） |
 | RM08 | 已复查/已交付（本地复核） | `.hh-evidence/RM08/` | 复查清单 F-01..F-11、W-01..W-03 与最终汇总报告；未独立签收（受阻） |
 
-复查新增待办卡（`status=pending`、`enabled=false`，未实施）：RM09 应用入口权威查询与生产装配、RM10 网关多池/多签发方装配、RM11 BFF 会话与刷新凭据持久化及未知结果对账、RM12 刷新请求清理调度与权威时间注入、RM13 P15 绑定持久化与 BFF 装配。
+第二轮已实施并本地验证（`status=claimed`）：
+
+| 整改卡 | 状态 | 证据 | 说明 |
+|---|---|---|---|
+| RM09 | 已修复/已验证（本地复核） | `.hh-evidence/RM09/` | CatalogService.lookupEntry + CatalogEntryDirectory 生产入口适配器；IT-19 通过；未独立签收（受阻） |
+| RM10 | 已修复/已验证（本地复核） | `.hh-evidence/RM10/` | MultiPoolRequestGuard 多池/多签发方路由装配；IT-20 双池真实令牌通过；未独立签收（受阻） |
+| RM11 | 已修复/已验证（本地复核） | `.hh-evidence/RM11/` | JdbcBffSessionStore/JdbcCredentialVault 持久化与未知结果对账；IT-22 通过；未独立签收（受阻） |
+| RM12 | 已修复/已验证（本地复核） | `.hh-evidence/RM12/` | RequestRetentionScheduler 调度器与请求时间注入；IT-21 通过；未独立签收（受阻） |
+| RM13 | 已修复/已验证（本地复核） | `.hh-evidence/RM13/` | BindingStateStore + JdbcPoolBindingStateStore 持久化与 BFF P15 绑定目录；IT-23 通过；未独立签收（受阻） |
 
 未修改 `docs/plan/progress.json`，未生成 `run.sig`/`approval.sig`，没有任何任务登记为 DONE。详见 `代码复查清单.md` 与 `最终汇总报告.md`。
 

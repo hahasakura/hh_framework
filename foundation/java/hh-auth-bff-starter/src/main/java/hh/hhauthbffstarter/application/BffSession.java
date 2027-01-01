@@ -49,6 +49,24 @@ public final class BffSession {
                 now, now.plus(ttl), randomToken(24));
     }
 
+    /** 从服务端持久化存储恢复会话（仅由受信任的 SessionStore 适配器调用，禁止从 Cookie/前端字段恢复）。 */
+    public static BffSession restore(String sessionId, String poolId, String subject, String displayName,
+                                     Instant authTime, Instant createdAt, Instant lastSeenAt, Instant expiresAt,
+                                     String csrfToken, boolean invalidated, int credentialRevision) {
+        if (sessionId == null || sessionId.isBlank() || poolId == null || poolId.isBlank()
+                || subject == null || subject.isBlank() || authTime == null || createdAt == null
+                || lastSeenAt == null || expiresAt == null || csrfToken == null || csrfToken.isBlank()
+                || credentialRevision < 0) {
+            throw new IllegalArgumentException("invalid persisted session");
+        }
+        BffSession restored = new BffSession(sessionId, poolId, subject, displayName == null ? "" : displayName,
+                authTime, createdAt, expiresAt, csrfToken);
+        restored.lastSeenAt = lastSeenAt;
+        restored.invalidated = invalidated;
+        restored.credentialRevision = credentialRevision;
+        return restored;
+    }
+
     public String sessionId() {
         return sessionId;
     }

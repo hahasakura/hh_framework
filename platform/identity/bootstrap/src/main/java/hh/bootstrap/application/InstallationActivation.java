@@ -93,6 +93,8 @@ public final class InstallationActivation {
         families.put(user, f);
         refreshIndex.put(refreshToken, user);
         everIssued.put(refreshToken, user);
+        // 登记家族曾签发的令牌，供旧令牌重用检测定位并撤销整族
+        issuedTokens.computeIfAbsent(user, k -> new LinkedHashSet<>()).add(refreshToken);
         return sid;
     }
 
@@ -120,6 +122,7 @@ public final class InstallationActivation {
         f.currentRefresh = next;
         refreshIndex.put(next, user);
         everIssued.put(next, user);
+        issuedTokens.computeIfAbsent(user, k -> new LinkedHashSet<>()).add(next);
         return next;
     }
 
@@ -127,9 +130,6 @@ public final class InstallationActivation {
     public synchronized void detectReuse(String oldToken, Instant now) {
         String user = refreshIndex.get(oldToken);
         if (user != null) return; // 仍有效不算重用
-        for (Family f : families.values()) {
-            if (f.currentRefresh.startsWith("rt-" + f.user + "-")) continue;
-        }
         // 已失效令牌：找到对应家族（按用户名前缀无法定位时遍历已知用户当前令牌非 oldToken 的族）
         for (Family f : families.values()) {
             if (!f.currentRefresh.equals(oldToken) && tokensEverIssuedContain(f, oldToken)) {

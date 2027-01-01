@@ -307,7 +307,8 @@ public final class Factors {
         if (lockedUntil != null && now.isBefore(lockedUntil)) {
             return deny(outcome, ErrorCode.TOO_MANY_ATTEMPTS, "CHALLENGE", "TOO_MANY_ATTEMPTS", "-");
         }
-        FactorView active = activeFactor(connection, req.poolId(), req.subject());
+        String activeType = "VERIFY".equals(req.purpose()) ? req.factorType() : null;
+        FactorView active = activeFactor(connection, req.poolId(), req.subject(), activeType);
         String proofFor = "VERIFY".equals(req.purpose()) ? active == null ? null : active.factorId() : null;
         if (proofFor == null && "VERIFY".equals(req.purpose())) {
             return deny(outcome, ErrorCode.NO_ACTIVE_FACTOR, "GUIDANCE", "INDEPENDENT_VERIFICATION", "-");
@@ -579,11 +580,23 @@ public final class Factors {
     }
 
     private FactorView activeFactor(Connection connection, String poolId, String subject) throws SQLException {
-        try (PreparedStatement query = connection.prepareStatement("SELECT factor_id, pool_id, subject, factor_type, label, "
+        return activeFactor(connection, poolId, subject, null);
+    }
+
+    private FactorView activeFactor(Connection connection, String poolId, String subject, String factorType)
+            throws SQLException {
+        // 多因子并存时按类型匹配待验证因子，并固定排序保证选择确定
+        String sql = "SELECT factor_id, pool_id, subject, factor_type, label, "
                 + "status, version, replaced_by, created_at FROM " + table("mfa_factor")
-                + " WHERE pool_id = ? AND subject = ? AND status = 'ACTIVE' FOR UPDATE")) {
+                + " WHERE pool_id = ? AND subject = ? AND status = 'ACTIVE'"
+                + (factorType == null ? "" : " AND factor_type = ?")
+                + " ORDER BY created_at, factor_id FOR UPDATE";
+        try (PreparedStatement query = connection.prepareStatement(sql)) {
             query.setString(1, poolId);
             query.setString(2, subject);
+            if (factorType != null) {
+                query.setString(3, factorType);
+            }
             try (ResultSet rs = query.executeQuery()) {
                 if (!rs.next()) {
                     return null;

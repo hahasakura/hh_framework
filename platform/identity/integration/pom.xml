@@ -10,6 +10,7 @@
     <dependency><groupId>hh</groupId><artifactId>hh-identity-refresh</artifactId><version>0.1.0</version></dependency>
     <dependency><groupId>hh</groupId><artifactId>hh-identity-authorization-code</artifactId><version>0.1.0</version></dependency>
     <dependency><groupId>hh</groupId><artifactId>hh-identity-directory</artifactId><version>0.1.0</version></dependency>
+    <dependency><groupId>hh</groupId><artifactId>hh-identity-catalog</artifactId><version>0.1.0</version></dependency>
     <dependency><groupId>hh</groupId><artifactId>hh-identity-pools</artifactId><version>0.1.0</version></dependency>
     <dependency><groupId>hh</groupId><artifactId>hh-gateway</artifactId><version>0.1.0</version></dependency>
     <dependency><groupId>hh</groupId><artifactId>hh-auth-bff-starter</artifactId><version>0.1.0</version></dependency>
