@@ -3,11 +3,10 @@ import { Button, Input } from 'antd';
 import {
   CONFLICT_MESSAGE,
   EMPTY_CHANGES_MESSAGE,
-  MAX_ERROR_LENGTH,
   REASON_REQUIRED_MESSAGE,
   canConfirmChanges,
+  classifyFailure,
   hasConflict,
-  normalizeError,
   type DiffItem,
 } from './formModel';
 import './components.css';
@@ -51,8 +50,8 @@ export default function HHConfirmDiff({ changes, blocked = false, onConfirm, onC
     try {
       await onConfirm(reason.trim());
     } catch (failure) {
-      const text = failure instanceof Error ? failure.message : String(failure ?? '提交失败');
-      setError(normalizeError(text).slice(0, MAX_ERROR_LENGTH));
+      // 与 HHForm 保持一致，兼容 Error 与接口错误对象，避免展示 [object Object]
+      setError(classifyFailure(failure).message || '提交失败');
     } finally {
       busyRef.current = false;
       setBusy(false);

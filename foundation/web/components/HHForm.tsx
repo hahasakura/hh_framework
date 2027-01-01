@@ -128,13 +128,14 @@ export default function HHForm({
   const hasConflict = conflict || status === 'conflict';
   const conflictRecoverable = hasConflict && Boolean(onReload);
 
-  useEffect(() => {
-    // 外部冲突解除后恢复可提交状态
-    if (!conflict && status === 'conflict') {
+  const handleReload = () => {
+    // 点击重新加载时结束内部冲突态；外部 conflict 仍以受控 prop 为准
+    if (status === 'conflict') {
       setStatus('idle');
       setMessage('');
     }
-  }, [conflict, status]);
+    onReload?.();
+  };
 
   const optionsById = useMemo(() => {
     const map: Record<string, FieldDef['options']> = {};
@@ -226,7 +227,7 @@ export default function HHForm({
           <div className="hh-form-error" role="alert">
             <span>{CONFLICT_MESSAGE}</span>
             {conflictRecoverable ? (
-              <Button className="hh-btn" onClick={() => onReload?.()}>
+              <Button className="hh-btn" onClick={handleReload}>
                 重新加载
               </Button>
             ) : null}
