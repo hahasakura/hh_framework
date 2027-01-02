@@ -324,6 +324,8 @@ REAL_UNITS = (
     ("realtime", ("hh.realtime",), ()),
     # 同源 BFF 启动器（foundation/java/hh-auth-bff-starter）独立成单元
     ("auth-bff-starter", ("hh.hhauthbffstarter",), ()),
+    # R03 发布的 Java 接入包（foundation/java/platform-sdk）只依赖 JDK，独立成单元且不依赖内部单元
+    ("platform-sdk", ("hh.platformsdk",), ()),
 )
 
 # 允许直接引用 HTTP 客户端的单元：BFF Starter 需访问外部 OIDC issuer，不属于模块间回环调用
