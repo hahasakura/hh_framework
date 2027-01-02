@@ -291,6 +291,62 @@ public final class AuthorizationCode {
         });
     }
 
+    /**
+     * 已完成密码与二次认证（如 MFA）后的授权码签发：调用方必须已校验该 requestRef 对应的登录主体，
+     * 本方法仅校验请求状态与时限、消费请求并签发一次性授权码（不再重复校验密码）。
+     */
+    public AuthorizeOutcome completeLoginAfterVerification(String requestRef, String principal, Instant now) {
+        if (requestRef == null || principal == null || principal.isBlank() || now == null) {
+            throw new AuthorizationCodeException(ErrorCode.INVALID_INPUT, "requestRef and principal required");
+        }
+        return tx(c -> {
+            RequestRow req = lockRequest(c, requestRef);
+            if (req == null) {
+                throw new AuthorizationCodeException(ErrorCode.REQUEST_NOT_FOUND, "request not found");
+            }
+            if (!"PENDING".equals(req.status)) {
+                throw new AuthorizationCodeException(ErrorCode.REQUEST_NOT_PENDING, "request not pending");
+            }
+            String issuer = req.issuer;
+            if (!now.isBefore(req.expiresAt)) {
+                finishRequest(c, requestRef, "ERROR", "expired", null, now);
+                insertEvent(c, requestRef, "AUTHORIZE", "ERROR", "REQUEST_EXPIRED", now);
+                return new AuthorizeOutcome(redirectError(req.redirectUri, "login_required", req.state, issuer), null,
+                        requestRef, null);
+            }
+            finishRequest(c, requestRef, "CODE_ISSUED", null, principal, now);
+            String code = newToken();
+            try (PreparedStatement insert = c.prepareStatement(
+                    "INSERT INTO " + t("auth_code") + " (code_hash, request_ref, app_id, env, entry_id, client_id, "
+                            + "pool_id, principal_id, redirect_uri, scope, nonce, code_challenge, code_challenge_method, "
+                            + "issuer, status, issued_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'S256', ?, "
+                            + "'ACTIVE', ?, ?)")) {
+                insert.setString(1, sha256Hex(code));
+                insert.setString(2, requestRef);
+                insert.setString(3, req.appId);
+                insert.setString(4, req.env);
+                insert.setString(5, req.entryId);
+                insert.setString(6, req.clientId);
+                insert.setString(7, req.poolId);
+                insert.setString(8, principal);
+                insert.setString(9, req.redirectUri);
+                insert.setString(10, req.scope);
+                if (req.nonce == null) {
+                    insert.setNull(11, Types.VARCHAR);
+                } else {
+                    insert.setString(11, req.nonce);
+                }
+                insert.setString(12, req.codeChallenge);
+                insert.setString(13, issuer);
+                insert.setTimestamp(14, Timestamp.from(now));
+                insert.setTimestamp(15, Timestamp.from(now.plus(codeTtl)));
+                insert.executeUpdate();
+            }
+            insertEvent(c, requestRef, "LOGIN", "SUCCESS", "CODE_ISSUED", now);
+            return new AuthorizeOutcome(redirectSuccess(req.redirectUri, code, req.state, issuer), null, requestRef, null);
+        });
+    }
+
     /** 用户在表单/同意页拒绝：事务标记 DENIED，仅返回 error、state、iss。 */
     public AuthorizeOutcome denyAuthorization(String requestRef, Instant now) {
         return tx(c -> {
