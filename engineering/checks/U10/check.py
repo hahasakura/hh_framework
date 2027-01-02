@@ -9,10 +9,12 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +35,12 @@ def add(groups: dict[str, dict], group: str, name: str, ok: bool, detail: str) -
     }
 
 
-def run_command(command: list[str], timeout: int = 900) -> subprocess.CompletedProcess[str]:
+def run_command(
+    command: list[str],
+    timeout: int = 900,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    merged_env = {**os.environ, **env} if env else None
     return subprocess.run(
         command,
         cwd=str(ROOT),
@@ -41,6 +48,7 @@ def run_command(command: list[str], timeout: int = 900) -> subprocess.CompletedP
         text=True,
         encoding="utf-8",
         errors="replace",
+        env=merged_env,
         timeout=timeout,
     )
 
@@ -406,16 +414,37 @@ def main() -> int:
                     str(out_dir),
                     "--rounds",
                     "1",
-                ]
+                ],
+                # 两个漂移反例并行执行时各分一半 CPU 核数，避免过度争用影响截图稳定性。
+                env={"HH_VISUAL_CONCURRENCY": str(max(1, (os.cpu_count() or 1) // 2))},
             )
             payload = parse_engine(proc)
             return proc.returncode, payload, out_dir
 
         if locked_ok:
+            def safe_mutation(name: str, old: str, new: str) -> tuple[int, dict[str, Any], Path] | Exception:
+                try:
+                    return run_mutation(name, old, new)
+                except Exception as exc:  # noqa: BLE001
+                    return exc
+
+            # 位置与行距两个漂移反例相互独立，各自使用独立夹具副本与输出目录，并行执行缩短等待。
+            mutation_specs = {
+                "position": ("--primary-offset-x: 0px;", "--primary-offset-x: 12px;"),
+                "line-height": ("--fixture-line-height: 26px;", "--fixture-line-height: 34px;"),
+            }
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                mutation_futures = {
+                    name: pool.submit(safe_mutation, name, old, new)
+                    for name, (old, new) in mutation_specs.items()
+                }
+                mutation_results = {name: future.result() for name, future in mutation_futures.items()}
+
             try:
-                rc, payload, out_dir = run_mutation(
-                    "position", "--primary-offset-x: 0px;", "--primary-offset-x: 12px;"
-                )
+                position_result = mutation_results["position"]
+                if isinstance(position_result, Exception):
+                    raise position_result
+                rc, payload, out_dir = position_result
                 drift_errors = [item for item in payload.get("errors") or [] if item.get("code") == "DIFF_DETECTED"]
                 diff_files_exist = bool(drift_errors) and all(
                     Path(str(item.get("diff") or "")).is_file()
@@ -444,9 +473,10 @@ def main() -> int:
                 add(groups, "AC02", "AC02-position-change-detected", False, f"位置漂移验证异常：{exc}")
 
             try:
-                rc, payload, out_dir = run_mutation(
-                    "line-height", "--fixture-line-height: 26px;", "--fixture-line-height: 34px;"
-                )
+                line_result = mutation_results["line-height"]
+                if isinstance(line_result, Exception):
+                    raise line_result
+                rc, payload, out_dir = line_result
                 drift_errors = [item for item in payload.get("errors") or [] if item.get("code") == "DIFF_DETECTED"]
                 diff_files_exist = bool(drift_errors) and all(
                     Path(str(item.get("diff") or "")).is_file()
