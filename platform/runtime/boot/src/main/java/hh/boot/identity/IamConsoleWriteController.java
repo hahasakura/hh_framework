@@ -216,6 +216,39 @@ public class IamConsoleWriteController {
                 enabling ? "已启用应用：" + app : "已停用应用：" + app);
     }
 
+    @PostMapping("/console/policies")
+    public ResponseEntity<String> createPolicy(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "subjectId", required = false) String subjectId,
+            @RequestParam(value = "actionId", required = false) String actionId) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.POLICY_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String subject = trim(subjectId);
+        String action = trim(actionId);
+        return run(actor(guard), "policy.create", subject + ":" + action,
+                () -> policy.addMemberPolicy(subject, action),
+                "已新增授权策略：" + subject + " → " + action);
+    }
+
+    @PostMapping("/console/policies/toggle")
+    public ResponseEntity<String> togglePolicy(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "policyId", required = false) String policyId,
+            @RequestParam(value = "enable", required = false) String enable) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.POLICY_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String id = trim(policyId);
+        boolean enabling = "true".equalsIgnoreCase(enable) || "1".equals(enable);
+        return run(actor(guard), "policy.toggle", id, () -> policy.toggle(id, enabling),
+                enabling ? "已启用策略：" + id : "已停用策略：" + id);
+    }
+
     // ---------- 校验与响应辅助 ----------
 
     private record Guard(ResponseEntity<String> error, IamPortalSession.PortalSession session) {

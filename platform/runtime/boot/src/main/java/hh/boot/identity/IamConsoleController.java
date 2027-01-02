@@ -2,6 +2,7 @@ package hh.boot.identity;
 
 import hh.catalog.application.CatalogService;
 import hh.directory.application.DirectoryService;
+import hh.policy.domain.DecisionService;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -66,7 +67,7 @@ public class IamConsoleController {
                 .append("<form method=\"post\" action=\"/console/logout\" class=\"row-form\">")
                 .append("<button type=\"submit\" class=\"logout\">退出登录</button></form></div>")
                 .append("<h1>HH IAM 管理台</h1>")
-                .append("<p class=\"sub\">数据来自 hh-test PostgreSQL：DirectoryService（iam_org）与 CatalogService（iam_catalog）；写操作经 P07 DecisionService 授权决策（console.access / directory:manage / catalog:manage / credential:manage）；操作记录写入 iam_audit.audit_event。</p>");
+                .append("<p class=\"sub\">数据来自 hh-test PostgreSQL：DirectoryService（iam_org）、CatalogService（iam_catalog）、授权策略（iam_policy.policy_row）与操作审计（iam_audit.audit_event）；写操作经 P07 DecisionService 授权决策（console.access / directory:manage / catalog:manage / credential:manage / policy:manage）。</p>");
         if (msg != null && !msg.isBlank()) {
             b.append("<div class=\"flash ").append("1".equals(okFlag) ? "ok" : "err").append("\">")
                     .append(esc(msg)).append("</div>");
@@ -210,6 +211,51 @@ public class IamConsoleController {
                 .append("<button type=\"submit\" class=\"small\">登记应用</button></form>");
         b.append("</div>");
 
+        // ---------- 授权策略（P07，持久化 iam_policy.policy_row） ----------
+        List<DecisionService.PolicyRow> policies = policy.list();
+        String policyTenant = tenants.isEmpty() ? IamDirectoryConsole.DEMO_TENANT : tenants.get(0).tenantId();
+        List<DirectoryService.MemberView> policyMembers = console.members(policyTenant);
+        b.append("<div class=\"card\"><h2>授权策略（P07 · iam_policy.policy_row）<span class=\"count\">")
+                .append(policies.size()).append("</span></h2>")
+                .append("<p class=\"muted\">策略持久化在 PostgreSQL（TENANT_ALL 范围、含起不含止）；内置管理员策略不可停用；变更后即时重载决策引擎。</p>");
+        if (policies.isEmpty()) {
+            b.append("<p class=\"muted\">暂无授权策略</p>");
+        } else {
+            b.append("<table><thead><tr><th>策略标识</th><th>主体</th><th>资源</th><th>动作</th><th>范围</th><th>有效期（UTC+8）</th><th>修订</th><th>启用</th><th>操作</th></tr></thead><tbody>");
+            for (DecisionService.PolicyRow row : policies) {
+                b.append("<tr><td>").append(esc(row.policyId())).append("</td><td>").append(esc(row.subjectKind()))
+                        .append(" / ").append(esc(row.subjectId())).append("</td><td>").append(esc(row.resourceId()))
+                        .append("</td><td>").append(esc(row.actionId())).append("</td><td>").append(esc(row.kind().name()))
+                        .append("</td><td>").append(AUDIT_TIME.format(row.startsAt())).append(" ~ ")
+                        .append(AUDIT_TIME.format(row.endsAt())).append("</td><td>").append(row.revision())
+                        .append("</td><td>").append(row.enabled() ? "是" : "否").append("</td><td>");
+                if (policy.isBuiltinAdminPolicy(row.policyId())) {
+                    b.append("<span class=\"muted\">内置</span>");
+                } else {
+                    b.append("<form method=\"post\" action=\"/console/policies/toggle\" class=\"row-form\">")
+                            .append(hidden("csrf", csrf)).append(hidden("policyId", row.policyId()))
+                            .append(hidden("enable", row.enabled() ? "false" : "true"))
+                            .append("<button type=\"submit\" class=\"small").append(row.enabled() ? " danger" : "")
+                            .append("\">").append(row.enabled() ? "停用" : "启用").append("</button></form>");
+                }
+                b.append("</td></tr>");
+            }
+            b.append("</tbody></table>");
+        }
+        b.append("<form class=\"op-form\" method=\"post\" action=\"/console/policies\">")
+                .append(hidden("csrf", csrf))
+                .append("<span class=\"op-title\">新增授权策略</span>")
+                .append("<label>成员主体<select name=\"subjectId\">").append(memberSubjectOptions(policyMembers)).append("</select></label>")
+                .append("<label>动作<select name=\"actionId\">")
+                .append("<option value=\"console.access\">console.access（访问管理台）</option>")
+                .append("<option value=\"directory:manage\">directory:manage（目录管理）</option>")
+                .append("<option value=\"catalog:manage\">catalog:manage（应用目录管理）</option>")
+                .append("<option value=\"credential:manage\">credential:manage（成员凭据管理）</option>")
+                .append("<option value=\"policy:manage\">policy:manage（策略管理）</option>")
+                .append("</select></label>")
+                .append("<button type=\"submit\" class=\"small\">新增策略</button></form>");
+        b.append("</div>");
+
         // ---------- 操作审计（iam_audit.audit_event，最近 50 条） ----------
         List<IamAuditLog.Event> events = audit.recent(50);
         b.append("<div class=\"card\"><h2>操作审计（最近 50 条）<span class=\"count\">").append(events.size()).append("</span></h2>");
@@ -252,6 +298,19 @@ public class IamConsoleController {
             }
             options.append("<option value=\"").append(esc(member.memberId())).append("\">")
                     .append(esc(member.displayName())).append("（").append(esc(member.principalId())).append("）</option>");
+        }
+        return options.toString();
+    }
+
+    private static String memberSubjectOptions(List<DirectoryService.MemberView> members) {
+        StringBuilder options = new StringBuilder();
+        for (DirectoryService.MemberView member : members) {
+            if (!"ACTIVE".equals(member.status())) {
+                continue;
+            }
+            String subject = member.poolId() + "/" + member.principalId();
+            options.append("<option value=\"").append(esc(subject)).append("\">")
+                    .append(esc(member.displayName())).append("（").append(esc(subject)).append("）</option>");
         }
         return options.toString();
     }
