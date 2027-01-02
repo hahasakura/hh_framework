@@ -326,6 +326,8 @@ REAL_UNITS = (
     ("auth-bff-starter", ("hh.hhauthbffstarter",), ()),
     # R03 发布的 Java 接入包（foundation/java/platform-sdk）只依赖 JDK，独立成单元且不依赖内部单元
     ("platform-sdk", ("hh.platformsdk",), ()),
+    # X06 AI 知识检索授权边界（platform/ai）独立成单元，不依赖内部单元
+    ("ai-retrieval", ("hh.ai",), ()),
 )
 
 # 允许直接引用 HTTP 客户端的单元：BFF Starter 需访问外部 OIDC issuer，不属于模块间回环调用
