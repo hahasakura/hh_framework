@@ -1,5 +1,6 @@
 package hh.platformsdk.api;
 
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Base64;
@@ -90,9 +91,12 @@ public final class PlatformClient {
         verifierStore.put(state, verifier);
         stateStore.put(state, "PENDING");
         Map<String, String> out = new LinkedHashMap<>();
-        out.put("authorizeUrl", config.issuer() + "/authorize?response_type=code&client_id=" + config.clientId()
-                + "&redirect_uri=" + config.redirectUri() + "&scope=" + config.scopes()
-                + "&state=" + state + "&code_challenge=" + challenge + "&code_challenge_method=S256");
+        // 对授权端点查询参数逐项编码，避免空格或特殊字符破坏 URL 或注入额外参数
+        String issuer = config.issuer().replaceAll("/+$", "");
+        out.put("authorizeUrl", issuer + "/authorize?response_type=code&client_id=" + encode(config.clientId())
+                + "&redirect_uri=" + encode(config.redirectUri()) + "&scope=" + encode(config.scopes())
+                + "&state=" + encode(state) + "&code_challenge=" + encode(challenge)
+                + "&code_challenge_method=S256");
         out.put("state", state);
         out.put("codeChallenge", challenge);
         out.put("codeChallengeMethod", "S256");
@@ -101,10 +105,12 @@ public final class PlatformClient {
 
     public Map<String, String> handleCallback(PublicConfig config, ServerSecrets secrets, String state, String code) {
         validatePublicConfig(config, secrets);
-        if (blank(state) || !stateStore.containsKey(state)) throw new SdkException("CSRF_STATE_INVALID");
+        if (blank(state)) throw new SdkException("CSRF_STATE_INVALID");
         if (blank(code)) throw new SdkException("CODE_REQUIRED");
+        // 原子消费 state，确保并发回调只能成功一次，随后再取对应 verifier
+        if (stateStore.remove(state) == null) throw new SdkException("CSRF_STATE_INVALID");
         String verifier = verifierStore.remove(state);
-        stateStore.remove(state);
+        if (blank(verifier)) throw new SdkException("CSRF_STATE_INVALID");
         Map<String, String> form = new LinkedHashMap<>();
         form.put("grant_type", "authorization_code");
         form.put("code", code);
@@ -124,24 +130,28 @@ public final class PlatformClient {
         if (blank(refreshToken)) throw new SdkException("REFRESH_TOKEN_REQUIRED");
         Object lock = refreshLocks.computeIfAbsent(refreshToken, k -> new Object());
         synchronized (lock) {
-            String current = session.get("refresh_token");
-            if (!Objects.equals(refreshToken, current)) {
-                // 其他线程已完成轮换，直接复用最新会话，避免重复刷新
-                Map<String, String> existing = new LinkedHashMap<>(session);
-                existing.remove("client_secret");
-                return Map.copyOf(existing);
+            try {
+                String current = session.get("refresh_token");
+                if (!Objects.equals(refreshToken, current)) {
+                    // 其他线程已完成轮换，直接复用最新会话，避免重复刷新
+                    Map<String, String> existing = new LinkedHashMap<>(session);
+                    existing.remove("client_secret");
+                    return Map.copyOf(existing);
+                }
+                Map<String, String> form = new LinkedHashMap<>();
+                form.put("grant_type", "refresh_token");
+                form.put("refresh_token", refreshToken);
+                form.put("client_id", config.clientId());
+                form.put("client_secret", secrets.clientSecret());
+                Map<String, String> next = transport.tokenRequest(form);
+                session.putAll(next);
+                Map<String, String> out = new LinkedHashMap<>(session);
+                out.remove("client_secret");
+                return Map.copyOf(out);
+            } finally {
+                // 无论成功或异常都清理刷新锁，避免失败请求留下永久条目
+                refreshLocks.remove(refreshToken, lock);
             }
-            Map<String, String> form = new LinkedHashMap<>();
-            form.put("grant_type", "refresh_token");
-            form.put("refresh_token", refreshToken);
-            form.put("client_id", config.clientId());
-            form.put("client_secret", secrets.clientSecret());
-            Map<String, String> next = transport.tokenRequest(form);
-            session.putAll(next);
-            refreshLocks.remove(refreshToken);
-            Map<String, String> out = new LinkedHashMap<>(session);
-            out.remove("client_secret");
-            return Map.copyOf(out);
         }
     }
 
@@ -200,4 +210,8 @@ public final class PlatformClient {
     }
 
     private static boolean blank(String v) { return v == null || v.isBlank(); }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8);
+    }
 }
