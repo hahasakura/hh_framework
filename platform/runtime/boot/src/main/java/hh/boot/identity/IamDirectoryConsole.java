@@ -112,24 +112,24 @@ public class IamDirectoryConsole {
         DirectoryService.Caller admin = DirectoryService.Caller.tenantAdmin("console-seed", DEMO_TENANT,
                 "directory:manage");
         if (findOrg("总部") == null) {
-            directory.createOrg(DEMO_TENANT, ROOT_ORG, "总部", revision(), admin, now);
+            directory.createOrg(DEMO_TENANT, ROOT_ORG, "总部", revision(DEMO_TENANT), admin, now);
         }
         DirectoryService.OrgView hq = findOrg("总部");
         if (findOrg("平台研发部") == null) {
-            directory.createOrg(DEMO_TENANT, hq.orgId(), "平台研发部", revision(), admin, now);
+            directory.createOrg(DEMO_TENANT, hq.orgId(), "平台研发部", revision(DEMO_TENANT), admin, now);
         }
         if (findOrg("安全与运维部") == null) {
-            directory.createOrg(DEMO_TENANT, hq.orgId(), "安全与运维部", revision(), admin, now);
+            directory.createOrg(DEMO_TENANT, hq.orgId(), "安全与运维部", revision(DEMO_TENANT), admin, now);
         }
         if (directory.listMembers(DEMO_TENANT).isEmpty()) {
             DirectoryService.MemberView adminMember = directory.createMember(DEMO_TENANT, null, "default", "admin",
-                    "平台管理员", revision(), admin, now);
+                    "平台管理员", revision(DEMO_TENANT), admin, now);
             DirectoryService.MemberView member = directory.createMember(DEMO_TENANT, null, "default", "zhangsan",
-                    "张三", revision(), admin, now);
+                    "张三", revision(DEMO_TENANT), admin, now);
             directory.assign(DEMO_TENANT, adminMember.memberId(), hq.orgId(),
-                    Membership.AssignmentKind.PRIMARY, now, null, revision(), admin, now);
+                    Membership.AssignmentKind.PRIMARY, now, null, revision(DEMO_TENANT), admin, now);
             directory.assign(DEMO_TENANT, member.memberId(), hq.orgId(),
-                    Membership.AssignmentKind.PRIMARY, now, null, revision(), admin, now);
+                    Membership.AssignmentKind.PRIMARY, now, null, revision(DEMO_TENANT), admin, now);
         }
         CatalogService.Caller manager = CatalogService.Caller.with("console-seed", DEMO_TENANT, "catalog:manage");
         if (apps().isEmpty()) {
@@ -146,16 +146,100 @@ public class IamDirectoryConsole {
     }
 
     /** 目录写操作使用 iam_org.directory_revision.version 作为 expectedVersion。 */
-    private long revision() {
+    private long revision(String tenantId) {
         try (Connection connection = DriverManager.getConnection(jdbcUrl, dbUser, dbPassword);
              PreparedStatement query = connection.prepareStatement(
                      "SELECT version FROM iam_org.directory_revision WHERE tenant_id = ?")) {
-            query.setString(1, DEMO_TENANT);
+            query.setString(1, tenantId);
             try (ResultSet rs = query.executeQuery()) {
                 return rs.next() ? rs.getLong(1) : 1L;
             }
         } catch (SQLException failure) {
             throw new IllegalStateException("directory revision unavailable", failure);
         }
+    }
+
+    // ---------- 管理台写操作（P03 目录 / P04 应用目录，按目录修订号做版本 CAS） ----------
+
+    public DirectoryService.OrgView createOrg(String tenantId, String parentId, String name) {
+        return directory.createOrg(tenantId, parentId, name, revision(tenantId), directoryAdmin(tenantId),
+                Instant.now());
+    }
+
+    public DirectoryService.MemberView createMember(String tenantId, String poolId, String principalId,
+                                                    String displayName) {
+        return createMember(tenantId, poolId, principalId, displayName, null);
+    }
+
+    /** 新增成员；若指定初始主职组织（orgId），同一流程内授予 PRIMARY 任职（成员创建后必须有主职才能调岗）。 */
+    public DirectoryService.MemberView createMember(String tenantId, String poolId, String principalId,
+                                                    String displayName, String orgId) {
+        boolean withOrg = orgId != null && !orgId.isBlank() && !"-".equals(orgId);
+        if (withOrg && directory.listOrgs(tenantId).stream().noneMatch(o -> o.orgId().equals(orgId))) {
+            throw new DirectoryService.DirectoryException(DirectoryService.ErrorCode.ORG_NOT_FOUND,
+                    "org not found in tenant: " + orgId);
+        }
+        DirectoryService.MemberView member = directory.createMember(tenantId, null, poolId, principalId, displayName,
+                revision(tenantId), directoryAdmin(tenantId), Instant.now());
+        if (withOrg) {
+            assign(tenantId, member.memberId(), orgId, Membership.AssignmentKind.PRIMARY);
+        }
+        return member;
+    }
+
+    /** 分配兼职任职（PART_TIME）。 */
+    public DirectoryService.AssignmentView assignPartTime(String tenantId, String memberId, String orgId) {
+        return assign(tenantId, memberId, orgId, Membership.AssignmentKind.PART_TIME);
+    }
+
+    /** 授予主职任职（PRIMARY）：无在任主职时可用于给新成员设置初始主职；已有主职重叠由领域层拒绝。 */
+    public DirectoryService.AssignmentView assignPrimary(String tenantId, String memberId, String orgId) {
+        return assign(tenantId, memberId, orgId, Membership.AssignmentKind.PRIMARY);
+    }
+
+    private DirectoryService.AssignmentView assign(String tenantId, String memberId, String orgId,
+                                                   Membership.AssignmentKind kind) {
+        Instant now = Instant.now();
+        return directory.assign(tenantId, memberId, orgId, kind, now, null, revision(tenantId),
+                directoryAdmin(tenantId), now);
+    }
+
+    /** 调整主职：关闭旧主职并开启新主职（同组织或已失效时由领域层拒绝）。 */
+    public DirectoryService.MemberView transferPrimary(String tenantId, String memberId, String orgId) {
+        Instant now = Instant.now();
+        return directory.transferPrimary(tenantId, memberId, orgId, now, revision(tenantId), directoryAdmin(tenantId),
+                now);
+    }
+
+    /** 停用成员：清理其任职并置为 DISABLED。 */
+    public DirectoryService.MemberView dismissMember(String tenantId, String memberId) {
+        Instant now = Instant.now();
+        return directory.dismissMember(tenantId, memberId, now, revision(tenantId), directoryAdmin(tenantId), now);
+    }
+
+    public CatalogService.ImportResult createApp(String appId, String name, String ownerId, String tenantId,
+                                                 String poolId) {
+        List<String> pools = poolId == null || poolId.isBlank() ? List.of("default") : List.of(poolId.trim());
+        return catalog.importProducts(List.of(new CatalogService.ProductSpec(appId, name, ownerId, tenantId, pools)),
+                CatalogService.Caller.with("console-admin", tenantId, "catalog:manage"), Instant.now());
+    }
+
+    /** 启用/停用应用：按当前版本做乐观锁，停用会提升目录代次。 */
+    public CatalogService.AppView toggleApp(String tenantId, String appId, boolean enable) {
+        CatalogService.Caller viewer = CatalogService.Caller.with("console-admin", tenantId,
+                "catalog:manage", "resource:view");
+        CatalogService.AppView app = catalog.getApp(appId, viewer);
+        Instant now = Instant.now();
+        if (enable) {
+            return catalog.enableApp(appId, app.version(), CatalogService.Caller.with("console-admin", tenantId,
+                    "catalog:manage"), now);
+        }
+        catalog.disableApp(appId, app.version(), CatalogService.Caller.with("console-admin", tenantId,
+                "catalog:manage"), now);
+        return catalog.getApp(appId, viewer);
+    }
+
+    private static DirectoryService.Caller directoryAdmin(String tenantId) {
+        return DirectoryService.Caller.tenantAdmin("console-admin", tenantId, "directory:manage");
     }
 }

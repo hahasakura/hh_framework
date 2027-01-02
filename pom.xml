@@ -23,6 +23,7 @@
     <module>platform/identity/credentials</module>
     <module>platform/identity/directory</module>
     <module>platform/identity/catalog</module>
+    <module>platform/identity/policy</module>
     <module>platform/runtime/boot</module>
   </modules>
 </project>

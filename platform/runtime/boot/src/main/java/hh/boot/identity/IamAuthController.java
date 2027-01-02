@@ -1,8 +1,12 @@
 package hh.boot.identity;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
+import java.util.Base64;
 import java.util.Deque;
 import java.util.Locale;
 import java.util.Map;
@@ -123,6 +127,17 @@ public class IamAuthController {
         endSession(sessionToken);
         return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.SET_COOKIE, clearedCookie().toString()).body("{\"ok\":true}");
+    }
+
+    /** 管理台表单 CSRF 令牌：由会话令牌派生，写操作表单需回传并在服务端比对。 */
+    public static String csrfToken(String sessionToken) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest((sessionToken + "|hh-console-csrf").getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+        } catch (NoSuchAlgorithmException failure) {
+            throw new IllegalStateException("sha-256 unavailable", failure);
+        }
     }
 
     // ---------- 内部辅助 ----------

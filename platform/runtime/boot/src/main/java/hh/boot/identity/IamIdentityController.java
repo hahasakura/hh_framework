@@ -44,7 +44,7 @@ public class IamIdentityController {
         }
         String body = """
                 <h1>HH IAM 身份认证</h1>
-                <p class="sub">已接入 H06 授权码（PKCE）、H07 令牌、H03 凭据校验、管理台会话与令牌撤销，issuer 为 https://iam.hahasakura.com。</p>
+                <p class="sub">已接入 H06 授权码（PKCE）、H07 令牌、H03 凭据校验、管理台会话与令牌撤销、目录与应用管理台写操作及授权决策校验，issuer 为 https://iam.hahasakura.com。</p>
                 <div class="card">
                   <h2>IAM 管理台</h2>
                   <p><a class="btn" href="/console">进入 IAM 管理台（需管理员登录）</a></p>
@@ -66,11 +66,12 @@ public class IamIdentityController {
                     <li>GET /oauth2/end-session（单点退出：吊销会话令牌并清理管理台会话）</li>
                     <li>GET /console/login、POST /console/logout（管理台登录与退出）</li>
                     <li>POST /v1/auth/login、GET /v1/auth/session、POST /v1/auth/logout（同源 BFF 会话接口）</li>
+                    <li>GET /console 及 POST /console/orgs、/console/members、/console/assignments、/console/members/transfer、/console/members/dismiss、/console/apps、/console/apps/toggle（管理台读写，需会话 + CSRF + P07 决策授权）</li>
                   </ul>
                 </div>
                 <div class="card">
                   <h2>尚未装配</h2>
-                  <p class="muted">/v1/auth/start、/v1/auth/callback（OIDC BFF 流程）、/v1/contexts、/v1/apps/save、/v1/bindings/sync、刷新令牌（H09）、MFA（H08）、角色授权与写操作（P05/P07/P08/U08）等</p>
+                  <p class="muted">/v1/auth/start、/v1/auth/callback（OIDC BFF 流程）、/v1/contexts、/v1/apps/save、/v1/bindings/sync、刷新令牌（H09）、MFA（H08）、P05 授权批次持久化、P07 策略持久化与角色管理、P10 审计、机器身份（H10）、前端接入（U06–U08）等</p>
                 </div>
                 """;
         return html(200, page("HH IAM 身份认证", body));
