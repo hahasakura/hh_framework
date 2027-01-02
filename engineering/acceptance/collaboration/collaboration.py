@@ -1,481 +1,439 @@
 #!/usr/bin/env python3
-"""M07 验收消息与审批复用：契约级本地验收夹具。
+"""TASK-M07 验收消息与审批复用入口。
 
-以合成调用方、两级定义 v1/v2、两名审批人与同序号重复事件建立独立夹具，验证：
-- AC01：重建（模拟 K8s 重新调度）后历史、未读数量和待办正确；不同调用方同名对象互不串读；
-- AC02：停用审批模块后站内信仍可独立工作，通知停用时审批可独立完成，且不依赖行业表/状态/枚举。
+编排两类真实运行并产出可复核的结构化结果：
+1. 独立运行：分别执行 M02/M03/M04/M05/M06 真实 Maven/JUnit 测试，解析 surefire 用例数；
+2. 组合运行：编译并启动真实 JVM 夹具 `CollaborationProbe` 与 `MessagingOnlyProbe`。
+   组合夹具只通过各上游模块公开入口组装（不复制领域规则、不建业务聚合），
+   分两个独立 JVM 进程完成阶段一执行与阶段二重放，验证重新调度后的历史、未读与待办；
+   MessagingOnlyProbe 的运行时类路径只包含 messaging 与 realtime，
+   以真实“审批模块不可用/停用”验证站内信可独立工作。
 
-说明：本入口在本地以合成样本验证公开契约语义，不连接 K8s 集群；真实集群链路与独立签收列为未验证限制。
+合成样本：两级审批定义 v1/v2、两名审批人、调用方同名对象与同序号重复事件。
+本入口只做本地复核，不修改 progress.json，不写入签名或正式验收结论。
 """
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+COLLAB_DIR = Path(__file__).resolve().parent
+EXCLUDED_PARTS = {"target", "node_modules", "dist", "__pycache__", ".git", ".hh-tmp"}
+
+MODULES = [
+    {
+        "id": "M02",
+        "name": "messaging",
+        "group": "AC02",
+        "case": "independent-m02-messaging-tests",
+        "pom": "platform/messaging/pom.xml",
+        "classes": "platform/messaging/target/classes",
+    },
+    {
+        "id": "M03",
+        "name": "realtime",
+        "group": "AC02",
+        "case": "independent-m03-realtime-tests",
+        "pom": "platform/realtime/pom.xml",
+        "classes": "platform/realtime/target/classes",
+    },
+    {
+        "id": "M04",
+        "name": "definition",
+        "group": "AC01",
+        "case": "independent-m04-definition-tests",
+        "pom": "platform/approval/definition/pom.xml",
+        "classes": "platform/approval/definition/target/classes",
+    },
+    {
+        "id": "M05",
+        "name": "runtime",
+        "group": "AC01",
+        "case": "independent-m05-runtime-tests",
+        "pom": "platform/approval/runtime/pom.xml",
+        "classes": "platform/approval/runtime/target/classes",
+    },
+    {
+        "id": "M06",
+        "name": "approval-integration",
+        "group": "AC02",
+        "case": "independent-m06-approval-workbench-tests",
+        "pom": "platform/approval/integration/pom.xml",
+        "classes": "platform/approval/integration/target/classes",
+    },
+]
+
+# 生产源码禁止出现行业表、行业状态/业务枚举，以及跨模块反向依赖
+INDUSTRY_PATTERNS = [
+    re.compile(r"订单|工单|发票|合同|库存|商品|物流|采购|会员卡"),
+    re.compile(r"\b(?:t_order|order_item|sales_order|invoice_item|ticket_order)\b", re.I),
+    re.compile(r"\b(?:OrderStatus|OrderState|InvoiceStatus|TicketStatus|ContractStatus|BusinessEnum)\b"),
+]
+STORAGE_PATTERNS = [
+    re.compile(r"\b(?:jdbc|JdbcTemplate|@Table|@Entity|SELECT\s+.+\s+FROM)\b", re.I),
+    re.compile(r"\b(?:tableName|table_name)\b", re.I),
+]
+MODULE_SCAN = [
+    ("messaging", "platform/messaging/src/main/java", ("hh.approval", "hh.runtime", "hh.definition")),
+    ("realtime", "platform/realtime/src/main/java", ("hh.approval", "hh.runtime", "hh.definition", "hh.messaging")),
+    ("approval-definition", "platform/approval/definition/src/main/java", ("hh.messaging", "hh.realtime")),
+    ("approval-runtime", "platform/approval/runtime/src/main/java", ("hh.messaging", "hh.realtime")),
+    ("approval-integration", "platform/approval/integration/src/main/java", ("hh.messaging", "hh.realtime")),
+]
 
 
-class DomainError(RuntimeError):
-    def __init__(self, code: str):
-        super().__init__(code)
-        self.code = code
+def _jdk_tool(name: str) -> str:
+    """优先使用 JAVA_HOME 下的 JDK 工具，保证与 Maven 使用同一 Java 21 运行时。"""
+    filename = name + (".exe" if os.name == "nt" else "")
+    home = os.environ.get("JAVA_HOME", "")
+    if home:
+        candidate = Path(home) / "bin" / filename
+        if candidate.is_file():
+            return str(candidate)
+    found = shutil.which(name)
+    if found:
+        return found
+    raise FileNotFoundError(f"未找到 {name}，请配置 JAVA_HOME")
 
 
-@dataclass
-class Caller:
-    tenant: str
-    subject: str
-    permissions: Set[str] = field(default_factory=set)
+def _maven_command(pom: str) -> list[str]:
+    if os.name == "nt":
+        return ["cmd", "/c", "mvnw.cmd", "-B", "-q", "-f", pom, "clean", "test"]
+    return ["./mvnw", "-B", "-q", "-f", pom, "clean", "test"]
 
 
-@dataclass
-class Receipt:
-    ok: bool
-    code: str
-    request_id: str
-    data: Dict[str, Any] = field(default_factory=dict)
+def _command_text(argv: list[str]) -> str:
+    return " ".join(argv)
 
 
-class CollaborationRuntime:
-    """消息中心 + 两级审批引擎的契约级运行时（可重建）。"""
+def _ensure_dirs() -> None:
+    for entry in ("engineering/acceptance/collaboration", "engineering/checks/M07"):
+        (ROOT / entry).mkdir(parents=True, exist_ok=True)
 
-    def __init__(self) -> None:
-        self.seq = 0
-        self.disabled: Set[str] = set()
-        # 站内信：按收件人隔离，按 seq 去重
-        self.messages: Dict[str, List[Dict[str, Any]]] = {}
-        self.message_seen: Set[tuple] = set()
-        self.read_state: Dict[str, Set[str]] = {}
-        # 审批定义：definition_id -> {version, status, steps}
-        self.definitions: Dict[str, Dict[str, Any]] = {}
-        # 审批实例
-        self.instances: Dict[str, Dict[str, Any]] = {}
-        # 幂等业务键： (tenant, subject, business_key) -> instance_id
-        self.start_keys: Dict[tuple, str] = {}
-        # 事件去重： (tenant, instance_id, seq, action) -> 结果
-        self.event_log: Dict[tuple, Dict[str, Any]] = {}
-        # 权限： (tenant, subject) -> set(permissions)
-        self.grants: Dict[tuple, Set[str]] = {}
-        # 审计
-        self.audit: List[Dict[str, Any]] = []
-        # 持久账本（重建时恢复）
-        self.ledger: List[Dict[str, Any]] = []
 
-    def _next(self, prefix: str) -> str:
-        self.seq += 1
-        return f"{prefix}-{self.seq}"
-
-    # -- 模块开关 -----------------------------------------------------------
-    def _require(self, module: str) -> None:
-        if module in self.disabled:
-            raise DomainError("MODULE_DISABLED")
-
-    # -- 权限 ---------------------------------------------------------------
-    def grant(self, tenant: str, subject: str, permissions: Set[str]) -> None:
-        self.grants.setdefault((tenant, subject), set()).update(permissions)
-
-    def revoke(self, tenant: str, subject: str, permission: str) -> None:
-        self.grants.get((tenant, subject), set()).discard(permission)
-
-    def _can(self, caller: Caller, permission: str) -> bool:
-        return permission in self.grants.get((caller.tenant, caller.subject), set())
-
-    # -- 站内信 -------------------------------------------------------------
-    def publish_message(self, tenant: str, recipient: str, summary: str, seq: int,
-                        ref: Optional[str] = None) -> Dict[str, Any]:
-        """发布站内信：同收件人同序号重复事件只落一条，乱序到达按 seq 排序。"""
-        key = (tenant, recipient, seq)
-        if key in self.message_seen:
-            return {"deduplicated": True, "seq": seq}
-        self.message_seen.add(key)
-        msg = {"id": self._next("msg"), "tenant": tenant, "recipient": recipient,
-               "summary": summary, "seq": seq, "read": False, "ref": ref}
-        self.messages.setdefault(f"{tenant}:{recipient}", []).append(msg)
-        self.ledger.append({"kind": "message", "id": msg["id"], "tenant": tenant, "recipient": recipient,
-                            "summary": summary, "seq": seq, "ref": ref})
-        return {"deduplicated": False, "message_id": msg["id"], "seq": seq}
-
-    def _messages_for(self, caller: Caller) -> List[Dict[str, Any]]:
-        key = f"{caller.tenant}:{caller.subject}"
-        items = sorted(self.messages.get(key, []), key=lambda m: (m["seq"], m["id"]))
-        read = self.read_state.setdefault(key, set())
-        for msg in items:
-            msg["read"] = msg["id"] in read
-        return items
-
-    def _messages_list(self, caller: Caller, params: Dict[str, Any]) -> Dict[str, Any]:
-        self._require("message")
-        if not self._can(caller, "message.read"):
-            raise DomainError("FORBIDDEN")
-        items = self._messages_for(caller)
-        after = params.get("after")
-        if after is not None:
-            items = [m for m in items if m["seq"] > after]
-        unread = sum(1 for m in items if not m["read"])
-        cursor = items[-1]["seq"] if items else (after or 0)
-        return {"items": [{"id": m["id"], "summary": m["summary"], "seq": m["seq"], "read": m["read"]}
-                          for m in items],
-                "unread": unread, "cursor": cursor, "total": len(items)}
-
-    def _messages_read(self, caller: Caller, params: Dict[str, Any]) -> Dict[str, Any]:
-        self._require("message")
-        if not self._can(caller, "message.read"):
-            raise DomainError("FORBIDDEN")
-        key = f"{caller.tenant}:{caller.subject}"
-        target = next((m for m in self.messages.get(key, []) if m["id"] == params.get("message_id")), None)
-        if target is None:
-            raise DomainError("NOT_FOUND")
-        self.read_state.setdefault(key, set()).add(target["id"])
-        unread = sum(1 for m in self._messages_for(caller) if not m["read"])
-        return {"unread": unread}
-
-    # -- 审批定义 -----------------------------------------------------------
-    def change_definition(self, caller: Caller, params: Dict[str, Any]) -> Dict[str, Any]:
-        self._require("approval")
-        if not self._can(caller, "definition.manage"):
-            raise DomainError("FORBIDDEN")
-        definition_id = str(params.get("definition_id"))
-        action = params.get("action")
-        expected = params.get("expected_version")
-        current = self.definitions.get(definition_id)
-        current_version = current["version"] if current else 0
-        if expected != current_version:
-            raise DomainError("VERSION_CONFLICT")
-        if action == "DRAFT":
-            steps = params.get("steps") or []
-            if len(steps) != 2:
-                raise DomainError("INVALID_STEPS")
-            version = current_version + 1
-            self.definitions[definition_id] = {"version": version, "status": "DRAFT", "steps": list(steps)}
-        elif action == "PUBLISH":
-            if current is None or current["status"] not in ("DRAFT", "DISABLED"):
-                raise DomainError("INVALID_STATE")
-            current["status"] = "PUBLISHED"
-        elif action == "DISABLE":
-            if current is None or current["status"] != "PUBLISHED":
-                raise DomainError("INVALID_STATE")
-            current["status"] = "DISABLED"
-        else:
-            raise DomainError("INVALID_ACTION")
-        return {"version": self.definitions[definition_id]["version"],
-                "status": self.definitions[definition_id]["status"]}
-
-    # -- 审批实例 -----------------------------------------------------------
-    def _start(self, caller: Caller, params: Dict[str, Any]) -> Dict[str, Any]:
-        self._require("approval")
-        if not self._can(caller, "approval.start"):
-            raise DomainError("FORBIDDEN")
-        definition_id = str(params.get("definition_id"))
-        definition = self.definitions.get(definition_id)
-        if definition is None or definition["status"] != "PUBLISHED":
-            raise DomainError("DEFINITION_UNAVAILABLE")
-        key = (caller.tenant, caller.subject, str(params.get("business_key")))
-        if key in self.start_keys:
-            existing = self.instances[self.start_keys[key]]
-            return {"instance_id": existing["id"], "version": existing["version"]}
-        instance_id = self._next("inst")
-        instance = {
-            "id": instance_id, "tenant": caller.tenant, "starter": caller.subject,
-            "definition_id": definition_id, "version": definition["version"],
-            "object_ref": params.get("object_ref"), "business_key": params.get("business_key"),
-            "steps": [{"step": i + 1, "approver": s["approver"], "state": "PENDING"}
-                      for i, s in enumerate(definition["steps"])],
-            "current_step": 1, "status": "RUNNING", "version_counter": 1,
-            "history": [{"step": 0, "action": "START", "actor": caller.subject, "seq": 0}],
+def run_independent() -> dict:
+    """分别运行 M02/M03/M04/M05/M06 的真实测试；任一失败、跳过用例或零用例都判不通过。"""
+    results = []
+    errors = []
+    for mod in MODULES:
+        pom = ROOT / mod["pom"]
+        argv = _maven_command(mod["pom"])
+        proc = subprocess.run(
+            argv,
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=dict(os.environ),
+        )
+        surefire = pom.parent / "target" / "surefire-reports"
+        tests = failures = errors_count = skipped = 0
+        cases: list[str] = []
+        if surefire.is_dir():
+            for xml in sorted(surefire.glob("TEST-*.xml")):
+                root = ET.parse(xml).getroot()
+                tests += int(root.attrib.get("tests", "0"))
+                failures += int(root.attrib.get("failures", "0"))
+                errors_count += int(root.attrib.get("errors", "0"))
+                skipped += int(root.attrib.get("skipped", "0"))
+                for tc in root.findall("testcase"):
+                    cases.append(tc.attrib.get("name", ""))
+        ok = proc.returncode == 0 and tests > 0 and failures == 0 and errors_count == 0 and skipped == 0
+        detail = f"exit={proc.returncode}; tests={tests}; failures={failures}; errors={errors_count}; skipped={skipped}"
+        entry = {
+            "id": mod["id"],
+            "name": mod["name"],
+            "pom": mod["pom"],
+            "command": _command_text(argv),
+            "exit_code": proc.returncode,
+            "tests": tests,
+            "failures": failures,
+            "errors": errors_count,
+            "skipped": skipped,
+            "cases": cases,
+            "ok": ok,
+            "detail": detail,
         }
-        self.instances[instance_id] = instance
-        self.start_keys[key] = instance_id
-        self.ledger.append({"kind": "instance_started", "instance_id": instance_id,
-                            "tenant": caller.tenant, "business_key": params.get("business_key")})
-        return {"instance_id": instance_id, "version": instance["version"]}
+        results.append(entry)
+        if not ok:
+            tail = " ".join(((proc.stdout or "") + "\n" + (proc.stderr or "")).splitlines()[-8:])[:600]
+            errors.append(f"{mod['id']} 独立测试未通过: {detail}; {tail}")
+    return {"ok": not errors and all(item["ok"] for item in results), "modules": results, "errors": errors}
 
-    def _act(self, caller: Caller, params: Dict[str, Any]) -> Dict[str, Any]:
-        self._require("approval")
-        instance = self.instances.get(str(params.get("instance_id")))
-        if instance is None or instance["tenant"] != caller.tenant:
-            raise DomainError("NOT_FOUND")
-        event_key = (caller.tenant, instance["id"], params.get("seq"), params.get("action"))
-        if params.get("seq") is not None and event_key in self.event_log:
-            # 同序号重复事件只产生一次效果
-            return dict(self.event_log[event_key], replayed=True)
-        if params.get("expected_version") != instance["version_counter"]:
-            raise DomainError("VERSION_CONFLICT")
-        if instance["status"] != "RUNNING":
-            raise DomainError("INSTANCE_TERMINAL")
-        step_no = params.get("step")
-        if step_no != instance["current_step"]:
-            raise DomainError("STEP_MISMATCH")
-        action = params.get("action")
-        current_step = instance["steps"][step_no - 1]
-        if action in ("APPROVE", "REJECT"):
-            # 当前步骤审批人且具备参与权限才可办理；被撤权时零推进
-            if current_step["approver"] != caller.subject or not self._can(caller, "approval.act"):
-                raise DomainError("FORBIDDEN")
-        elif action == "WITHDRAW":
-            if caller.subject != instance["starter"] or not self._can(caller, "approval.act"):
-                raise DomainError("FORBIDDEN")
-        else:
-            raise DomainError("INVALID_ACTION")
-        # 生效
-        if action == "APPROVE":
-            current_step["state"] = "APPROVED"
-            if step_no == len(instance["steps"]):
-                instance["status"] = "APPROVED"
+
+def _java_check_lines(path: Path) -> tuple[dict, dict]:
+    checks: dict[str, dict[str, dict]] = {}
+    meta: dict[str, str] = {}
+    if not path.is_file():
+        return checks, meta
+    for line in path.read_text("utf-8").splitlines():
+        parts = line.split("\t")
+        if not parts:
+            continue
+        if parts[0] == "CHECK" and len(parts) >= 5:
+            group, name, status, detail = parts[1], parts[2], parts[3], "\t".join(parts[4:])
+            checks.setdefault(group, {})[name] = {
+                "status": "passed" if status == "passed" else "failed",
+                "detail": detail,
+            }
+        elif parts[0] == "META" and len(parts) >= 3:
+            meta[parts[1]] = parts[2]
+    return checks, meta
+
+
+def _run_process(argv: list[str], label: str, errors: list[str], timeout: int = 300) -> int:
+    proc = subprocess.run(
+        argv,
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=dict(os.environ),
+        timeout=timeout,
+    )
+    if proc.returncode != 0:
+        tail = " ".join(((proc.stdout or "") + "\n" + (proc.stderr or "")).splitlines()[-12:])[:900]
+        errors.append(f"{label} exit={proc.returncode}: {tail}")
+    return proc.returncode
+
+
+def run_combined() -> dict:
+    """编译并运行真实 Java 夹具：phase1、独立 JVM phase2 重放与无审批模块的 messaging-only。"""
+    errors: list[str] = []
+    checks: dict[str, dict[str, dict]] = {"AC01": {}, "AC02": {}}
+    meta: dict[str, str] = {}
+    steps: list[dict] = []
+    javac = _jdk_tool("javac")
+    java = _jdk_tool("java")
+
+    class_dirs = [str(ROOT / m["classes"]) for m in MODULES]
+    missing = [path for path in class_dirs if not Path(path).is_dir()]
+    if missing:
+        errors.append("缺少上游编译产物: " + ", ".join(missing))
+
+    with tempfile.TemporaryDirectory(prefix="hh-m07-") as tmp:
+        tmp_path = Path(tmp)
+        combined_classes = tmp_path / "combined-classes"
+        messaging_classes = tmp_path / "messaging-classes"
+        combined_classes.mkdir()
+        messaging_classes.mkdir()
+
+        combined_cp = os.pathsep.join(class_dirs)
+        probe_src = COLLAB_DIR / "CollaborationProbe.java"
+        compile_cmd = [javac, "-encoding", "UTF-8", "-d", str(combined_classes), "-cp", combined_cp, str(probe_src)]
+        steps.append({"step": "compile-combined", "command": _command_text(compile_cmd)})
+        compile_exit = _run_process(compile_cmd, "compile CollaborationProbe", errors)
+        steps[-1]["exit_code"] = compile_exit
+
+        messaging_cp = os.pathsep.join([class_dirs[0], class_dirs[1]])
+        mes_src = COLLAB_DIR / "MessagingOnlyProbe.java"
+        mes_compile_cmd = [javac, "-encoding", "UTF-8", "-d", str(messaging_classes), "-cp", messaging_cp, str(mes_src)]
+        steps.append({"step": "compile-messaging-only", "command": _command_text(mes_compile_cmd)})
+        mes_compile_exit = _run_process(mes_compile_cmd, "compile MessagingOnlyProbe", errors)
+        steps[-1]["exit_code"] = mes_compile_exit
+
+        prefix = tmp_path / "run"
+        phase1_ok = phase2_ok = mes_ok = False
+        if compile_exit == 0:
+            phase1_cmd = [java, "-cp", combined_cp + os.pathsep + str(combined_classes), "CollaborationProbe", "combined", str(prefix)]
+            steps.append({"step": "phase1-combined", "command": _command_text(phase1_cmd)})
+            phase1_exit = _run_process(phase1_cmd, "CollaborationProbe phase1", errors)
+            steps[-1]["exit_code"] = phase1_exit
+            phase1_ok = phase1_exit == 0
+
+            if phase1_ok:
+                phase2_cmd = [java, "-cp", combined_cp + os.pathsep + str(combined_classes), "CollaborationProbe", "resume", str(prefix)]
+                steps.append({"step": "phase2-resume-new-jvm", "command": _command_text(phase2_cmd)})
+                phase2_exit = _run_process(phase2_cmd, "CollaborationProbe phase2", errors)
+                steps[-1]["exit_code"] = phase2_exit
+                phase2_ok = phase2_exit == 0
+        if mes_compile_exit == 0:
+            mes_out = tmp_path / "messaging.txt"
+            mes_cmd = [java, "-cp", messaging_cp + os.pathsep + str(messaging_classes), "MessagingOnlyProbe", str(mes_out)]
+            steps.append({"step": "messaging-only-no-approval-classpath", "command": _command_text(mes_cmd)})
+            mes_exit = _run_process(mes_cmd, "MessagingOnlyProbe", errors)
+            steps[-1]["exit_code"] = mes_exit
+            mes_ok = mes_exit == 0
+
+        for suffix in ("phase1", "phase2"):
+            parsed_checks, parsed_meta = _java_check_lines(Path(str(prefix) + f".{suffix}.txt"))
+            for group, cases in parsed_checks.items():
+                checks.setdefault(group, {}).update(cases)
+            if suffix == "phase1":
+                meta.update(parsed_meta)
             else:
-                instance["current_step"] = step_no + 1
-        elif action == "REJECT":
-            current_step["state"] = "REJECTED"
-            instance["status"] = "REJECTED"
-        else:
-            current_step["state"] = "WITHDRAWN"
-            instance["status"] = "WITHDRAWN"
-        instance["version_counter"] += 1
-        instance["history"].append({"step": step_no, "action": action, "actor": caller.subject,
-                                    "seq": params.get("seq")})
-        result = {"status": instance["status"], "step": instance["current_step"],
-                  "version": instance["version_counter"]}
-        if params.get("seq") is not None:
-            self.event_log[event_key] = dict(result)
-        self.audit.append({"tenant": caller.tenant, "instance_id": instance["id"],
-                           "action": action, "step": step_no, "actor": caller.subject})
-        # 终态事件通知（通知停用不影响审批完成）
-        if instance["status"] in ("APPROVED", "REJECTED", "WITHDRAWN") and "message" not in self.disabled:
-            self.publish_message(caller.tenant, instance["starter"],
-                                 f"审批{instance['status']}", instance["version_counter"], instance["id"])
-        return result
+                for key in ("phase2Pid", "phase2InstanceA", "phase2InstanceB", "replayedCommands", "snapshotMatched"):
+                    if key in parsed_meta:
+                        meta[key] = parsed_meta[key]
+        mes_checks, mes_meta = _java_check_lines(tmp_path / "messaging.txt")
+        for group, cases in mes_checks.items():
+            checks.setdefault(group, {}).update(cases)
+        meta.update(mes_meta)
 
-    # -- 统一入口 -----------------------------------------------------------
-    def call(self, caller: Caller, op: str, params: Dict[str, Any]) -> Receipt:
-        request_id = self._next("req")
-        try:
-            if op == "messages.list":
-                data = self._messages_list(caller, params)
-            elif op == "messages.read":
-                data = self._messages_read(caller, params)
-            elif op == "definitions.change":
-                data = self.change_definition(caller, params)
-            elif op == "approvals.start":
-                data = self._start(caller, params)
-            elif op == "approvals.todo":
-                self._require("approval")
-                items = [i for i in self.instances.values()
-                         if i["tenant"] == caller.tenant and i["status"] == "RUNNING"
-                         and i["steps"][i["current_step"] - 1]["approver"] == caller.subject]
-                data = {"items": [{"instance_id": i["id"], "step": i["current_step"]} for i in items],
-                        "total_pending": len(items)}
-            elif op == "approvals.history":
-                instance = self.instances.get(str(params.get("instance_id")))
-                if instance is None or instance["tenant"] != caller.tenant:
-                    raise DomainError("NOT_FOUND")
-                # 仅发起人或该实例步骤审批人可查看历史，避免同名对象跨调用方串读
-                participants = {instance["starter"]} | {s["approver"] for s in instance["steps"]}
-                if caller.subject not in participants:
-                    raise DomainError("NOT_FOUND")
-                data = {"steps": [dict(s) for s in instance["steps"]],
-                        "actions": [dict(h) for h in instance["history"]],
-                        "version": instance["version_counter"]}
-            elif op == "approvals.act":
-                data = self._act(caller, params)
-            else:
-                raise DomainError("UNKNOWN_OP")
-            return Receipt(True, "OK", request_id, data)
-        except DomainError as exc:
-            return Receipt(False, exc.code, request_id)
+        # 跨进程证据：phase1/phase2 必须由不同 JVM 执行且重新生成的实例标识不同
+        fresh_ok = False
+        fresh_detail = "phase1/phase2 未完整执行"
+        if phase1_ok and phase2_ok:
+            try:
+                p1_pid = meta.get("phase1Pid", "")
+                p2_pid = meta.get("phase2Pid", "")
+                p1_a = meta.get("phase1InstanceA", "")
+                p2_a = meta.get("phase2InstanceA", "")
+                fresh_ok = bool(p1_pid and p2_pid and p1_pid != p2_pid and p1_a and p2_a and p1_a != p2_a
+                                and meta.get("snapshotMatched") == "true")
+                fresh_detail = (
+                    f"pid {p1_pid}->{p2_pid}; instanceA 重新生成={p1_a != p2_a}; "
+                    f"snapshotMatched={meta.get('snapshotMatched')}; replayedCommands={meta.get('replayedCommands')}"
+                )
+            except Exception as exc:  # pragma: no cover - 仅作诊断信息
+                fresh_detail = f"跨进程元数据解析失败: {exc}"
+        if not fresh_ok:
+            errors.append("K8s 重调度跨 JVM 回放校验未通过: " + fresh_detail)
+        checks.setdefault("AC01", {})["ac01K8sRescheduleFreshProcessAndNewInstanceId"] = {
+            "status": "passed" if fresh_ok else "failed",
+            "detail": fresh_detail,
+        }
 
-    # -- 重建（模拟 K8s 重新调度） -------------------------------------------
-    def rebuild(self) -> "CollaborationRuntime":
-        """模拟 Pod 重建：仅从持久账本恢复消息、已读、定义、实例与事件去重。"""
-        fresh = CollaborationRuntime()
-        fresh.disabled = set(self.disabled)
-        fresh.ledger = [dict(x) for x in self.ledger]
-        fresh.messages = json.loads(json.dumps(self.messages))
-        fresh.message_seen = set(self.message_seen)
-        fresh.read_state = {k: set(v) for k, v in self.read_state.items()}
-        fresh.definitions = json.loads(json.dumps(self.definitions))
-        fresh.instances = json.loads(json.dumps(self.instances))
-        fresh.start_keys = dict(self.start_keys)
-        fresh.event_log = {k: dict(v) for k, v in self.event_log.items()}
-        fresh.grants = {k: set(v) for k, v in self.grants.items()}
-        fresh.audit = json.loads(json.dumps(self.audit))
-        fresh.seq = self.seq
-        return fresh
+        all_ok = (not errors and compile_exit == 0 and phase1_ok and phase2_ok and mes_ok
+                  and all(case.get("status") == "passed"
+                          for group in checks.values() for case in group.values()))
+        return {
+            "ok": all_ok,
+            "errors": errors,
+            "checks": checks,
+            "meta": meta,
+            "steps": steps,
+        }
 
 
-# ---------------------------------------------------------------------------
-# 场景断言
-# ---------------------------------------------------------------------------
-def _rec(groups: Dict[str, Dict[str, Dict[str, Any]]], group: str, case: str, ok: bool,
-         detail: Any = "") -> None:
-    groups[group][case] = {"status": "passed" if ok else "failed", "detail": detail}
+def run_static_checks() -> tuple[dict, dict, list[str]]:
+    """契约编号存在性检查 + 无行业表/状态/枚举及无横向模块依赖检查。"""
+    errors: list[str] = []
+    checks: dict[str, dict[str, dict]] = {"AC01": {}, "AC02": {}}
+    api_path = ROOT / "docs" / "03-系统架构" / "API接口契约.md"
+    pages_path = ROOT / "docs" / "02-UI设计规范" / "页面详细设计.md"
+    api_ids = ["API-059", "API-060", "API-061", "API-063", "API-064", "API-065", "API-066", "API-067"]
+    page_ids = ["PAGE-020", "PAGE-022"]
+    missing_contract: list[str] = []
+    if api_path.is_file():
+        api_text = api_path.read_text("utf-8", errors="replace")
+        missing_contract += [item for item in api_ids if item not in api_text]
+    else:
+        missing_contract.append("API接口契约.md 缺失")
+    if pages_path.is_file():
+        pages_text = pages_path.read_text("utf-8", errors="replace")
+        missing_contract += [item for item in page_ids if item not in pages_text]
+    else:
+        missing_contract.append("页面详细设计.md 缺失")
+    checks["AC01"]["ac01ContractOperationsAndPagesPresent"] = {
+        "status": "passed" if not missing_contract else "failed",
+        "detail": "API-059/060/061/063-067 与 PAGE-020/022 均在契约文档中"
+        if not missing_contract else "缺少: " + ", ".join(missing_contract),
+    }
+    if missing_contract:
+        errors.append("契约编号缺失: " + ", ".join(missing_contract))
+
+    scanned: list[str] = []
+    violations: list[str] = []
+    for module_name, rel_dir, forbidden_imports in MODULE_SCAN:
+        base = ROOT / rel_dir
+        if not base.is_dir():
+            violations.append(f"{module_name}: 源码目录不存在 {rel_dir}")
+            continue
+        for path in sorted(base.rglob("*.java")):
+            rel = path.relative_to(ROOT).as_posix()
+            scanned.append(rel)
+            text = path.read_text("utf-8", errors="replace")
+            for pattern in INDUSTRY_PATTERNS + STORAGE_PATTERNS:
+                if pattern.search(text):
+                    violations.append(f"{rel}: 命中禁止依赖模式 {pattern.pattern}")
+            for forbidden in forbidden_imports:
+                if re.search(rf"^\s*import\s+{re.escape(forbidden)}(?:\.|\s*;)", text, re.M):
+                    violations.append(f"{rel}: 存在跨模块逆向导入 {forbidden}")
+        sql_files = sorted(base.rglob("*.sql"))
+        for sql in sql_files:
+            violations.append(f"{sql.relative_to(ROOT).as_posix()}: 禁止引入行业/业务 SQL")
+    detail = (
+        f"扫描 {len(scanned)} 个生产 Java 文件、5 个模块；无行业表/状态/业务枚举、无 SQL/JDBC、无横向模块导入"
+        if not violations else "; ".join(violations[:12])
+    )
+    checks["AC02"]["ac02NoIndustryTableStateOrEnumDependency"] = {
+        "status": "passed" if not violations else "failed",
+        "detail": detail,
+    }
+    if violations:
+        errors.append("AC02 依赖边界检查失败: " + "; ".join(violations[:8]))
+    static_report = {"scanned_files": len(scanned), "violations": violations, "missing_contract": missing_contract}
+    return checks, static_report, errors
 
 
-def _setup_runtime() -> tuple[CollaborationRuntime, Caller, Caller, Caller]:
-    rt = CollaborationRuntime()
-    manager = Caller("T1", "manager", set())
-    approver1 = Caller("T1", "a1", set())
-    approver2 = Caller("T1", "a2", set())
-    rt.grant("T1", "manager", {"definition.manage", "approval.start", "approval.act", "message.read"})
-    rt.grant("T1", "a1", {"approval.act", "message.read"})
-    rt.grant("T1", "a2", {"approval.act", "message.read"})
-    steps = [{"approver": "a1"}, {"approver": "a2"}]
-    r1 = rt.call(manager, "definitions.change",
-                 {"definition_id": "def-1", "action": "DRAFT", "expected_version": 0, "steps": steps})
-    assert r1.ok, r1.code
-    r2 = rt.call(manager, "definitions.change",
-                 {"definition_id": "def-1", "action": "PUBLISH", "expected_version": 1})
-    assert r2.ok, r2.code
-    return rt, manager, approver1, approver2
+def run_all() -> dict:
+    """运行独立测试、静态边界检查与组合 JVM 夹具，汇总为 verify.py 可消费的检查信封。"""
+    _ensure_dirs()
+    checks: dict[str, dict[str, dict]] = {"AC01": {}, "AC02": {}}
+    all_errors: list[str] = []
+
+    independent = run_independent()
+    all_errors.extend(independent.get("errors") or [])
+    for mod in MODULES:
+        entry = next((item for item in independent["modules"] if item["id"] == mod["id"]), None)
+        if entry is None:
+            checks[mod["group"]][mod["case"]] = {"status": "failed", "detail": "未执行"}
+            continue
+        checks[mod["group"]][mod["case"]] = {
+            "status": "passed" if entry["ok"] else "failed",
+            "detail": entry["detail"],
+        }
+
+    static_checks, static_report, static_errors = run_static_checks()
+    all_errors.extend(static_errors)
+    for group, cases in static_checks.items():
+        checks.setdefault(group, {}).update(cases)
+
+    combined = run_combined()
+    all_errors.extend(combined.get("errors") or [])
+    # 组合夹具失败时仍保留其已产出的用例，缺失用例由 check.py 的错误处理暴露
+    for group, cases in combined.get("checks", {}).items():
+        checks.setdefault(group, {}).update(cases)
+
+    total_cases = sum(len(cases) for cases in checks.values())
+    return {
+        "task": "M07",
+        "independent": independent,
+        "static": static_report,
+        "combined": combined,
+        "checks": checks,
+        "errors": all_errors,
+        "total_cases": total_cases,
+    }
 
 
-def scenario_ac01(groups: Dict[str, Dict[str, Dict[str, Any]]]) -> None:
-    rt, manager, a1, a2 = _setup_runtime()
-    started = rt.call(manager, "approvals.start",
-                      {"definition_id": "def-1", "object_ref": "order:1", "business_key": "biz-1"})
-    instance_id = started.data["instance_id"]
-
-    # 一级审批通过，产生待办通知
-    rt.publish_message("T1", "a1", "有一项新待办", 1, instance_id)
-    rt.publish_message("T1", "a1", "有一项新待办", 1, instance_id)  # 同序号重复事件
-    rt.publish_message("T1", "a1", "较新通知", 3, instance_id)
-    rt.publish_message("T1", "a1", "乱序到达通知", 2, instance_id)
-    step1 = rt.call(a1, "approvals.act",
-                    {"instance_id": instance_id, "step": 1, "action": "APPROVE",
-                     "expected_version": 1, "seq": 1})
-    _rec(groups, "AC01", "first_level_approved_advances_to_second", step1.ok and step1.data["step"] == 2,
-         step1.data)
-
-    # 重复同序号事件只生效一次
-    replay = rt.call(a1, "approvals.act",
-                     {"instance_id": instance_id, "step": 1, "action": "APPROVE",
-                      "expected_version": 1, "seq": 1})
-    hist = rt.call(a1, "approvals.history", {"instance_id": instance_id})
-    approvals = [h for h in hist.data["actions"] if h["action"] == "APPROVE"]
-    _rec(groups, "AC01", "duplicate_same_seq_event_single_effect",
-         replay.ok and replay.data.get("replayed") is True and len(approvals) == 1, {"approvals": len(approvals)})
-
-    # 换版 v2 与撤权/恢复：旧实例仍按 v1 运行，被拒阶段零推进
-    v2 = rt.call(manager, "definitions.change",
-                 {"definition_id": "def-1", "action": "DRAFT", "expected_version": 1,
-                  "steps": [{"approver": "a1"}, {"approver": "a2"}]})
-    v2_pub = rt.call(manager, "definitions.change",
-                     {"definition_id": "def-1", "action": "PUBLISH", "expected_version": 2})
-    rt.revoke("T1", "a2", "approval.act")
-    denied = rt.call(a2, "approvals.act",
-                     {"instance_id": instance_id, "step": 2, "action": "APPROVE",
-                      "expected_version": 2, "seq": 2})
-    after_denied = rt.call(a2, "approvals.history", {"instance_id": instance_id})
-    zero_advance = (not denied.ok) and denied.code == "FORBIDDEN" \
-        and after_denied.data["version"] == 2 and after_denied.data["steps"][1]["state"] == "PENDING"
-    _rec(groups, "AC01", "version_change_and_revoke_keep_old_instance_zero_advance",
-         v2.ok and v2_pub.ok and zero_advance and after_denied.data["version"] == 2,
-         {"code": denied.code, "version": after_denied.data["version"]})
-
-    # 恢复权限后完成终态，仅一次结论
-    rt.grant("T1", "a2", {"approval.act"})
-    step2 = rt.call(a2, "approvals.act",
-                    {"instance_id": instance_id, "step": 2, "action": "APPROVE",
-                     "expected_version": 2, "seq": 2})
-    again = rt.call(a2, "approvals.act",
-                    {"instance_id": instance_id, "step": 2, "action": "APPROVE",
-                     "expected_version": 3, "seq": 3})
-    final_hist = rt.call(a2, "approvals.history", {"instance_id": instance_id})
-    _rec(groups, "AC01", "restore_then_final_single_conclusion",
-         step2.ok and step2.data["status"] == "APPROVED" and (not again.ok) and again.code == "INSTANCE_TERMINAL"
-         and final_hist.data["version"] == 3, {"status": step2.data.get("status")})
-
-    # 重建（模拟 K8s 重新调度）后历史、未读与待办正确
-    started2 = rt.call(manager, "approvals.start",
-                       {"definition_id": "def-1", "object_ref": "order:2", "business_key": "biz-2"})
-    inst2 = started2.data["instance_id"]
-    rebuilt = rt.rebuild()
-    rebuilt.grants = {k: set(v) for k, v in rt.grants.items()}
-    hist_after = rebuilt.call(a2, "approvals.history", {"instance_id": instance_id})
-    msgs_before = rt.call(a1, "messages.list", {})
-    msgs_after = rebuilt.call(a1, "messages.list", {})
-    todo_after = rebuilt.call(a1, "approvals.todo", {})
-    rebuild_ok = hist_after.ok and hist_after.data["version"] == final_hist.data["version"] \
-        and msgs_after.data["unread"] == msgs_before.data["unread"] \
-        and [m["seq"] for m in msgs_after.data["items"]] == [1, 2, 3] \
-        and len(msgs_after.data["items"]) == 3 \
-        and any(item["instance_id"] == inst2 for item in todo_after.data["items"])
-    _rec(groups, "AC01", "rebuild_keeps_history_unread_and_todo",
-         rebuild_ok, {"unread": msgs_after.data.get("unread"), "todo": todo_after.data.get("total_pending")})
-
-    # 不同调用方同名对象互不串读
-    caller_b = Caller("T1", "other", set())
-    rt.grant("T1", "other", {"approval.start", "message.read"})
-    started_b = rt.call(caller_b, "approvals.start",
-                        {"definition_id": "def-1", "object_ref": "order:1", "business_key": "biz-1"})
-    inst_b = started_b.data["instance_id"]
-    hist_b = rt.call(caller_b, "approvals.history", {"instance_id": inst_b})
-    cross = rt.call(caller_b, "approvals.history", {"instance_id": instance_id})
-    _rec(groups, "AC01", "same_name_object_isolated_between_callers",
-         inst_b != instance_id and hist_b.ok and cross.code == "NOT_FOUND",
-         {"other_instance": inst_b, "cross": cross.code})
-
-
-def scenario_ac02(groups: Dict[str, Dict[str, Dict[str, Any]]]) -> None:
-    # 停用审批模块后站内信仍可独立工作
-    rt, manager, a1, a2 = _setup_runtime()
-    rt.publish_message("T1", "a1", "独立站内信", 1)
-    rt.disabled.add("approval")
-    blocked = rt.call(manager, "approvals.start",
-                      {"definition_id": "def-1", "object_ref": "order:1", "business_key": "biz-1"})
-    msgs = rt.call(a1, "messages.list", {})
-    read = rt.call(a1, "messages.read", {"message_id": msgs.data["items"][0]["id"]}) if msgs.ok and msgs.data["items"] else None
-    _rec(groups, "AC02", "disable_approval_messages_still_work",
-         blocked.code == "MODULE_DISABLED" and msgs.ok and len(msgs.data["items"]) == 1
-         and read is not None and read.ok and read.data["unread"] == 0,
-         {"approval": blocked.code, "messages": len(msgs.data.get("items", []))})
-
-    # 通知停用时审批可独立完成
-    rt2, manager2, a12, a22 = _setup_runtime()
-    rt2.disabled.add("message")
-    started = rt2.call(manager2, "approvals.start",
-                       {"definition_id": "def-1", "object_ref": "order:3", "business_key": "biz-3"})
-    inst = started.data["instance_id"]
-    s1 = rt2.call(a12, "approvals.act", {"instance_id": inst, "step": 1, "action": "APPROVE",
-                                         "expected_version": 1, "seq": 1})
-    s2 = rt2.call(a22, "approvals.act", {"instance_id": inst, "step": 2, "action": "APPROVE",
-                                         "expected_version": 2, "seq": 2})
-    msg_denied = rt2.call(a12, "messages.list", {})
-    _rec(groups, "AC02", "disable_message_approval_completes_independently",
-         s1.ok and s2.ok and s2.data["status"] == "APPROVED" and msg_denied.code == "MODULE_DISABLED",
-         {"status": s2.data.get("status"), "message": msg_denied.code})
-
-    # 无行业表/状态/枚举依赖：通用定义仅含步骤与审批人，任何业务键均可受理
-    generic_ok = True
-    for idx, key in enumerate(("order:9", "ticket:9", "invoice:9")):
-        started = rt2.call(manager2, "approvals.start",
-                           {"definition_id": "def-1", "object_ref": key, "business_key": f"generic-{idx}"})
-        generic_ok = generic_ok and started.ok
-    _rec(groups, "AC02", "generic_definition_has_no_industry_dependency", generic_ok, "通用业务键均可发起")
-
-    # 拒绝后零推进与非法动作
-    rt3, manager3, a13, a23 = _setup_runtime()
-    started3 = rt3.call(manager3, "approvals.start",
-                        {"definition_id": "def-1", "object_ref": "order:4", "business_key": "biz-4"})
-    inst3 = started3.data["instance_id"]
-    wrong_step = rt3.call(a13, "approvals.act", {"instance_id": inst3, "step": 2, "action": "APPROVE",
-                                                 "expected_version": 1, "seq": 1})
-    reject = rt3.call(a13, "approvals.act", {"instance_id": inst3, "step": 1, "action": "REJECT",
-                                             "expected_version": 1, "seq": 2})
-    after = rt3.call(a13, "approvals.history", {"instance_id": inst3})
-    _rec(groups, "AC02", "reject_terminal_and_invalid_step_zero_effect",
-         wrong_step.code == "STEP_MISMATCH" and reject.ok and reject.data["status"] == "REJECTED"
-         and after.data["version"] == 2 and after.data["steps"][0]["state"] == "REJECTED"
-         and after.data["steps"][1]["state"] == "PENDING",
-         {"wrong_step": wrong_step.code, "status": reject.data.get("status")})
-
-
-def run_all() -> Dict[str, Dict[str, Dict[str, Any]]]:
-    groups: Dict[str, Dict[str, Dict[str, Any]]] = {"AC01": {}, "AC02": {}}
-    scenario_ac01(groups)
-    scenario_ac02(groups)
-    return groups
+def main() -> int:
+    report = run_all()
+    errors = list(report.get("errors") or [])
+    for group in ("AC01", "AC02"):
+        if not report.get("checks", {}).get(group):
+            errors.append(f"检查组为空: {group}")
+    total = sum(len(cases) for cases in report["checks"].values())
+    passed = sum(1 for cases in report["checks"].values()
+                 for item in cases.values() if item.get("status") == "passed")
+    ok = not errors and total > 0 and total == passed
+    print(json.dumps({"task": "M07", "ok": ok, "groups": report["checks"], "total_passed": passed,
+                      "total_cases": total, "errors": errors, "independent": report["independent"],
+                      "static": report["static"], "combined": report["combined"]}, ensure_ascii=False))
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    result = run_all()
-    passed = sum(1 for g in result.values() for v in g.values() if v["status"] == "passed")
-    total = sum(len(g) for g in result.values())
-    print(json.dumps({"task": "M07", "groups": result, "passed": passed, "total": total}, ensure_ascii=False))
+    sys.exit(main())
