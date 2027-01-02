@@ -70,7 +70,7 @@ export default function HHDetail<T extends { id: string }>(props: HHDetailProps<
   }, [fields]);
 
   const visibleFields = useMemo(() => {
-    const hidden = new Set(Array.isArray(unauthorizedFields) ? unauthorizedFields : []);
+    const hidden = new Set(unauthorizedFields);
     // 兼容非法配置传入非数组字段，交由上方 schemaError 展示拒绝态而不是在渲染期抛错
     const safeFields = Array.isArray(fields) ? fields : [];
     return safeFields.filter((field) => field.detailable !== false && !hidden.has(field.name));
