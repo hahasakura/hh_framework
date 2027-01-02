@@ -1,0 +1,54 @@
+# D03 告警规则与时间线契约模板：声明式 ConfigMap，仅作为受控发布输入，不隐式 apply 到集群。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-observability-alerts
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: release
+    hh.local/component: observability
+  annotations:
+    hh.local/task: D03
+    hh.local/evidence: .hh-evidence/D03/
+data:
+  alerts.yaml: |
+    schemaVersion: "1.0"
+    task: D03
+    runbook: docs/runbooks/observability.md
+    continuity:
+      testAlert: hh.downstream.unavailable
+      scenario: recoverable downstream unavailable
+      method: synthetic fault injection in local acceptance only
+      requireRecoveryNotification: true
+    alerts:
+      - id: hh.downstream.unavailable
+        name: HhDownstreamUnavailable
+        severity: warning
+        blocking: true
+        summary: 下游不可用
+        condition: 下游依赖失败计数在 1 分钟内大于 0
+        timelineFields: [startedAt, resolvedAt, state, reason, request_id, app, version]
+        recovery: 恢复事件产生恢复通知并关闭时间线窗口
+        runbook: docs/runbooks/observability.md
+      - id: hh.collection.disconnected
+        name: HhCollectionDisconnected
+        severity: warning
+        blocking: true
+        summary: 观测采集中断
+        condition: 采集心跳缺失或间隔超过采样间隔
+        timelineFields: [startedAt, resolvedAt, state, reason, collector]
+        recovery: 恢复采集后从新窗口重新验证
+        runbook: docs/runbooks/observability.md
+      - id: hh.observation.stale
+        name: HhObservationStale
+        severity: warning
+        blocking: true
+        summary: 观测证据过期
+        condition: 当前时间与最后有效样本时间差超过发行计划的数据新鲜度
+        timelineFields: [startedAt, resolvedAt, state, reason, windowEnd, freshnessSeconds]
+        recovery: 重新采集新鲜样本，旧窗口证据不得用于放行
+        runbook: docs/runbooks/observability.md
+    sanitization:
+      forbidFields: [token, authorization, phone, request_body]
+      logAlertPayload: false

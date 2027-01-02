@@ -1,0 +1,69 @@
+# D03 观测采集契约模板：声明式 ConfigMap，仅作为受控发布输入，check.py 与 verify.py 不隐式 apply 到集群。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-observability-collector
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: release
+    hh.local/component: observability
+  annotations:
+    hh.local/task: D03
+    hh.local/evidence: .hh-evidence/D03/
+data:
+  collector.json: |
+    {
+      "schemaVersion": "1.0",
+      "task": "D03",
+      "source": {
+        "id": "hh-observability-collector",
+        "environment": "hh-dev",
+        "readOnly": true,
+        "collects": ["structured-logs", "metrics", "alerts"]
+      },
+      "planBinding": {
+        "releaseLock": "build/distribution/release-lock.json",
+        "trustAnchor": "build/distribution/trust-anchor.json",
+        "requiredPlanFields": [
+          "planId", "environment", "artifacts", "ruleDigest", "observation",
+          "metrics", "alertSource", "owner", "runbook", "recoveryPath"
+        ],
+        "observation": {
+          "windowSeconds": 300,
+          "samplingIntervalSeconds": 15,
+          "minimumSamples": 10,
+          "dataFreshnessSeconds": 30
+        }
+      },
+      "logSources": [
+        {"unit": "entry", "format": "json-log-line", "fields": ["request_id", "trace_id", "app", "module", "version", "operation", "result", "reason"]},
+        {"unit": "service", "format": "json-log-line", "stream": "stdout", "fields": ["request_id", "trace_id", "app", "module", "version", "operation", "result", "reason", "duration_ms"]},
+        {"unit": "file", "format": "json-log-line", "fields": ["request_id", "trace_id", "app", "module", "version", "operation", "result", "reason", "file_ref"]},
+        {"unit": "migration", "format": "json-log-line", "marker": "HH_MIGRATION_RECEIPT ", "fields": ["request_id", "trace_id", "app", "module", "version", "operation", "result", "reason", "migration_ref"]}
+      ],
+      "redaction": {
+        "denyFields": [
+          "authorization", "cookie", "set-cookie", "password", "passwd", "secret",
+          "token", "access_token", "refresh_token", "id_token", "client_secret",
+          "phone", "mobile", "telephone", "request_body", "body", "payload", "content"
+        ],
+        "mask": {"phone": "keepLast4", "token": "[REDACTED]", "requestBody": "[REDACTED]"},
+        "credentialProbeExpectedHits": 0
+      },
+      "collection": {
+        "requiredFields": [
+          "planId", "ruleDigest", "targetFingerprint", "targetVersion", "artifactDigests",
+          "source", "window", "collector", "samples", "alerts"
+        ],
+        "requiredMeasurements": ["readiness", "business_probe", "error_rate", "latency_p95_ms"],
+        "verdictPriority": ["FAIL", "UNKNOWN", "PASS"],
+        "unknownCannotPass": true
+      },
+      "diagnosis": {
+        "correlationKeys": ["request_id", "trace_id"],
+        "serviceVersionKey": "version",
+        "units": ["entry", "service", "file", "migration"]
+      },
+      "runbook": "docs/runbooks/observability.md"
+    }
