@@ -25,8 +25,8 @@ import org.springframework.stereotype.Component;
  * IAM 运行装配（装配切片）：把 H06 授权码、H07 令牌、H03 凭据接到 hh-server 的 HTTP 入口。
  *
  * <p>数据库连接来自环境变量 HH_DATABASE_URL（postgresql://user:pass@host:port/db），表结构由平台迁移脚本预先创建。
- * 池、客户端与演示主体为本地演示种子；签名密钥为进程内 RSA（重启轮换）；会话存活校验为演示实现，
- * 后续由 H01/H04/H05/P02 等服务的正式装配替换。</p>
+ * 池、客户端与演示主体为本地演示种子；RSA 签名密钥持久化在 iam_keys.signing_key（重启与多副本共用）；
+ * 令牌有效期的会话存活校验仍为演示实现，后续由 H05/P02 等服务的正式装配替换。</p>
  */
 @Component
 public class IamIdentity {
@@ -34,7 +34,8 @@ public class IamIdentity {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     public static final String POOL_ID = "default";
-    public static final String POOL_ISSUER = "https://auth.hahasakura.com";
+    /** 规范 IAM 域：issuer 与发现文档统一使用 iam.hahasakura.com。 */
+    public static final String POOL_ISSUER = "https://iam.hahasakura.com";
     public static final String RESOURCE_AUDIENCE = "https://admin.hahasakura.com";
     public static final String CLIENT_ID = "sandbox-web";
     public static final String CLIENT_SECRET = "hh-demo-client-secret-2027";
@@ -70,8 +71,10 @@ public class IamIdentity {
             String dbUser = db[1];
             String dbPassword = db[2];
 
+            IamKeyStore.LoadedKey key = IamKeyStore.loadOrCreate(jdbcUrl, dbUser, dbPassword, POOL_ID, KID,
+                    POOL_ISSUER, RESOURCE_AUDIENCE);
             RsaJwtSigner signer = new RsaJwtSigner(List.of(
-                    RsaJwtSigner.generate(POOL_ID, POOL_ISSUER, RESOURCE_AUDIENCE, KID)));
+                    new RsaJwtSigner.PoolKey(POOL_ID, POOL_ISSUER, RESOURCE_AUDIENCE, key.kid(), key.keyPair())));
             credentials = Credentials.of(jdbcUrl, dbUser, dbPassword, SCHEMA_CREDENTIALS,
                     Credentials.CredentialPolicy.defaults());
             Set<String> registeredScopes = Set.of("openid", "profile", "email");
@@ -132,6 +135,40 @@ public class IamIdentity {
 
     public AuthorizationCode authorizationCode() {
         return authorizationCode;
+    }
+
+    /** 管理台登录：校验本地账号密码，成功返回主体标识，失败返回 null。 */
+    public String authenticateLogin(String loginName, String rawPassword) {
+        if (!ready) {
+            return null;
+        }
+        return authenticate(POOL_ID, loginName, rawPassword);
+    }
+
+    /** 主体展示名（当前种子只有 admin）。 */
+    public String displayName(String poolId, String principalId) {
+        if (POOL_ID.equals(poolId) && ADMIN_PRINCIPAL.equals(principalId)) {
+            return "平台管理员";
+        }
+        return principalId;
+    }
+
+    /** 按主体吊销本池已签发的 OIDC 令牌（会话引用 sess:pool:principal）。 */
+    public void revokePrincipalTokens(String poolId, String principalId, String reason, Instant now) {
+        if (!ready || tokens == null) {
+            return;
+        }
+        tokens.revoke(new Tokens.RevocationRequest(poolId, "SESSION", sessionRef(poolId, principalId), null, reason), now);
+    }
+
+    /** 常量时间比对演示客户端凭据，用于 /oauth2/revoke 的客户端认证。 */
+    public static boolean validClientCredentials(String clientId, String clientSecret) {
+        if (clientId == null || clientSecret == null) {
+            return false;
+        }
+        return MessageDigest.isEqual(CLIENT_ID.getBytes(StandardCharsets.UTF_8), clientId.getBytes(StandardCharsets.UTF_8))
+                && MessageDigest.isEqual(CLIENT_SECRET.getBytes(StandardCharsets.UTF_8),
+                clientSecret.getBytes(StandardCharsets.UTF_8));
     }
 
     /** 解析 postgresql://user:pass@host:port/db?params 形式的环境连接串为 JDBC 参数。 */

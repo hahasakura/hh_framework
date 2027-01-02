@@ -10,9 +10,12 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -20,16 +23,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * IAM HTTP 入口（装配切片）：对外暴露 identity 契约中的 OIDC 端点与本机登录演示页。
- * 对接 hh-server 的 /oauth2/*、/.well-known/openid-configuration 与首页；BFF 与治理端点尚未装配。
+ * IAM HTTP 入口（装配切片）：对外暴露 identity 契约中的 OIDC 端点、令牌撤销/单点退出与本机登录演示页。
+ * 管理台登录与同源 BFF 会话入口见 IamAuthController。
  */
 @RestController
 public class IamIdentityController {
     private static final MediaType HTML = MediaType.parseMediaType("text/html;charset=UTF-8");
     private final IamIdentity iam;
+    private final IamPortalSession portalSessions;
 
-    public IamIdentityController(IamIdentity iam) {
+    public IamIdentityController(IamIdentity iam, IamPortalSession portalSessions) {
         this.iam = iam;
+        this.portalSessions = portalSessions;
     }
 
     @GetMapping("/")
@@ -39,10 +44,10 @@ public class IamIdentityController {
         }
         String body = """
                 <h1>HH IAM 身份认证</h1>
-                <p class="sub">已接入 H06 授权码（PKCE）、H07 令牌、H03 凭据校验，数据落地 hh-test PostgreSQL。</p>
+                <p class="sub">已接入 H06 授权码（PKCE）、H07 令牌、H03 凭据校验、管理台会话与令牌撤销，issuer 为 https://iam.hahasakura.com。</p>
                 <div class="card">
                   <h2>IAM 管理台</h2>
-                  <p><a class="btn" href="/console">进入 IAM 管理台（真实数据）</a></p>
+                  <p><a class="btn" href="/console">进入 IAM 管理台（需管理员登录）</a></p>
                 </div>
                 <div class="card">
                   <h2>登录演示</h2>
@@ -57,11 +62,15 @@ public class IamIdentityController {
                     <li>GET/POST /oauth2/authorize（授权与默认登录表单）</li>
                     <li>POST /oauth2/token（authorization_code + PKCE）</li>
                     <li>GET /oauth2/userinfo（Bearer 访问令牌）</li>
+                    <li>POST /oauth2/revoke（客户端认证后按 jti 撤销令牌）</li>
+                    <li>GET /oauth2/end-session（单点退出：吊销会话令牌并清理管理台会话）</li>
+                    <li>GET /console/login、POST /console/logout（管理台登录与退出）</li>
+                    <li>POST /v1/auth/login、GET /v1/auth/session、POST /v1/auth/logout（同源 BFF 会话接口）</li>
                   </ul>
                 </div>
                 <div class="card">
                   <h2>尚未装配</h2>
-                  <p class="muted">/v1/auth/start、/v1/auth/callback、/v1/contexts、/v1/apps/save、/v1/bindings/sync、/oauth2/revoke、/oauth2/end-session（P02/P04/P15/H09 等）</p>
+                  <p class="muted">/v1/auth/start、/v1/auth/callback（OIDC BFF 流程）、/v1/contexts、/v1/apps/save、/v1/bindings/sync、刷新令牌（H09）、MFA（H08）、角色授权与写操作（P05/P07/P08/U08）等</p>
                 </div>
                 """;
         return html(200, page("HH IAM 身份认证", body));
@@ -222,7 +231,101 @@ public class IamIdentityController {
         return html(200, page("HH IAM 登录成功", body));
     }
 
+    /** RFC 7009 令牌撤销：客户端认证后按 JWT 的 jti 吊销访问令牌，幂等返回 200。 */
+    @PostMapping(value = "/oauth2/revoke", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    public ResponseEntity<String> revoke(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                         @RequestParam Map<String, String> form) {
+        if (!iam.ready()) {
+            return json(503, Map.of("error", "iam_unavailable"));
+        }
+        String[] client = clientCredentials(authorization, form);
+        if (!IamIdentity.validClientCredentials(client[0], client[1])) {
+            return json(401, Map.of("error", "invalid_client"));
+        }
+        String jti = jwtClaim(form.get("token"), "jti");
+        if (jti != null && !jti.isBlank()) {
+            iam.tokens().revoke(new Tokens.RevocationRequest(IamIdentity.POOL_ID, "JTI", jti, null, "CLIENT_REVOKE"),
+                    Instant.now());
+        }
+        return json(200, Map.of());
+    }
+
+    /** 单点退出：吊销主体名下令牌与管理台会话，清理 Cookie，可按白名单跳转回业务入口。 */
+    @GetMapping("/oauth2/end-session")
+    public ResponseEntity<String> endSession(
+            @RequestParam(value = "id_token_hint", required = false) String idTokenHint,
+            @RequestParam(value = "post_logout_redirect_uri", required = false) String postLogoutRedirectUri,
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String sessionToken) {
+        if (!iam.ready()) {
+            return html(503, page("HH IAM", "<p>IAM 未就绪</p>"));
+        }
+        Instant now = Instant.now();
+        String subject = jwtClaim(idTokenHint, "sub");
+        if (subject != null && !subject.isBlank()) {
+            iam.revokePrincipalTokens(IamIdentity.POOL_ID, subject, "END_SESSION", now);
+            portalSessions.revokeAll(IamIdentity.POOL_ID, subject, "END_SESSION", now);
+        }
+        portalSessions.revoke(sessionToken, "END_SESSION", now);
+        ResponseCookie cleared = ResponseCookie.from(IamPortalSession.COOKIE_NAME, "").httpOnly(true).secure(true)
+                .sameSite("Lax").path("/").maxAge(0).build();
+        String target = safePostLogout(postLogoutRedirectUri) ? postLogoutRedirectUri : "/";
+        return ResponseEntity.status(302).header(HttpHeaders.LOCATION, target)
+                .header(HttpHeaders.SET_COOKIE, cleared.toString()).build();
+    }
+
     // ---------- 辅助 ----------
+
+    private static String[] clientCredentials(String authorization, Map<String, String> form) {
+        if (authorization != null && authorization.regionMatches(true, 0, "Basic ", 0, 6)) {
+            try {
+                String decoded = new String(Base64.getDecoder().decode(authorization.substring(6).trim()),
+                        StandardCharsets.UTF_8);
+                int colon = decoded.indexOf(':');
+                if (colon >= 0) {
+                    return new String[]{decoded.substring(0, colon), decoded.substring(colon + 1)};
+                }
+            } catch (RuntimeException ignored) {
+                // Basic 头解析失败时退回表单凭据
+            }
+        }
+        return new String[]{form.get("client_id"), form.get("client_secret")};
+    }
+
+    /** 从 JWT 载荷中提取字符串声明（不验签，仅用于取 jti / sub 定位撤销对象）。 */
+    private static String jwtClaim(String jwt, String name) {
+        if (jwt == null || jwt.isBlank()) {
+            return null;
+        }
+        String[] parts = jwt.split("\\.");
+        if (parts.length < 2) {
+            return null;
+        }
+        try {
+            String payload = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+            java.util.regex.Matcher matcher = java.util.regex.Pattern
+                    .compile("\"" + java.util.regex.Pattern.quote(name) + "\"\\s*:\\s*\"([^\"]*)\"").matcher(payload);
+            return matcher.find() ? matcher.group(1) : null;
+        } catch (RuntimeException failure) {
+            return null;
+        }
+    }
+
+    private static boolean safePostLogout(String target) {
+        if (target == null || target.isBlank()) {
+            return false;
+        }
+        if (target.startsWith("/") && !target.startsWith("//")) {
+            return true;
+        }
+        try {
+            URI uri = URI.create(target);
+            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null
+                    && Set.of("iam.hahasakura.com", "auth.hahasakura.com", "admin.hahasakura.com")
+                    .contains(uri.getHost().toLowerCase(java.util.Locale.ROOT));
+        } catch (RuntimeException failure) {
+            return false;
+        }
+    }
 
     private static String pick(Map<String, String> params, String... names) {
         for (String name : names) {

@@ -4,34 +4,48 @@ import hh.catalog.application.CatalogService;
 import hh.directory.application.DirectoryService;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.StringJoiner;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * HH IAM 管理台（真实数据）：读取 DirectoryService（租户/组织/成员/任职）与 CatalogService（应用/资源目录），
- * 页面直接渲染自 hh-test PostgreSQL 中的真实记录。
+ * 页面直接渲染自 hh-test PostgreSQL 中的真实记录；需管理员登录（会话 Cookie）后才能访问。
  */
 @RestController
 public class IamConsoleController {
     private static final MediaType HTML = MediaType.parseMediaType("text/html;charset=UTF-8");
     private final IamDirectoryConsole console;
+    private final IamPortalSession sessions;
 
-    public IamConsoleController(IamDirectoryConsole console) {
+    public IamConsoleController(IamDirectoryConsole console, IamPortalSession sessions) {
         this.console = console;
+        this.sessions = sessions;
     }
 
     @GetMapping("/console")
-    public ResponseEntity<String> console() {
+    public ResponseEntity<String> console(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String sessionToken) {
+        Optional<IamPortalSession.PortalSession> session = sessions.validate(sessionToken, Instant.now());
+        if (session.isEmpty()) {
+            return ResponseEntity.status(302).header(HttpHeaders.LOCATION, "/console/login").build();
+        }
         if (!console.ready()) {
             return html(503, page("HH IAM 管理台", "<h1>HH IAM 管理台</h1><p>未就绪：" + esc(console.error()) + "</p>"));
         }
+        IamPortalSession.PortalSession current = session.get();
         Instant now = Instant.now();
         StringBuilder b = new StringBuilder();
         b.append("<div class=\"nav\"><a href=\"/\">IAM 首页</a><a href=\"/console\">管理台</a>")
-                .append("<a href=\"/oauth2/demo\">登录演示</a></div>")
+                .append("<span class=\"user\">当前登录：").append(esc(current.displayName())).append("（")
+                .append(esc(current.principalId())).append("）</span>")
+                .append("<form method=\"post\" action=\"/console/logout\" class=\"logout-form\">")
+                .append("<button type=\"submit\" class=\"logout\">退出登录</button></form></div>")
                 .append("<h1>HH IAM 管理台</h1>")
                 .append("<p class=\"sub\">数据来自 hh-test PostgreSQL：DirectoryService（iam_org）与 CatalogService（iam_catalog），非原型示例数据。</p>");
 
@@ -123,7 +137,9 @@ public class IamConsoleController {
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + esc(title) + "</title>"
                 + "<style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f3f5f8;color:#16202c;"
                 + "margin:0;padding:32px 16px}main{max-width:1080px;margin:0 auto}h1{font-size:24px;margin:0 0 6px}"
-                + ".sub{color:#5b6875;margin:0 0 20px}.nav{display:flex;gap:18px;margin:0 0 18px;font-size:14px}"
+                + ".sub{color:#5b6875;margin:0 0 20px}.nav{display:flex;gap:18px;align-items:center;margin:0 0 18px;font-size:14px}"
+                + ".user{margin-left:auto;color:#5b6875;font-size:13px}.logout-form{display:inline;margin:0}"
+                + ".logout{background:none;border:0;color:#1664ff;cursor:pointer;font-size:13px;padding:0}"
                 + ".card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:18px 22px;margin:0 0 16px;"
                 + "box-shadow:0 1px 2px rgba(15,23,42,.04)}h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}"
                 + ".count{background:#eef2ff;color:#3552d6;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:500}"
