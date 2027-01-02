@@ -80,7 +80,13 @@ export async function loadRuntimeConfig(options: LoadRuntimeConfigOptions = {}):
     if (!response.ok) {
       return failure('CONFIG_REQUEST_FAILED', `运行配置请求失败（${response.status}）`, responseRequestId);
     }
-    const text = await response.text();
+    let text: string;
+    try {
+      text = await response.text();
+    } catch {
+      // 读取响应流失败（连接中断或超时中止）时返回结构化错误，避免调用方收到未处理拒绝
+      return failure('CONFIG_REQUEST_FAILED', '运行配置读取失败，请稍后重试', responseRequestId);
+    }
     if (!text.trim()) return failure('CONFIG_MISSING', '缺少运行配置', responseRequestId);
     let raw: unknown;
     try {

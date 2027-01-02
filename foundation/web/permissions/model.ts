@@ -128,7 +128,15 @@ export interface RedirectDecision {
  * 由页面给出可理解反馈而不是循环重定向。
  */
 export function planAuthRedirect(attempts: number, target: string): RedirectDecision {
-  if (!target || typeof target !== 'string' || !target.startsWith('/') || target.startsWith('//')) {
+  // 拒绝反斜杠及空白/控制字符，避免浏览器把 `/\evil` 归一化为协议相对外域地址
+  if (
+    !target ||
+    typeof target !== 'string' ||
+    !target.startsWith('/') ||
+    target.startsWith('//') ||
+    target.includes('\\') ||
+    /[\u0000-\u001f\u007f\s]/.test(target)
+  ) {
     return { allowed: false, attempts, reason: '跳转目标不是站内登记路径' };
   }
   if (attempts >= MAX_AUTH_REDIRECT_ATTEMPTS) {

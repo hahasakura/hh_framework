@@ -123,9 +123,11 @@ export interface SubmitFailure {
 export function classifyFailure(error: unknown): SubmitFailure {
   if (error && typeof error === 'object') {
     const value = error as Record<string, unknown>;
+    const text = typeof value.message === 'string' ? value.message : String(value.message ?? '提交失败');
     return {
       code: typeof value.code === 'string' ? value.code : undefined,
-      message: normalizeError(typeof value.message === 'string' ? value.message : String(value.message ?? '提交失败')),
+      // 空错误消息也回退到通用文案，避免表单失败后无可见反馈
+      message: normalizeError(text) || '提交失败',
       requestId: typeof value.requestId === 'string' ? value.requestId : undefined,
     };
   }
