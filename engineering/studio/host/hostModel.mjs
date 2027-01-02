@@ -4,8 +4,7 @@
 
 const SECRET_KEY = /(password|passwd|pwd|token|secret|credential|private[_-]?key|kubeconfig|authorization|api[_-]?key)/i;
 const SECRET_VALUE = /(-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|passwd|pwd|token|secret|api[_-]?key)\s*[:=]\s*\S+|sk-[A-Za-z0-9]{8,}|Bearer\s+[A-Za-z0-9._\-]{12,})/gi;
-// 可执行脚本/跳转标记：契约层即剥离，页面以纯文本渲染，不使用 HTML 注入渲染
-const SCRIPT_PATTERN = /<script\b[\s\S]*?<\/script>|javascript:|on\w+\s*=|eval\(|new\s+Function\(|document\.cookie|localStorage/gi;
+// 文本安全边界：React 仅作文本节点渲染，不使用 HTML 注入渲染，也不依赖正则剥离 HTML。
 
 export const HOST_KIND = "hh-studio-host";
 export const HOST_VERSION = "1.0";
@@ -47,10 +46,16 @@ export function containsSecret(raw) {
  */
 export function sanitizeText(raw) {
   if (raw === null || raw === undefined) return "";
-  let text = String(raw);
-  text = text.replace(SCRIPT_PATTERN, "");
-  if (SECRET_VALUE.test(text)) text = text.replace(SECRET_VALUE, "[REDACTED]");
-  return text.trim();
+  const text = String(raw);
+  if (containsSecret(text)) return "[REDACTED]";
+  // 纯文本渲染边界：转义 HTML 元字符并替换事件/协议分隔符，避免 HTML/脚本注入
+  const escaped = text
+    .split("&").join("&amp;")
+    .split("<").join("&lt;")
+    .split(">").join("&gt;")
+    .split("=").join("&#61;")
+    .split(":").join("&#58;");
+  return escaped.trim();
 }
 
 /** 授权代次是否有效：授权对象存在、代次为正整数且含只读范围。 */
