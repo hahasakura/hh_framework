@@ -57,7 +57,8 @@ export default function HHBrandFrame(props: HHBrandFrameProps) {
   const actions = (
     <div className="hh-frame-actions">
       <button type="button" className="hh-btn-secondary" onClick={onBack}>返回</button>
-      <button type="submit" form="hh-primary-form" className="hh-btn-primary" disabled={state.saving} onClick={onSubmit}>
+      {/* 统一由按钮点击触发提交，避免 submit 按钮同时触发表单 onSubmit 造成重复提交 */}
+      <button type="button" className="hh-btn-primary" disabled={state.saving} onClick={onSubmit}>
         {state.saving ? '保存中…' : '保存'}
       </button>
     </div>
