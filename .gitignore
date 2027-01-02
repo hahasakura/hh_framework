@@ -12,6 +12,8 @@ __pycache__/
 !.env.example
 /.hh-tmp/
 /.hh-credentials/
+/tmp*/
+/theme-extract/
 node_modules/
 **/node_modules/
 target/

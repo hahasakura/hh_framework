@@ -88,6 +88,29 @@ python -B engineering/cli/main.py check --root directory-demo
 
 **AI Coding 与 Harness**　以新增成员导出为例，提交前检查改动是否限于获准目录、是否通过公开 SDK 读取数据、是否覆盖无权导出和撤权后下载等场景。AI 汇总实际差异与测试结果，独立复核人负责验收。[体验工程检查](https://hahasakura.github.io/hh-framework/#harness) · [修改规范](docs/08-Agent执行规范/Agent代码修改规范.md) · [自检规范](docs/08-Agent执行规范/Agent自检规范.md)
 
+## 本地构建与测试
+
+在仓库根目录执行（Windows 用 `mvnw.cmd`，macOS/Linux 用 `./mvnw`）：
+
+```bash
+# 后端默认全量：契约、公共库、网关、运行壳（无需外部依赖）
+mvnw.cmd -B verify
+
+# 按需启用身份中心聚合模块（platform/identity 下 21 个子模块）
+# 需要先准备好 PostgreSQL 并设置 HH_H07_MIGRATOR_* 环境变量；只构建不跑测试可加 -DskipTests
+mvnw.cmd -B -Pidentity verify
+
+# 单模块及其依赖
+mvnw.cmd -B -pl platform/identity/tokens -am test
+
+# 前端工作区
+pnpm install --frozen-lockfile
+pnpm -r typecheck
+pnpm -r test
+```
+
+身份中心模块与职责见 [platform/identity/README.md](platform/identity/README.md)。
+
 ## 文档与贡献
 
 - **了解产品**　[文档索引](docs/00-项目总览/文档索引.md) · [产品需求](docs/01-产品需求/PRD.md) · [技术决策](docs/00-项目总览/技术决策记录.md)
