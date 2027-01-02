@@ -1,0 +1,16 @@
+/* X04 证书引用页：三视口自适应、长文本换行、无横向溢出 */
+.hh-certs { box-sizing: border-box; width: 100%; max-width: 100%; padding: clamp(12px, 2vw, 24px); overflow-wrap: anywhere; word-break: break-word; font-family: "Noto Sans CJK SC", "DejaVu Sans", system-ui, sans-serif; }
+.hh-certs *, .hh-certs *::before, .hh-certs *::after { box-sizing: border-box; }
+.hh-certs__header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.hh-certs__header h1 { font-size: 1.25rem; margin: 0; }
+.hh-certs__list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.hh-certs__item { border: 1px solid #d9d9d9; border-radius: 8px; padding: 12px; min-width: 0; }
+.hh-certs__item dl { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr); gap: 4px 8px; margin: 0; }
+.hh-certs__item dd { margin: 0; overflow-wrap: anywhere; }
+.hh-certs__badge--valid { color: #237804; }
+.hh-certs__badge--expired, .hh-certs__badge--invalid { color: #a8071a; }
+.hh-certs__badge--not_yet_valid { color: #614700; }
+.hh-certs__badge--domain_mismatch { color: #ad4e00; }
+.hh-certs__empty { color: #595959; }
+.hh-certs__preview--reject { color: #a8071a; }
+@media (max-width: 480px) { .hh-certs { padding: 12px; } .hh-certs__item dl { grid-template-columns: minmax(0, 1fr); } }
