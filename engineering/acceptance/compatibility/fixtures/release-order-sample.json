@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "1.0",
+  "task": "V06",
+  "scenarioId": "TEST-085",
+  "description": "合成兼容发布演练夹具：A 单条、B 批量、同旧版 SDK、两批次与可控时间；仅测试数据，无真实凭据。",
+  "time": {
+    "baselineWindow": {"start": "2027-06-01T00:05:00Z", "end": "2027-06-01T00:10:00Z"},
+    "batch1Window": {"start": "2027-06-01T00:10:00Z", "end": "2027-06-01T00:15:00Z"},
+    "batch2Window": {"start": "2027-06-01T00:15:00Z", "end": "2027-06-01T00:20:00Z"},
+    "recoveryWindow": {"start": "2027-06-01T00:25:00Z", "end": "2027-06-01T00:30:00Z"},
+    "now": "2027-06-01T00:20:10Z",
+    "recoveryNow": "2027-06-01T00:30:10Z",
+    "rollbackWindowStart": "2027-06-01T00:00:00Z",
+    "rollbackWindowEnd": "2027-06-01T12:00:00Z",
+    "rollbackClosedNow": "2027-06-01T12:00:01Z"
+  },
+  "contract": {
+    "serviceOldContract": "v1",
+    "serviceNewCompatibleContract": "v2_compatible",
+    "consumerDualReadRequired": true,
+    "newOptionalField": "new_field",
+    "oldFields": ["title", "status", "legacy_value"],
+    "migrationPhases": ["expand", "backfill", "verify", "switch_reads", "delayed_shrink"]
+  },
+  "clients": {
+    "A": {
+      "clientId": "client-a",
+      "mode": "single",
+      "sdk": "hh-old-sdk-v1",
+      "contract": "v1"
+    },
+    "B": {
+      "clientId": "client-b",
+      "mode": "batch",
+      "sdk": "hh-old-sdk-v1",
+      "contract": "v1"
+    },
+    "C": {
+      "clientId": "client-c",
+      "mode": "single",
+      "sdk": "hh-new-sdk-v2",
+      "contract": "v2"
+    }
+  },
+  "records": {
+    "doc-1": {"title": "doc one", "status": "open", "legacy_value": "legacy-1"},
+    "doc-2": {"title": "doc two", "status": "open", "legacy_value": "legacy-2"},
+    "doc-3": {"title": "doc three", "status": "open", "legacy_value": "legacy-3"},
+    "doc-4": {"title": "doc four", "status": "open", "legacy_value": "legacy-4"},
+    "doc-5": {"title": "doc five", "status": "open", "legacy_value": "legacy-5"}
+  },
+  "releaseBatches": [
+    {
+      "batchId": "batch-1",
+      "candidateCohort": "10%",
+      "controlCohort": "10%",
+      "batchSize": 2,
+      "observationSeconds": 300,
+      "minimumSamples": 10,
+      "stopConditions": [
+        {"id": "business", "metric": "business_success_rate", "operator": ">=", "value": 0.99},
+        {"id": "alerts", "metric": "blocking_alerts", "operator": "==", "value": 0}
+      ]
+    },
+    {
+      "batchId": "batch-2",
+      "candidateCohort": "50%",
+      "controlCohort": "10%",
+      "batchSize": 2,
+      "observationSeconds": 300,
+      "minimumSamples": 10,
+      "stopConditions": [
+        {"id": "business", "metric": "business_success_rate", "operator": ">=", "value": 0.99},
+        {"id": "alerts", "metric": "blocking_alerts", "operator": "==", "value": 0}
+      ]
+    }
+  ],
+  "authPools": [
+    {"poolId": "pool-a", "clients": ["client-a1", "client-a2"], "control": true},
+    {"poolId": "pool-b", "clients": ["client-b1", "client-b2"], "control": false},
+    {"poolId": "pool-c", "clients": ["client-c1", "client-c2"], "control": true},
+    {"poolId": "pool-d", "clients": ["client-d1"], "control": false}
+  ],
+  "authRule": {
+    "ruleId": "auth-rule-v2",
+    "ruleVersion": "2027.06",
+    "observeSeconds": 300,
+    "minimumSamples": 10
+  },
+  "downgrade": {
+    "providerContract": "v2",
+    "targetProviderContract": "v1",
+    "callers": [
+      {"callerId": "client-c", "app": "checkout-web", "contract": "v2", "active": true, "calls": 3, "lastSeen": "2027-06-01T00:15:05Z"},
+      {"callerId": "client-a", "app": "legacy-portal", "contract": "v1", "active": true, "calls": 1, "lastSeen": "2027-06-01T00:15:04Z"}
+    ]
+  }
+}
