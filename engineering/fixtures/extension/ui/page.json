@@ -1,0 +1,13 @@
+{
+  "pageId": "page.sample",
+  "route": "/extension/sample",
+  "title": "样例动作页",
+  "fields": [
+    {"name": "note", "label": "备注", "policy": "masked"},
+    {"name": "status", "label": "状态", "policy": "plain"}
+  ],
+  "style": {
+    "tokens": ["--hh-color-primary", "--hh-space-4", "--hh-radius-sm"],
+    "layout": "standard"
+  }
+}

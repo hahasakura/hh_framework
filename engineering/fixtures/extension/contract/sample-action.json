@@ -1,0 +1,16 @@
+{
+  "$schema": "urn:hh:extension:sample-action:1.0",
+  "title": "R06 样例动作契约",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["actionId", "note"],
+  "properties": {
+    "actionId": {
+      "const": "sample.action.submit"
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 200
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "description": "R06 样例页样式基线：仅允许主题变量，禁止硬编码颜色常量。",
+  "allowedTokens": [
+    "--hh-color-primary",
+    "--hh-color-bg",
+    "--hh-space-4",
+    "--hh-space-8",
+    "--hh-radius-sm",
+    "--hh-radius-md"
+  ],
+  "forbiddenPatterns": [
+    "#[0-9a-fA-F]{3,8}\\b",
+    "rgb\\(",
+    "hsl\\("
+  ],
+  "allowedLayouts": ["standard", "compact"]
+}

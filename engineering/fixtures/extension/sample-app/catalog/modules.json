@@ -1,0 +1,10 @@
+{
+  "modules": [
+    {
+      "moduleId": "hh.sandbox.base",
+      "semver": "1.0.0",
+      "capabilities": ["hh.sandbox.base"],
+      "actions": ["base.read"]
+    }
+  ]
+}

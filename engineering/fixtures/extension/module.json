@@ -1,0 +1,195 @@
+{
+  "schemaVersion": "1.0",
+  "moduleId": "hh.extension.sample",
+  "semver": "1.0.0",
+  "owner": "集成负责人",
+  "description": "R06 测试模块样例动作：验证清单同步到 API、菜单、字段、页面、授权、审计与测试的接入工作流",
+  "paths": [
+    "engineering/fixtures/extension/"
+  ],
+  "sources": [
+    "engineering/fixtures/extension/src/api.py",
+    "engineering/fixtures/extension/src/action.py",
+    "engineering/fixtures/extension/contract/sample-action.json",
+    "engineering/fixtures/extension/ui/page.json",
+    "engineering/fixtures/extension/ui/style-baseline.json",
+    "engineering/fixtures/extension/migrations/V1__sample_action.sql",
+    "engineering/fixtures/extension/tests/test_sample_action.py"
+  ],
+  "capabilities": [
+    {
+      "id": "hh.extension.sample",
+      "version": "1.0.0",
+      "owner": "集成负责人",
+      "delivery": {
+        "API": true,
+        "SDK": false,
+        "STARTER": false,
+        "UI": true,
+        "SERVER": true
+      },
+      "contract": {
+        "kind": "JSON_SCHEMA",
+        "ref": "engineering/fixtures/extension/contract/sample-action.json",
+        "version": "1.0.0",
+        "digest": "sha256:373b9d28eee2cc040502f5500c56a6e806de91908176be4ab552a634659a14d7"
+      },
+      "authorization": {
+        "actions": [
+          "sample.action.read",
+          "sample.action.submit"
+        ],
+        "dataScope": "TENANT"
+      },
+      "errors": [
+        {
+          "code": "SAMPLE_ACTION_INVALID",
+          "retryable": false
+        },
+        {
+          "code": "SAMPLE_ACTION_CONFLICT",
+          "retryable": true
+        }
+      ],
+      "idempotency": {
+        "mode": "NATURAL_KEY",
+        "key": "requestId",
+        "semantics": "同一租户、同一 requestId 重放返回首次结果，不重复产生副作用"
+      },
+      "timeoutMs": 3000,
+      "optionalDependencies": [],
+      "compatibilitySamples": [
+        {
+          "name": "submit-v1",
+          "contractVersion": "1.0.0",
+          "request": {
+            "actionId": "sample.action.submit",
+            "note": "synthetic"
+          },
+          "response": {
+            "status": "ACCEPTED",
+            "requestId": "req-1"
+          }
+        }
+      ],
+      "health": {
+        "type": "CONTRACT_CHECK",
+        "target": "sample.action.read",
+        "condition": "status == OK"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "resourceId": "menu.sample",
+      "type": "MENU",
+      "parentId": null,
+      "title": "样例扩展"
+    },
+    {
+      "resourceId": "page.sample",
+      "type": "PAGE",
+      "parentId": "menu.sample",
+      "title": "样例动作页"
+    },
+    {
+      "resourceId": "feature.sample",
+      "type": "FEATURE",
+      "parentId": "page.sample",
+      "title": "提交样例动作",
+      "actionId": [
+        "sample.action.read",
+        "sample.action.submit"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "interfaceId": "http.sample.read",
+      "classification": "USER_OPERATION",
+      "protocol": "HTTP",
+      "method": "GET",
+      "path": "/v1/extension/sample",
+      "operationId": "getSampleAction",
+      "capabilityId": "hh.extension.sample",
+      "source": "engineering/fixtures/extension/src/api.py"
+    },
+    {
+      "interfaceId": "http.sample.submit",
+      "classification": "USER_OPERATION",
+      "protocol": "HTTP",
+      "method": "POST",
+      "path": "/v1/extension/sample/submit",
+      "operationId": "submitSampleAction",
+      "capabilityId": "hh.extension.sample",
+      "source": "engineering/fixtures/extension/src/api.py"
+    }
+  ],
+  "actions": [
+    {
+      "actionId": "sample.action.read",
+      "capabilityId": "hh.extension.sample",
+      "kind": "READ_ONLY",
+      "primary": false,
+      "source": "engineering/fixtures/extension/src/action.py",
+      "interfaceId": "http.sample.read",
+      "resourceId": "feature.sample"
+    },
+    {
+      "actionId": "sample.action.submit",
+      "capabilityId": "hh.extension.sample",
+      "kind": "SIDE_EFFECT",
+      "primary": true,
+      "source": "engineering/fixtures/extension/src/action.py",
+      "interfaceId": "http.sample.submit",
+      "resourceId": "feature.sample",
+      "audit": {
+        "mode": "ALLOWLIST",
+        "owner": "集成负责人",
+        "resource": "extension.sample",
+        "fields": [
+          "note",
+          "status"
+        ]
+      }
+    }
+  ],
+  "migrations": {
+    "owner": "集成负责人",
+    "directory": "engineering/fixtures/extension/migrations",
+    "historyTable": "hh_extension_sample_migration",
+    "requiredDialect": {
+      "product": "postgresql",
+      "minVersion": "14.0",
+      "driver": "org.postgresql.Driver",
+      "modes": [
+        "migrate"
+      ]
+    },
+    "scripts": [
+      {
+        "version": "V1__sample_action",
+        "file": "engineering/fixtures/extension/migrations/V1__sample_action.sql",
+        "checksum": "sha256:d446733665f615c39e788d18c2be02e1dfcb63464910fa393359af6298283786"
+      }
+    ]
+  },
+  "writableDirs": [
+    "engineering/fixtures/extension/"
+  ],
+  "artifacts": [
+    {
+      "name": "sample-action-contract",
+      "kind": "STATIC",
+      "ref": "engineering/fixtures/extension/contract/sample-action.json",
+      "digest": "sha256:373b9d28eee2cc040502f5500c56a6e806de91908176be4ab552a634659a14d7"
+    }
+  ],
+  "tests": [
+    {
+      "testId": "TEST-073-SAMPLE",
+      "kind": "UNIT",
+      "ref": "engineering/fixtures/extension/tests/test_sample_action.py"
+    }
+  ]
+}
