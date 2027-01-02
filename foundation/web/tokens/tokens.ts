@@ -109,7 +109,8 @@ export function validateTokens(tokens: Partial<DesignTokens> | Record<string, un
 }
 
 export function setBrandColors(tokens: DesignTokens, brandId: string): DesignTokens {
-  const colors = BRAND_COLORS[brandId];
+  // 只接受自有品牌键，避免 __proto__/constructor 等原型属性绕过未知品牌校验
+  const colors = Object.prototype.hasOwnProperty.call(BRAND_COLORS, brandId) ? BRAND_COLORS[brandId] : undefined;
   if (!colors) throw new TokenError(`UNKNOWN_BRAND:${brandId}`);
   const next: DesignTokens = {
     ...tokens,

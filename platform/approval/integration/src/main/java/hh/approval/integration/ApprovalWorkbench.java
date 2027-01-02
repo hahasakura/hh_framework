@@ -51,6 +51,8 @@ public final class ApprovalWorkbench {
     /** 提交审批：消息模块关闭或发送失败均不影响任务提交与状态。 */
     public synchronized Task submit(String taskId, String resourceId, String approverId) {
         if (blank(taskId) || blank(resourceId) || blank(approverId)) throw new IllegalArgumentException("INVALID_INPUT");
+        // 同一 taskId 不允许覆盖已提交任务，避免丢失既有审批状态与通知记录
+        if (tasks.containsKey(taskId)) throw new IllegalArgumentException("TASK_EXISTS");
         Task task = new Task(taskId, resourceId, approverId, Status.PENDING, 1);
         tasks.put(taskId, task);
         emit(new Notification("TODO:" + taskId, NotificationKind.TODO, taskId, approverId, resourceId, "PENDING"));
@@ -99,6 +101,8 @@ public final class ApprovalWorkbench {
         if (n == null) throw new IllegalArgumentException("EVENT_NOT_FOUND");
         notifications.put(eventKey, new Notification(n.eventKey(), n.kind(), n.taskId(), n.recipient(), n.resourceId(), "DELIVERED"));
         deliveredEvents.add(eventKey);
+        // 单事件重放成功后同步移出待发队列，避免 queuedCount 保留过期计数
+        queued.remove(eventKey);
         return true;
     }
 
