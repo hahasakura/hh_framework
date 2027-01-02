@@ -47,14 +47,15 @@ public final class RuntimeApprovalService {
                                           ObjectRef objectRef, String businessKey,
                                           String tenantId, String applicantId) {
         requireRequestId(requestId);
-        String key = "start|" + requestId;
-        Object replayed = idempotency.get(key);
-        if (replayed instanceof StartResult cached) {
-            return cached;
-        }
         if (objectRef == null || applicantId == null || applicantId.isBlank()
                 || tenantId == null || tenantId.isBlank()) {
             throw new ApprovalInstance.ApprovalException("INVALID_INPUT");
+        }
+        // 幂等键按租户隔离，避免不同租户使用相同 requestId 时命中彼此结果
+        String key = "start|" + tenantId + "|" + requestId;
+        Object replayed = idempotency.get(key);
+        if (replayed instanceof StartResult cached) {
+            return cached;
         }
         DefinitionReader.Revision revision = definitions.byRevision(definitionId, definitionVersion);
         if (revision.steps().isEmpty()) throw new ApprovalInstance.ApprovalException("NO_EFFECTIVE_VERSION");
@@ -77,6 +78,11 @@ public final class RuntimeApprovalService {
             return cached;
         }
         synchronized (lockFor(instanceId)) {
+            // 取得实例锁后再次检查幂等缓存，避免同一请求并发进入时第二个请求重复办理
+            Object replayInsideLock = idempotency.get(key);
+            if (replayInsideLock instanceof DecideResult cachedInside) {
+                return cachedInside;
+            }
             ApprovalInstance instance = repository.find(instanceId);
             DecideResult result = instance.decide(step, actor, action, reason, expectedVersion, eligibility, clock);
             repository.save(instance, expectedVersion);

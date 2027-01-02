@@ -57,7 +57,8 @@ export const DEFAULT_THEME: ThemeConfig = {
 };
 
 export function createTheme(brandId: string): ThemeConfig {
-  const brand = BRANDS[brandId];
+  // 只接受自有品牌键，避免 __proto__/constructor 等原型属性绕过未知品牌校验
+  const brand = Object.prototype.hasOwnProperty.call(BRANDS, brandId) ? BRANDS[brandId] : undefined;
   if (!brand) throw new Error(`UNKNOWN_BRAND:${brandId}`);
   const tokens = setBrandColors(restoreDefaultTokens(), brandId);
   validateTokens(tokens);
@@ -80,9 +81,10 @@ export function createTheme(brandId: string): ThemeConfig {
 
 /** 切换品牌仅改变允许的标志与配色；布局、表单、操作顺序与校验规则保持不变。 */
 export function switchBrandTheme(theme: ThemeConfig, brandId: string): ThemeConfig {
-  const brand = BRANDS[brandId];
+  const brand = Object.prototype.hasOwnProperty.call(BRANDS, brandId) ? BRANDS[brandId] : undefined;
   if (!brand) throw new Error(`UNKNOWN_BRAND:${brandId}`);
-  const colors = BRAND_COLORS[brandId];
+  const colors = Object.prototype.hasOwnProperty.call(BRAND_COLORS, brandId) ? BRAND_COLORS[brandId] : undefined;
+  if (!colors) throw new Error(`UNKNOWN_BRAND:${brandId}`);
   const tokens: DesignTokens = {
     ...theme.tokens,
     colors: { ...theme.tokens.colors, ...colors },

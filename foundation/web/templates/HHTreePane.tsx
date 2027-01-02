@@ -40,7 +40,8 @@ export default function HHTreePane({ nodes, active, onPick, title = '节点导�
 
   useEffect(() => {
     setSelection((previous) => ({ ...previous, activeId: active ?? null, detail: null, loading: false }));
-    if (active) setFocusedId(active);
+    // active 被清空时同步清除焦点，避免全部树节点都失去 tabIndex=0
+    setFocusedId(active ?? null);
   }, [active]);
 
   // 搜索时展开全部命中路径，清空搜索后恢复原展开集合
@@ -61,6 +62,8 @@ export default function HHTreePane({ nodes, active, onPick, title = '节点导�
   };
 
   const entries = flatten();
+  // 当前焦点节点可能被搜索过滤掉，此时回退到首个可见节点保证键盘可进入
+  const focusVisible = entries.some(({ node }) => node.id === focusedId);
 
   const focusNode = (id: string | null) => {
     if (!id) return;
@@ -79,8 +82,6 @@ export default function HHTreePane({ nodes, active, onPick, title = '节点导�
     });
   };
 
-  const depthExpanded = (id: string) => expanded.has(id);
-
   const pick = (node: TreeNode) => {
     setSelection((previous) => switchTreeSelection(previous, node.id));
     setFocusedId(node.id);
@@ -90,7 +91,8 @@ export default function HHTreePane({ nodes, active, onPick, title = '节点导�
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, node: TreeNode, index: number) => {
     const parentId = entries[index]?.parentId ?? null;
     const hasChildren = Boolean(node.children && node.children.length > 0);
-    const opened = hasChildren ? depthExpanded(node.id) : false;
+    // 搜索态下界面强制展开全部命中路径，键盘判定需与渲染状态保持一致
+    const opened = hasChildren ? isExpanded(node) : false;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       focusNode(entries[Math.min(index + 1, entries.length - 1)]?.node.id ?? node.id);
@@ -106,7 +108,7 @@ export default function HHTreePane({ nodes, active, onPick, title = '节点导�
       }
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      if (hasChildren && opened) {
+      if (hasChildren && opened && !searching) {
         toggleExpand(node, false);
       } else if (parentId) {
         focusNode(parentId);
@@ -154,7 +156,7 @@ export default function HHTreePane({ nodes, active, onPick, title = '节点导�
                 aria-level={depth + 1}
                 aria-selected={selected}
                 aria-expanded={hasChildren ? opened : undefined}
-                tabIndex={focusedId === node.id || (!focusedId && index === 0) ? 0 : -1}
+                tabIndex={focusedId === node.id || (!focusVisible && index === 0) ? 0 : -1}
                 ref={(element) => {
                   if (element) itemRefs.current.set(node.id, element);
                   else itemRefs.current.delete(node.id);
