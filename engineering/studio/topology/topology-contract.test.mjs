@@ -87,7 +87,7 @@ test("TEST-093-AC03 read-only-no-credentials-no-write-entry", () => {
   assert.equal(safeFilterParam("token=abc"), null);
   // 页面不包含写入按钮或执行入口，只有只读筛选
   assert.equal(/<button|onClick=\{[^}]*?(create|delete|update|apply|exec|scale)/i.test(tsx), false);
-  assert.equal(/create|delete|update|patch|scale/i.test(tsx.replace(/onFilterChange/g, "")), false);
+  assert.equal(/create|delete|update|patch|scale/i.test(tsx), false);
   assert.ok(tsx.includes("read-only") || tsx.includes("只读"));
   assert.ok(css.includes("overflow-wrap: anywhere"));
   assert.ok(css.includes("@media"));
