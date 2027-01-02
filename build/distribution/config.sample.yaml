@@ -1,0 +1,9 @@
+# HH 底座发行包公开配置样例（无真实凭据；值由目标环境在发布时注入）
+schemaVersion: "1.0"
+appId: "sandbox-web"
+configVersion: "0.1.0"
+apiBase: "/api"
+loginPath: "/login"
+featureFlags:
+  baseRuntime: true
+  probeRefresh: false

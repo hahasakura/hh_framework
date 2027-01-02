@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "1.0",
+  "environment": "hh-dev",
+  "namespace": "hh-dev",
+  "clusterId": "local-demo",
+  "replicas": 2,
+  "host": "hh-dev.local.test",
+  "tlsSecretName": "hh-entry-tls-k05"
+}

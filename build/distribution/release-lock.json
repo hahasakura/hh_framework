@@ -1,0 +1,2578 @@
+{
+  "batchId": "d01-c80134340d0d84a5",
+  "chart": {
+    "appVersion": "0.1.0",
+    "digest": "sha256:d65d9821bb22990b5433b15069ff092de0226ec797e0c94dff178daa4c737d47",
+    "fileCount": 12,
+    "files": [
+      {
+        "bytes": 168,
+        "digest": "sha256:19886e0982e54e7632bad09a730c587df3b6bf7cf94ff18931506677b884d668",
+        "packagePath": "chart/Chart.yaml",
+        "path": "engineering/k8s/chart/Chart.yaml"
+      },
+      {
+        "bytes": 1114,
+        "digest": "sha256:95309ea932fa4946128562898785d170829e2e8755f642d70878060dfe786ca9",
+        "packagePath": "chart/templates/_helpers.tpl",
+        "path": "engineering/k8s/chart/templates/_helpers.tpl"
+      },
+      {
+        "bytes": 1138,
+        "digest": "sha256:32fbfa2584d09845e9132998d8df9915b239732dbe0ab5416d5028aa1f906842",
+        "packagePath": "chart/templates/configmap.yaml",
+        "path": "engineering/k8s/chart/templates/configmap.yaml"
+      },
+      {
+        "bytes": 3802,
+        "digest": "sha256:6eb4e5ba458c16e322133bb6a7d4ed7eb4fd8a66ab8b67a689ecb84bd7f9bce2",
+        "packagePath": "chart/templates/deployment.yaml",
+        "path": "engineering/k8s/chart/templates/deployment.yaml"
+      },
+      {
+        "bytes": 458,
+        "digest": "sha256:f04841b5ba4553c5055d0920e872c3ded562056317ddbf7b5b3de49f84c9f74d",
+        "packagePath": "chart/templates/gateway.yaml",
+        "path": "engineering/k8s/chart/templates/gateway.yaml"
+      },
+      {
+        "bytes": 696,
+        "digest": "sha256:f56fc4c4da45217ae95e5ba78d7ada1fdf1d30693cc34ca64cae509a6f0bd760",
+        "packagePath": "chart/templates/ingress.yaml",
+        "path": "engineering/k8s/chart/templates/ingress.yaml"
+      },
+      {
+        "bytes": 1333,
+        "digest": "sha256:47090438bad8ef5d658bcf4b3d2c9f32930db6b631de07b31b8c4a1e6bb40d46",
+        "packagePath": "chart/templates/migration-job.yaml",
+        "path": "engineering/k8s/chart/templates/migration-job.yaml"
+      },
+      {
+        "bytes": 424,
+        "digest": "sha256:d3e0bc6729b2edb6133a81c4f71b286221757fe139d93177a6789b7fd55f2c50",
+        "packagePath": "chart/templates/service.yaml",
+        "path": "engineering/k8s/chart/templates/service.yaml"
+      },
+      {
+        "bytes": 631,
+        "digest": "sha256:fc7143fee7a6a5ca33488da6f0f9beec0cec39b2e0fc0b447650e30ad80682db",
+        "packagePath": "chart/templates/serviceaccount.yaml",
+        "path": "engineering/k8s/chart/templates/serviceaccount.yaml"
+      },
+      {
+        "bytes": 4725,
+        "digest": "sha256:db2b169c31d186b8fb848c7af66f00c146c769f8878505d428256c05b36e0737",
+        "packagePath": "chart/templates/validate.yaml",
+        "path": "engineering/k8s/chart/templates/validate.yaml"
+      },
+      {
+        "bytes": 2293,
+        "digest": "sha256:cf8b5ef8c75434f8af6f138dddc310db0d192932ee6f6af16ab17614999b3c2e",
+        "packagePath": "chart/values.schema.json",
+        "path": "engineering/k8s/chart/values.schema.json"
+      },
+      {
+        "bytes": 1448,
+        "digest": "sha256:e1b8bbc88fb7d4721babe9b81a726c6f710133fdd61317dec561aeeb559a5e8c",
+        "packagePath": "chart/values.yaml",
+        "path": "engineering/k8s/chart/values.yaml"
+      }
+    ],
+    "name": "hh-local",
+    "path": "engineering/k8s/chart",
+    "version": "0.1.0"
+  },
+  "expiresAt": "2030-01-01T00:00:00Z",
+  "iamResources": {
+    "bytes": 13842,
+    "centers": [
+      {
+        "capability": "应用与客户端登记",
+        "decision": "仅开放公开端口，拆分前复核写权和版本兼容",
+        "name": "应用管理",
+        "writer": "iam",
+        "writes": [
+          "iam.application"
+        ]
+      },
+      {
+        "capability": "主体与令牌签发",
+        "decision": "仅开放公开端口，拆分前复核写权和版本兼容",
+        "name": "身份认证",
+        "writer": "iam",
+        "writes": [
+          "iam.principal"
+        ]
+      },
+      {
+        "capability": "成员与授权",
+        "decision": "仅开放公开端口，拆分前复核写权和版本兼容",
+        "name": "组织与权限",
+        "writer": "iam",
+        "writes": [
+          "iam.membership"
+        ]
+      },
+      {
+        "capability": "字典与编号",
+        "decision": "仅开放公开端口，拆分前复核写权和版本兼容",
+        "name": "基础数据",
+        "writer": "basic",
+        "writes": [
+          "basic.dictionary"
+        ]
+      },
+      {
+        "capability": "文件与数据交换",
+        "decision": "仅开放公开端口，拆分前复核写权和版本兼容",
+        "name": "通用业务",
+        "writer": "file",
+        "writes": [
+          "file.file_object"
+        ]
+      },
+      {
+        "capability": "消息与收件箱",
+        "decision": "仅开放公开端口，拆分前复核写权和版本兼容",
+        "name": "消息通知",
+        "writer": "message",
+        "writes": [
+          "message.inbox"
+        ]
+      },
+      {
+        "capability": "流程与待办",
+        "decision": "仅开放公开端口，拆分前复核写权和版本兼容",
+        "name": "流程协同",
+        "writer": "workflow",
+        "writes": [
+          "workflow.work_item"
+        ]
+      },
+      {
+        "capability": "能力授予",
+        "decision": "仅开放公开端口，拆分前复核写权和版本兼容",
+        "name": "开放集成",
+        "writer": "open",
+        "writes": [
+          "open.capability_grant"
+        ]
+      },
+      {
+        "capability": "审计与事件投递",
+        "decision": "仅开放公开端口，拆分前复核写权和版本兼容",
+        "name": "安全治理",
+        "writer": "ops",
+        "writes": [
+          "ops.audit_event"
+        ]
+      },
+      {
+        "capability": "兼容判定与部署回执",
+        "decision": "仅开放公开端口，拆分前复核写权和版本兼容",
+        "name": "版本中心",
+        "writer": "release",
+        "writes": [
+          "release.deployment_receipt"
+        ]
+      }
+    ],
+    "digest": "sha256:9e31f9d9490f3ed4b34239aa3d214644c1094d6535d45ab4d04267239076175b",
+    "entries": [
+      {
+        "code": "IAM",
+        "modules": [
+          "iam"
+        ],
+        "prefix": "iam",
+        "route": "/admin",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "BASIC",
+        "modules": [
+          "basic"
+        ],
+        "prefix": "basic",
+        "route": "/basic",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "COMMON",
+        "modules": [
+          "file",
+          "message"
+        ],
+        "prefix": "common",
+        "route": "/common",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "WORKFLOW",
+        "modules": [
+          "workflow"
+        ],
+        "prefix": "workflow",
+        "route": "/workflow",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "OPEN",
+        "modules": [
+          "open"
+        ],
+        "prefix": "open",
+        "route": "/open",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "OPS",
+        "modules": [
+          "ops"
+        ],
+        "prefix": "ops",
+        "route": "/ops",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "RELEASE",
+        "modules": [
+          "release"
+        ],
+        "prefix": "release",
+        "route": "/release",
+        "unit": "platform-release"
+      }
+    ],
+    "modules": [
+      {
+        "flag": "modules.basic.enabled",
+        "name": "basic",
+        "port": "basic.api",
+        "role": "hh_basic_writer",
+        "unit": "platform-server"
+      },
+      {
+        "flag": "modules.file.enabled",
+        "name": "file",
+        "port": "file.api",
+        "role": "hh_file_writer",
+        "unit": "platform-server"
+      },
+      {
+        "flag": "modules.iam.enabled",
+        "name": "iam",
+        "port": "iam.api",
+        "role": "hh_iam_writer",
+        "unit": "platform-server"
+      },
+      {
+        "flag": "modules.message.enabled",
+        "name": "message",
+        "port": "message.api",
+        "role": "hh_message_writer",
+        "unit": "platform-server"
+      },
+      {
+        "flag": "modules.open.enabled",
+        "name": "open",
+        "port": "open.api",
+        "role": "hh_open_writer",
+        "unit": "platform-server"
+      },
+      {
+        "flag": "modules.ops.enabled",
+        "name": "ops",
+        "port": "ops.api",
+        "role": "hh_ops_writer",
+        "unit": "platform-server"
+      },
+      {
+        "flag": "modules.release.enabled",
+        "name": "release",
+        "port": "release.api",
+        "role": "hh_release_writer",
+        "unit": "platform-release"
+      },
+      {
+        "flag": "modules.workflow.enabled",
+        "name": "workflow",
+        "port": "workflow.api",
+        "role": "hh_workflow_writer",
+        "unit": "platform-server"
+      }
+    ],
+    "packagePath": "iam/roles.yaml",
+    "path": "engineering/k8s/bootstrap/roles.yaml",
+    "resourceDigest": "sha256:6da0f902d608c5bf6978e0edd0346513546af5770630085df3728cddbacebe56",
+    "resources": [
+      {
+        "kind": "Namespace",
+        "name": "hh-dev"
+      },
+      {
+        "kind": "Namespace",
+        "name": "hh-test"
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "hh-deployer"
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "hh-readonly"
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "hh-runtime"
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "hh-bootstrap"
+      },
+      {
+        "kind": "Role",
+        "name": "hh-deployer"
+      },
+      {
+        "kind": "Role",
+        "name": "hh-readonly"
+      },
+      {
+        "kind": "Role",
+        "name": "hh-bootstrap"
+      },
+      {
+        "kind": "RoleBinding",
+        "name": "hh-deployer"
+      },
+      {
+        "kind": "RoleBinding",
+        "name": "hh-readonly"
+      },
+      {
+        "kind": "RoleBinding",
+        "name": "hh-bootstrap"
+      },
+      {
+        "kind": "ResourceQuota",
+        "name": "hh-quota"
+      },
+      {
+        "kind": "LimitRange",
+        "name": "hh-limits"
+      },
+      {
+        "kind": "NetworkPolicy",
+        "name": "hh-default-deny-ingress"
+      },
+      {
+        "kind": "NetworkPolicy",
+        "name": "hh-allow-local-and-ingress"
+      },
+      {
+        "kind": "NetworkPolicy",
+        "name": "hh-allow-egress-local-dns"
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "hh-deployer"
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "hh-readonly"
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "hh-runtime"
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "hh-bootstrap"
+      },
+      {
+        "kind": "Role",
+        "name": "hh-deployer"
+      },
+      {
+        "kind": "Role",
+        "name": "hh-readonly"
+      },
+      {
+        "kind": "Role",
+        "name": "hh-bootstrap"
+      },
+      {
+        "kind": "RoleBinding",
+        "name": "hh-deployer"
+      },
+      {
+        "kind": "RoleBinding",
+        "name": "hh-readonly"
+      },
+      {
+        "kind": "RoleBinding",
+        "name": "hh-bootstrap"
+      },
+      {
+        "kind": "ResourceQuota",
+        "name": "hh-quota"
+      },
+      {
+        "kind": "LimitRange",
+        "name": "hh-limits"
+      },
+      {
+        "kind": "NetworkPolicy",
+        "name": "hh-default-deny-ingress"
+      },
+      {
+        "kind": "NetworkPolicy",
+        "name": "hh-allow-local-and-ingress"
+      },
+      {
+        "kind": "NetworkPolicy",
+        "name": "hh-allow-egress-local-dns"
+      }
+    ]
+  },
+  "image": {
+    "digest": "sha256:5a1541b61e24337c94b43b872562dba50b9f239c17e240a1d81070ab394ee73c",
+    "digestKind": "jar-content-digest",
+    "dockerfile": {
+      "bytes": 1398,
+      "digest": "sha256:02dbea44973ad9226b13112b09e8fba19661407fda90b2e00d0b1669261afe15",
+      "packagePath": "build/images/Dockerfile.server",
+      "path": "build/images/Dockerfile.server"
+    },
+    "jarDigest": "sha256:5a1541b61e24337c94b43b872562dba50b9f239c17e240a1d81070ab394ee73c",
+    "reference": "hh-framework/hh-server:0.1.0-k04-c67cb6de2751",
+    "repository": "hh-framework/hh-server",
+    "singleBackend": true,
+    "tag": "0.1.0-k04-c67cb6de2751"
+  },
+  "issuedAt": "2027-01-02T00:00:00Z",
+  "kind": "HHFoundationReleaseLock",
+  "migrations": {
+    "count": 18,
+    "digest": "sha256:9a3eea513016efa976da10de4f67e3118914bf73a1ea2e708f6b756845445325",
+    "files": [
+      {
+        "bytes": 1351,
+        "digest": "sha256:51a742566f91daa003d565b958a37033e277f66ed63216021be30a00aee7855e",
+        "filename": "V1__gateway_state.sql",
+        "module": "gateway",
+        "packagePath": "migrations/gateway/src/main/resources/db/migration/gateway/V1__gateway_state.sql",
+        "path": "platform/gateway/src/main/resources/db/migration/gateway/V1__gateway_state.sql",
+        "schema": "gateway",
+        "version": 1
+      },
+      {
+        "bytes": 1848,
+        "digest": "sha256:fa92546d08d5d7b6f8e03944b72d37c95741ecbbad21173caabd7e1d2f2cfce7",
+        "filename": "V1__account_base.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/accounts/src/main/resources/db/migration/iam/V1__account_base.sql",
+        "path": "platform/identity/accounts/src/main/resources/db/migration/iam/V1__account_base.sql",
+        "schema": "iam",
+        "version": 1
+      },
+      {
+        "bytes": 1312,
+        "digest": "sha256:63c85b178fc02c52db211127a28e997b0d785ea1c5c4747b665abab02060b92f",
+        "filename": "V2__account_audit_history.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/accounts/src/main/resources/db/migration/iam/V2__account_audit_history.sql",
+        "path": "platform/identity/accounts/src/main/resources/db/migration/iam/V2__account_audit_history.sql",
+        "schema": "iam",
+        "version": 2
+      },
+      {
+        "bytes": 2136,
+        "digest": "sha256:0e3bd026230b567a046bcad55b59091709ab3eef0ccccab51ced4a76422aa56b",
+        "filename": "V1__auth_code.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/authorization-code/src/main/resources/db/migration/authcode/V1__auth_code.sql",
+        "path": "platform/identity/authorization-code/src/main/resources/db/migration/authcode/V1__auth_code.sql",
+        "schema": "authcode",
+        "version": 1
+      },
+      {
+        "bytes": 3744,
+        "digest": "sha256:38d5328b44e790f6ae03833bc06ebb065eb8baa85333f0cf321c14b1831b3c25",
+        "filename": "V1__catalog.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/catalog/src/main/resources/db/migration/catalog/V1__catalog.sql",
+        "path": "platform/identity/catalog/src/main/resources/db/migration/catalog/V1__catalog.sql",
+        "schema": "catalog",
+        "version": 1
+      },
+      {
+        "bytes": 2749,
+        "digest": "sha256:b9a24ffa061dc28e2e41eec4331c02c3bcdeb6f4ec6bf8f7420f44eabe33278f",
+        "filename": "V1__credential_base.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/credentials/src/main/resources/db/migration/iam/V1__credential_base.sql",
+        "path": "platform/identity/credentials/src/main/resources/db/migration/iam/V1__credential_base.sql",
+        "schema": "iam",
+        "version": 1
+      },
+      {
+        "bytes": 3921,
+        "digest": "sha256:3df6ff6cb1c809f5d338b159d861753b75c40d889a514df78083cb5a04030aa1",
+        "filename": "V1__tenant_directory.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/directory/src/main/resources/db/migration/org/V1__tenant_directory.sql",
+        "path": "platform/identity/directory/src/main/resources/db/migration/org/V1__tenant_directory.sql",
+        "schema": "org",
+        "version": 1
+      },
+      {
+        "bytes": 2236,
+        "digest": "sha256:81e0c7a342f973d0b2e77eeef79804ecb2425a10abd675a4a33f798cace5bec3",
+        "filename": "V1__factors.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/factors/src/main/resources/db/migration/factors/V1__factors.sql",
+        "path": "platform/identity/factors/src/main/resources/db/migration/factors/V1__factors.sql",
+        "schema": "factors",
+        "version": 1
+      },
+      {
+        "bytes": 749,
+        "digest": "sha256:d767a919cc00fee4f56440e5ccdc10b679448a9f433fbfd8aced8f82c7e8a0d9",
+        "filename": "V1__bff_state.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/integration/src/main/resources/db/migration/bff/V1__bff_state.sql",
+        "path": "platform/identity/integration/src/main/resources/db/migration/bff/V1__bff_state.sql",
+        "schema": "bff",
+        "version": 1
+      },
+      {
+        "bytes": 2167,
+        "digest": "sha256:dc875b7c52b6f4d905485b85cd9298e4bd5092059ebe7f785bde090d30db67b4",
+        "filename": "V1__signing_key.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/keys/src/main/resources/db/migration/iam/V1__signing_key.sql",
+        "path": "platform/identity/keys/src/main/resources/db/migration/iam/V1__signing_key.sql",
+        "schema": "iam",
+        "version": 1
+      },
+      {
+        "bytes": 342,
+        "digest": "sha256:0d75613328df0d4d1d446feb92687232591b08d662a368da4846ee10f1975167",
+        "filename": "V1__pool_binding_state.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/pools/src/main/resources/db/migration/bindings/V1__pool_binding_state.sql",
+        "path": "platform/identity/pools/src/main/resources/db/migration/bindings/V1__pool_binding_state.sql",
+        "schema": "bindings",
+        "version": 1
+      },
+      {
+        "bytes": 671,
+        "digest": "sha256:c31d3fa9fabaeceb2969bdeef84020b508b5b95c538127a2b8393b8f46b4d1bc",
+        "filename": "V1__pool_base.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/pools/src/main/resources/db/migration/iam/V1__pool_base.sql",
+        "path": "platform/identity/pools/src/main/resources/db/migration/iam/V1__pool_base.sql",
+        "schema": "iam",
+        "version": 1
+      },
+      {
+        "bytes": 1722,
+        "digest": "sha256:a8672e3703da34fb208affcf5e2de745362df91ec2a689007c462d17516140f7",
+        "filename": "V2__pool_installation_and_verification.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/pools/src/main/resources/db/migration/iam/V2__pool_installation_and_verification.sql",
+        "path": "platform/identity/pools/src/main/resources/db/migration/iam/V2__pool_installation_and_verification.sql",
+        "schema": "iam",
+        "version": 2
+      },
+      {
+        "bytes": 2337,
+        "digest": "sha256:01b4c860752197580cab4f24a6b4557c687b6d31c574967c248913d7e7277273",
+        "filename": "V1__refresh.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/refresh/src/main/resources/db/migration/refresh/V1__refresh.sql",
+        "path": "platform/identity/refresh/src/main/resources/db/migration/refresh/V1__refresh.sql",
+        "schema": "refresh",
+        "version": 1
+      },
+      {
+        "bytes": 630,
+        "digest": "sha256:cf2571a8fb62000568d36e16069eedafe407b33a381431786632a8b09cd14a40",
+        "filename": "V2__refresh_reconciliation.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/refresh/src/main/resources/db/migration/refresh/V2__refresh_reconciliation.sql",
+        "path": "platform/identity/refresh/src/main/resources/db/migration/refresh/V2__refresh_reconciliation.sql",
+        "schema": "refresh",
+        "version": 2
+      },
+      {
+        "bytes": 2507,
+        "digest": "sha256:ba23af15586cff768488b3a035ec034d97383bee35bfcc6e4d36dde74df4894f",
+        "filename": "V1__sso_session.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/sso/src/main/resources/db/migration/iam/V1__sso_session.sql",
+        "path": "platform/identity/sso/src/main/resources/db/migration/iam/V1__sso_session.sql",
+        "schema": "iam",
+        "version": 1
+      },
+      {
+        "bytes": 1235,
+        "digest": "sha256:0ffd33e1e5adc098edc1dc99d6e6ea9010517bd32496fbd7d0bcff34e15d27d2",
+        "filename": "V1__tokens.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/tokens/src/main/resources/db/migration/tokens/V1__tokens.sql",
+        "path": "platform/identity/tokens/src/main/resources/db/migration/tokens/V1__tokens.sql",
+        "schema": "tokens",
+        "version": 1
+      },
+      {
+        "bytes": 386,
+        "digest": "sha256:f1d6cdb40e0f3879c29e9dbd0e81b37f9723a20f8fce5ebd76aa80fd4a63e122",
+        "filename": "V2__oauth_issue_ref.sql",
+        "module": "identity",
+        "packagePath": "migrations/identity/tokens/src/main/resources/db/migration/tokens/V2__oauth_issue_ref.sql",
+        "path": "platform/identity/tokens/src/main/resources/db/migration/tokens/V2__oauth_issue_ref.sql",
+        "schema": "tokens",
+        "version": 2
+      }
+    ],
+    "schemas": [
+      "authcode",
+      "bff",
+      "bindings",
+      "catalog",
+      "factors",
+      "gateway",
+      "iam",
+      "org",
+      "refresh",
+      "tokens"
+    ]
+  },
+  "package": {
+    "credentialPolicy": "placeholder-only-no-real-credentials",
+    "files": [
+      {
+        "bytes": 168,
+        "derived": null,
+        "digest": "sha256:19886e0982e54e7632bad09a730c587df3b6bf7cf94ff18931506677b884d668",
+        "path": "chart/Chart.yaml",
+        "source": "engineering/k8s/chart/Chart.yaml"
+      },
+      {
+        "bytes": 1114,
+        "derived": null,
+        "digest": "sha256:95309ea932fa4946128562898785d170829e2e8755f642d70878060dfe786ca9",
+        "path": "chart/templates/_helpers.tpl",
+        "source": "engineering/k8s/chart/templates/_helpers.tpl"
+      },
+      {
+        "bytes": 1138,
+        "derived": null,
+        "digest": "sha256:32fbfa2584d09845e9132998d8df9915b239732dbe0ab5416d5028aa1f906842",
+        "path": "chart/templates/configmap.yaml",
+        "source": "engineering/k8s/chart/templates/configmap.yaml"
+      },
+      {
+        "bytes": 3802,
+        "derived": null,
+        "digest": "sha256:6eb4e5ba458c16e322133bb6a7d4ed7eb4fd8a66ab8b67a689ecb84bd7f9bce2",
+        "path": "chart/templates/deployment.yaml",
+        "source": "engineering/k8s/chart/templates/deployment.yaml"
+      },
+      {
+        "bytes": 458,
+        "derived": null,
+        "digest": "sha256:f04841b5ba4553c5055d0920e872c3ded562056317ddbf7b5b3de49f84c9f74d",
+        "path": "chart/templates/gateway.yaml",
+        "source": "engineering/k8s/chart/templates/gateway.yaml"
+      },
+      {
+        "bytes": 696,
+        "derived": null,
+        "digest": "sha256:f56fc4c4da45217ae95e5ba78d7ada1fdf1d30693cc34ca64cae509a6f0bd760",
+        "path": "chart/templates/ingress.yaml",
+        "source": "engineering/k8s/chart/templates/ingress.yaml"
+      },
+      {
+        "bytes": 1333,
+        "derived": null,
+        "digest": "sha256:47090438bad8ef5d658bcf4b3d2c9f32930db6b631de07b31b8c4a1e6bb40d46",
+        "path": "chart/templates/migration-job.yaml",
+        "source": "engineering/k8s/chart/templates/migration-job.yaml"
+      },
+      {
+        "bytes": 424,
+        "derived": null,
+        "digest": "sha256:d3e0bc6729b2edb6133a81c4f71b286221757fe139d93177a6789b7fd55f2c50",
+        "path": "chart/templates/service.yaml",
+        "source": "engineering/k8s/chart/templates/service.yaml"
+      },
+      {
+        "bytes": 631,
+        "derived": null,
+        "digest": "sha256:fc7143fee7a6a5ca33488da6f0f9beec0cec39b2e0fc0b447650e30ad80682db",
+        "path": "chart/templates/serviceaccount.yaml",
+        "source": "engineering/k8s/chart/templates/serviceaccount.yaml"
+      },
+      {
+        "bytes": 4725,
+        "derived": null,
+        "digest": "sha256:db2b169c31d186b8fb848c7af66f00c146c769f8878505d428256c05b36e0737",
+        "path": "chart/templates/validate.yaml",
+        "source": "engineering/k8s/chart/templates/validate.yaml"
+      },
+      {
+        "bytes": 2293,
+        "derived": null,
+        "digest": "sha256:cf8b5ef8c75434f8af6f138dddc310db0d192932ee6f6af16ab17614999b3c2e",
+        "path": "chart/values.schema.json",
+        "source": "engineering/k8s/chart/values.schema.json"
+      },
+      {
+        "bytes": 1448,
+        "derived": null,
+        "digest": "sha256:e1b8bbc88fb7d4721babe9b81a726c6f710133fdd61317dec561aeeb559a5e8c",
+        "path": "chart/values.yaml",
+        "source": "engineering/k8s/chart/values.yaml"
+      },
+      {
+        "bytes": 256,
+        "derived": null,
+        "digest": "sha256:813e28dd2aad8926549c6b9e7efdc4bedbbedfee08c5315a2896228a9a53a938",
+        "path": "config/config.sample.yaml",
+        "source": "build/distribution/config.sample.yaml"
+      },
+      {
+        "bytes": 1313,
+        "derived": null,
+        "digest": "sha256:c860f6970d5232fa8365fe028aeed3eaa47ade321987442bfc65186f49b8199d",
+        "path": "config/public-config.schema.json",
+        "source": "foundation/web/core/schema/runtime-config.schema.json"
+      },
+      {
+        "bytes": 13842,
+        "derived": null,
+        "digest": "sha256:9e31f9d9490f3ed4b34239aa3d214644c1094d6535d45ab4d04267239076175b",
+        "path": "iam/roles.yaml",
+        "source": "engineering/k8s/bootstrap/roles.yaml"
+      },
+      {
+        "bytes": 1398,
+        "derived": null,
+        "digest": "sha256:02dbea44973ad9226b13112b09e8fba19661407fda90b2e00d0b1669261afe15",
+        "path": "image/Dockerfile.server",
+        "source": "build/images/Dockerfile.server"
+      },
+      {
+        "bytes": 1351,
+        "derived": null,
+        "digest": "sha256:51a742566f91daa003d565b958a37033e277f66ed63216021be30a00aee7855e",
+        "path": "migrations/gateway/src/main/resources/db/migration/gateway/V1__gateway_state.sql",
+        "source": "platform/gateway/src/main/resources/db/migration/gateway/V1__gateway_state.sql"
+      },
+      {
+        "bytes": 1848,
+        "derived": null,
+        "digest": "sha256:fa92546d08d5d7b6f8e03944b72d37c95741ecbbad21173caabd7e1d2f2cfce7",
+        "path": "migrations/identity/accounts/src/main/resources/db/migration/iam/V1__account_base.sql",
+        "source": "platform/identity/accounts/src/main/resources/db/migration/iam/V1__account_base.sql"
+      },
+      {
+        "bytes": 1312,
+        "derived": null,
+        "digest": "sha256:63c85b178fc02c52db211127a28e997b0d785ea1c5c4747b665abab02060b92f",
+        "path": "migrations/identity/accounts/src/main/resources/db/migration/iam/V2__account_audit_history.sql",
+        "source": "platform/identity/accounts/src/main/resources/db/migration/iam/V2__account_audit_history.sql"
+      },
+      {
+        "bytes": 2136,
+        "derived": null,
+        "digest": "sha256:0e3bd026230b567a046bcad55b59091709ab3eef0ccccab51ced4a76422aa56b",
+        "path": "migrations/identity/authorization-code/src/main/resources/db/migration/authcode/V1__auth_code.sql",
+        "source": "platform/identity/authorization-code/src/main/resources/db/migration/authcode/V1__auth_code.sql"
+      },
+      {
+        "bytes": 3744,
+        "derived": null,
+        "digest": "sha256:38d5328b44e790f6ae03833bc06ebb065eb8baa85333f0cf321c14b1831b3c25",
+        "path": "migrations/identity/catalog/src/main/resources/db/migration/catalog/V1__catalog.sql",
+        "source": "platform/identity/catalog/src/main/resources/db/migration/catalog/V1__catalog.sql"
+      },
+      {
+        "bytes": 2749,
+        "derived": null,
+        "digest": "sha256:b9a24ffa061dc28e2e41eec4331c02c3bcdeb6f4ec6bf8f7420f44eabe33278f",
+        "path": "migrations/identity/credentials/src/main/resources/db/migration/iam/V1__credential_base.sql",
+        "source": "platform/identity/credentials/src/main/resources/db/migration/iam/V1__credential_base.sql"
+      },
+      {
+        "bytes": 3921,
+        "derived": null,
+        "digest": "sha256:3df6ff6cb1c809f5d338b159d861753b75c40d889a514df78083cb5a04030aa1",
+        "path": "migrations/identity/directory/src/main/resources/db/migration/org/V1__tenant_directory.sql",
+        "source": "platform/identity/directory/src/main/resources/db/migration/org/V1__tenant_directory.sql"
+      },
+      {
+        "bytes": 2236,
+        "derived": null,
+        "digest": "sha256:81e0c7a342f973d0b2e77eeef79804ecb2425a10abd675a4a33f798cace5bec3",
+        "path": "migrations/identity/factors/src/main/resources/db/migration/factors/V1__factors.sql",
+        "source": "platform/identity/factors/src/main/resources/db/migration/factors/V1__factors.sql"
+      },
+      {
+        "bytes": 749,
+        "derived": null,
+        "digest": "sha256:d767a919cc00fee4f56440e5ccdc10b679448a9f433fbfd8aced8f82c7e8a0d9",
+        "path": "migrations/identity/integration/src/main/resources/db/migration/bff/V1__bff_state.sql",
+        "source": "platform/identity/integration/src/main/resources/db/migration/bff/V1__bff_state.sql"
+      },
+      {
+        "bytes": 2167,
+        "derived": null,
+        "digest": "sha256:dc875b7c52b6f4d905485b85cd9298e4bd5092059ebe7f785bde090d30db67b4",
+        "path": "migrations/identity/keys/src/main/resources/db/migration/iam/V1__signing_key.sql",
+        "source": "platform/identity/keys/src/main/resources/db/migration/iam/V1__signing_key.sql"
+      },
+      {
+        "bytes": 342,
+        "derived": null,
+        "digest": "sha256:0d75613328df0d4d1d446feb92687232591b08d662a368da4846ee10f1975167",
+        "path": "migrations/identity/pools/src/main/resources/db/migration/bindings/V1__pool_binding_state.sql",
+        "source": "platform/identity/pools/src/main/resources/db/migration/bindings/V1__pool_binding_state.sql"
+      },
+      {
+        "bytes": 671,
+        "derived": null,
+        "digest": "sha256:c31d3fa9fabaeceb2969bdeef84020b508b5b95c538127a2b8393b8f46b4d1bc",
+        "path": "migrations/identity/pools/src/main/resources/db/migration/iam/V1__pool_base.sql",
+        "source": "platform/identity/pools/src/main/resources/db/migration/iam/V1__pool_base.sql"
+      },
+      {
+        "bytes": 1722,
+        "derived": null,
+        "digest": "sha256:a8672e3703da34fb208affcf5e2de745362df91ec2a689007c462d17516140f7",
+        "path": "migrations/identity/pools/src/main/resources/db/migration/iam/V2__pool_installation_and_verification.sql",
+        "source": "platform/identity/pools/src/main/resources/db/migration/iam/V2__pool_installation_and_verification.sql"
+      },
+      {
+        "bytes": 2337,
+        "derived": null,
+        "digest": "sha256:01b4c860752197580cab4f24a6b4557c687b6d31c574967c248913d7e7277273",
+        "path": "migrations/identity/refresh/src/main/resources/db/migration/refresh/V1__refresh.sql",
+        "source": "platform/identity/refresh/src/main/resources/db/migration/refresh/V1__refresh.sql"
+      },
+      {
+        "bytes": 630,
+        "derived": null,
+        "digest": "sha256:cf2571a8fb62000568d36e16069eedafe407b33a381431786632a8b09cd14a40",
+        "path": "migrations/identity/refresh/src/main/resources/db/migration/refresh/V2__refresh_reconciliation.sql",
+        "source": "platform/identity/refresh/src/main/resources/db/migration/refresh/V2__refresh_reconciliation.sql"
+      },
+      {
+        "bytes": 2507,
+        "derived": null,
+        "digest": "sha256:ba23af15586cff768488b3a035ec034d97383bee35bfcc6e4d36dde74df4894f",
+        "path": "migrations/identity/sso/src/main/resources/db/migration/iam/V1__sso_session.sql",
+        "source": "platform/identity/sso/src/main/resources/db/migration/iam/V1__sso_session.sql"
+      },
+      {
+        "bytes": 1235,
+        "derived": null,
+        "digest": "sha256:0ffd33e1e5adc098edc1dc99d6e6ea9010517bd32496fbd7d0bcff34e15d27d2",
+        "path": "migrations/identity/tokens/src/main/resources/db/migration/tokens/V1__tokens.sql",
+        "source": "platform/identity/tokens/src/main/resources/db/migration/tokens/V1__tokens.sql"
+      },
+      {
+        "bytes": 386,
+        "derived": null,
+        "digest": "sha256:f1d6cdb40e0f3879c29e9dbd0e81b37f9723a20f8fce5ebd76aa80fd4a63e122",
+        "path": "migrations/identity/tokens/src/main/resources/db/migration/tokens/V2__oauth_issue_ref.sql",
+        "source": "platform/identity/tokens/src/main/resources/db/migration/tokens/V2__oauth_issue_ref.sql"
+      },
+      {
+        "bytes": 1171,
+        "derived": null,
+        "digest": "sha256:dc1b5447c626e68cdde799898b47ae6df607ba732fc6a033dc5e8ab4ff27e8cf",
+        "path": "policies/approved-rules.json",
+        "source": "build/ci/approved-rules.json"
+      },
+      {
+        "bytes": 690,
+        "derived": null,
+        "digest": "sha256:7e2951cfa61ee3a27d55453b445aedec049a7f1caf876b275c9f1d880123cad1",
+        "path": "release-lib/compatibility/pom.xml",
+        "source": "release/compatibility/pom.xml"
+      },
+      {
+        "bytes": 8542,
+        "derived": null,
+        "digest": "sha256:69819941d2581c02edc6610b08e8e1a46f38678504f89809f8de9424ae2f6ab3",
+        "path": "release-lib/compatibility/src/main/java/hh/compatibility/domain/CompatibilityRule.java",
+        "source": "release/compatibility/src/main/java/hh/compatibility/domain/CompatibilityRule.java"
+      },
+      {
+        "bytes": 5873,
+        "derived": null,
+        "digest": "sha256:df3ee847cd267c422c1281834e178936b5fc20d465f42f81262aa549e2d2e97e",
+        "path": "release-lib/compatibility/src/test/java/hh/compatibility/domain/CompatibilityRuleTest.java",
+        "source": "release/compatibility/src/test/java/hh/compatibility/domain/CompatibilityRuleTest.java"
+      },
+      {
+        "bytes": 683,
+        "derived": null,
+        "digest": "sha256:0ae9195cb6732771ac6566ad896d410465a55b4e3c1f6e52524a5c82fe11b222",
+        "path": "release-lib/contracts/pom.xml",
+        "source": "release/contracts/pom.xml"
+      },
+      {
+        "bytes": 7784,
+        "derived": null,
+        "digest": "sha256:9f629bf2e4633e145957be904544fd40d79c0f2fcbadc35dcb80c6ca78e21439",
+        "path": "release-lib/contracts/src/main/java/hh/contracts/api/VersionContract.java",
+        "source": "release/contracts/src/main/java/hh/contracts/api/VersionContract.java"
+      },
+      {
+        "bytes": 15498,
+        "derived": null,
+        "digest": "sha256:6ce0297a182af6aa6cafb649b7e44edd6959d0e6115b28b4fbed2a770f184c38",
+        "path": "release-lib/contracts/src/main/java/hh/contracts/application/VersionRegistry.java",
+        "source": "release/contracts/src/main/java/hh/contracts/application/VersionRegistry.java"
+      },
+      {
+        "bytes": 2089,
+        "derived": null,
+        "digest": "sha256:e492fdeec537715beb0aa52055e5db4923fb2dd9ba5d094b795f196d2cef042c",
+        "path": "release-lib/contracts/src/main/java/hh/contracts/domain/CompatibilityRule.java",
+        "source": "release/contracts/src/main/java/hh/contracts/domain/CompatibilityRule.java"
+      },
+      {
+        "bytes": 3160,
+        "derived": null,
+        "digest": "sha256:d131a127af16cf01236946d4e88fdc5e9a60ddbbd08e661c849ab6e921cf27fb",
+        "path": "release-lib/contracts/src/main/java/hh/contracts/domain/Upgrade.java",
+        "source": "release/contracts/src/main/java/hh/contracts/domain/Upgrade.java"
+      },
+      {
+        "bytes": 30640,
+        "derived": null,
+        "digest": "sha256:d3e9a768c16fa405c19c1424380faf7b88d1cbf7ad7033e0b8263ed639f48d1c",
+        "path": "release-lib/contracts/src/test/java/hh/contracts/api/VersionContractTest.java",
+        "source": "release/contracts/src/test/java/hh/contracts/api/VersionContractTest.java"
+      },
+      {
+        "bytes": 449,
+        "derived": null,
+        "digest": "sha256:b22586b6d265af839401e8742160248213a9cda4cf135823be2b80e13bc757dd",
+        "path": "release-lib/policies/README.md",
+        "source": "release/policies/README.md"
+      },
+      {
+        "bytes": 679,
+        "derived": null,
+        "digest": "sha256:3f2e53fe610fe33463aef9d313584c97570d4eec4679e94bd5480c9a1dce8db5",
+        "path": "release-lib/query/pom.xml",
+        "source": "release/query/pom.xml"
+      },
+      {
+        "bytes": 23210,
+        "derived": null,
+        "digest": "sha256:e05cf4221db5ad1a228072d475ea87030ec9cf9f08e2e913f81579731b4293c8",
+        "path": "release-lib/query/src/main/java/hh/query/interfaces/VersionQuery.java",
+        "source": "release/query/src/main/java/hh/query/interfaces/VersionQuery.java"
+      },
+      {
+        "bytes": 16318,
+        "derived": null,
+        "digest": "sha256:7c8f4a66b9b29b68868f8eacb6b6fe34d4dfcf698c5df4c54375a780455504f2",
+        "path": "release-lib/query/src/test/java/hh/query/interfaces/VersionQueryTest.java",
+        "source": "release/query/src/test/java/hh/query/interfaces/VersionQueryTest.java"
+      },
+      {
+        "bytes": 682,
+        "derived": null,
+        "digest": "sha256:77454748e5105b2a252e254012773f24fc91f77a26a15923134f3e8f99cab230",
+        "path": "release-lib/receipts/pom.xml",
+        "source": "release/receipts/pom.xml"
+      },
+      {
+        "bytes": 20402,
+        "derived": null,
+        "digest": "sha256:7c1c4bf9f82f666476542bbe1b7fed7cc2d36550cdc724d5866dec1678d3326b",
+        "path": "release-lib/receipts/src/main/java/hh/receipts/application/ReceiptService.java",
+        "source": "release/receipts/src/main/java/hh/receipts/application/ReceiptService.java"
+      },
+      {
+        "bytes": 3621,
+        "derived": null,
+        "digest": "sha256:0fe96fe93b6d26a333a7c85765a11679a30682c9c16fc52113d9ae1d925082ac",
+        "path": "release-lib/receipts/src/main/java/hh/receipts/domain/Observation.java",
+        "source": "release/receipts/src/main/java/hh/receipts/domain/Observation.java"
+      },
+      {
+        "bytes": 27863,
+        "derived": null,
+        "digest": "sha256:4cc445985f52f3f981849ab273a0a47f7a8d745012923e265d9ab596c92dec3c",
+        "path": "release-lib/receipts/src/test/java/hh/receipts/application/ReceiptServiceTest.java",
+        "source": "release/receipts/src/test/java/hh/receipts/application/ReceiptServiceTest.java"
+      },
+      {
+        "bytes": 1721,
+        "derived": null,
+        "digest": "sha256:afc5a5405df123bd83c8c2132837abc6b6af97f1f0e943f18c7b1472618fd5bb",
+        "path": "release-lib/registry/README.md",
+        "source": "release/registry/README.md"
+      },
+      {
+        "bytes": 685,
+        "derived": null,
+        "digest": "sha256:8aa51ff74def174de706c3d9b7dae8bc93a6757ba07f5064b1fa3fa37305bdcc",
+        "path": "release-lib/tracking/pom.xml",
+        "source": "release/tracking/pom.xml"
+      },
+      {
+        "bytes": 11169,
+        "derived": null,
+        "digest": "sha256:0ca4431b0b01d4efd13382533c6a0d3ac7c545acd89c1ace8c1a331b8c331014",
+        "path": "release-lib/tracking/src/main/java/hh/tracking/domain/Upgrade.java",
+        "source": "release/tracking/src/main/java/hh/tracking/domain/Upgrade.java"
+      },
+      {
+        "bytes": 6080,
+        "derived": null,
+        "digest": "sha256:9334e02177bb80b388168f611651880ff754b0c9e3d35f380db8dc09e5ff8a52",
+        "path": "release-lib/tracking/src/test/java/hh/tracking/domain/UpgradeTest.java",
+        "source": "release/tracking/src/test/java/hh/tracking/domain/UpgradeTest.java"
+      },
+      {
+        "bytes": 43093,
+        "derived": null,
+        "digest": "sha256:0cc35dc1e583ea0ea57688f6667ec2ac2097ea0c3d96b24c5f10f551263dedac",
+        "path": "release-view/HHVersionCompare.tsx",
+        "source": "release/web/HHVersionCompare.tsx"
+      },
+      {
+        "bytes": 1414,
+        "derived": null,
+        "digest": "sha256:16eddab955bc552e4e15b8301253cf46e8490f6536db3d32653ce8ae0841f60e",
+        "path": "release-view/README.md",
+        "source": "release/web/README.md"
+      },
+      {
+        "bytes": 293,
+        "derived": null,
+        "digest": "sha256:9dcac07ed81068ed1bc838fc5e7ef8edbb5214ceab9deb4c3a03cd3e474bcdf2",
+        "path": "release-view/app.tsx",
+        "source": "release/web/app.tsx"
+      },
+      {
+        "bytes": 2371,
+        "derived": null,
+        "digest": "sha256:14f9d8615d56ba35c865433f0a9ca0a21db56d51ae5ba131e7ba769c7793186b",
+        "path": "release-view/build.mjs",
+        "source": "release/web/build.mjs"
+      },
+      {
+        "bytes": 48230,
+        "derived": null,
+        "digest": "sha256:9b5c954c2856e711e19c1d9834be157cb48e40585002af9ff8da3c1e108ac35f",
+        "path": "release-view/screenshots/V05/1280x720/detail-cross-scope-denied.png",
+        "source": "release/web/screenshots/V05/1280x720/detail-cross-scope-denied.png"
+      },
+      {
+        "bytes": 110857,
+        "derived": null,
+        "digest": "sha256:f7f40d97f295e5ac00deafbb0cf11c4bebcd4e04838827767698923234625f09",
+        "path": "release-view/screenshots/V05/1280x720/detail-mixed-expanded.png",
+        "source": "release/web/screenshots/V05/1280x720/detail-mixed-expanded.png"
+      },
+      {
+        "bytes": 100667,
+        "derived": null,
+        "digest": "sha256:f02c38484ba089a8c8f8bbfd8acffd9236ffc6b74a2f489777d2994965337e32",
+        "path": "release-view/screenshots/V05/1280x720/detail-three-columns.png",
+        "source": "release/web/screenshots/V05/1280x720/detail-three-columns.png"
+      },
+      {
+        "bytes": 80785,
+        "derived": null,
+        "digest": "sha256:649461bbb6b9e51faa076bb7f0cef29ef6a534d617919e17d507ed7261d893a2",
+        "path": "release-view/screenshots/V05/1280x720/list-default.png",
+        "source": "release/web/screenshots/V05/1280x720/list-default.png"
+      },
+      {
+        "bytes": 54886,
+        "derived": null,
+        "digest": "sha256:35a849650b3a5a730dd821a7b42b5239db4486be4fa49bac0e66026f781c1b4f",
+        "path": "release-view/screenshots/V05/1280x720/list-denied.png",
+        "source": "release/web/screenshots/V05/1280x720/list-denied.png"
+      },
+      {
+        "bytes": 50821,
+        "derived": null,
+        "digest": "sha256:42cdce8947f2a621362e42838aabc6096e6ff17617680ea701c6a755a76731e7",
+        "path": "release-view/screenshots/V05/1280x720/list-empty.png",
+        "source": "release/web/screenshots/V05/1280x720/list-empty.png"
+      },
+      {
+        "bytes": 57243,
+        "derived": null,
+        "digest": "sha256:38f412b2a8a5f54c0f1ddbcd3a6d16cbb3e731008e1e6a0193593f0157b60064",
+        "path": "release-view/screenshots/V05/1280x720/list-error.png",
+        "source": "release/web/screenshots/V05/1280x720/list-error.png"
+      },
+      {
+        "bytes": 63578,
+        "derived": null,
+        "digest": "sha256:b50b49f6cebf4fba3dff84b7980fb5b895ae4147f7f7697a9a2a480c0fdb45a4",
+        "path": "release-view/screenshots/V05/1280x720/list-filter-mixed.png",
+        "source": "release/web/screenshots/V05/1280x720/list-filter-mixed.png"
+      },
+      {
+        "bytes": 65788,
+        "derived": null,
+        "digest": "sha256:56c09174842151187fb63192cf7bd7c228a0836c470a72d6752b9091de80145b",
+        "path": "release-view/screenshots/V05/1280x720/list-filter-rolledback.png",
+        "source": "release/web/screenshots/V05/1280x720/list-filter-rolledback.png"
+      },
+      {
+        "bytes": 70501,
+        "derived": null,
+        "digest": "sha256:175c26aff458afbe6122299f450d65c143cbe0c1d036d648bdd6efd4a5b4b8bf",
+        "path": "release-view/screenshots/V05/1280x720/list-filter-unverified.png",
+        "source": "release/web/screenshots/V05/1280x720/list-filter-unverified.png"
+      },
+      {
+        "bytes": 82715,
+        "derived": null,
+        "digest": "sha256:c57208299f9a4762ec3ffc875cb2d4370694fafb1a8212b5dc38b38820a42300",
+        "path": "release-view/screenshots/V05/1280x720/list-long.png",
+        "source": "release/web/screenshots/V05/1280x720/list-long.png"
+      },
+      {
+        "bytes": 101254,
+        "derived": null,
+        "digest": "sha256:4356b51642c7ca6ccfe64c5896c3c1ab8636b3d23223080a90f5b700a72496b1",
+        "path": "release-view/screenshots/V05/1280x720/upgrades-default.png",
+        "source": "release/web/screenshots/V05/1280x720/upgrades-default.png"
+      },
+      {
+        "bytes": 90511,
+        "derived": null,
+        "digest": "sha256:09ac742cd21e0922ebe41e6cd040b10d1e72f00a6fcc75966b8846fb1817775b",
+        "path": "release-view/screenshots/V05/1280x720/upgrades-overdue.png",
+        "source": "release/web/screenshots/V05/1280x720/upgrades-overdue.png"
+      },
+      {
+        "bytes": 50284,
+        "derived": null,
+        "digest": "sha256:3dc1d27c50ff57c9862c22f24066bb8e6972ab62b347a395a73e612a7a8e7a81",
+        "path": "release-view/screenshots/V05/1440x900/detail-cross-scope-denied.png",
+        "source": "release/web/screenshots/V05/1440x900/detail-cross-scope-denied.png"
+      },
+      {
+        "bytes": 117515,
+        "derived": null,
+        "digest": "sha256:5b6c6032530afefbe50f3f6c12b162685650850d62f51b9c458940116c06506a",
+        "path": "release-view/screenshots/V05/1440x900/detail-mixed-expanded.png",
+        "source": "release/web/screenshots/V05/1440x900/detail-mixed-expanded.png"
+      },
+      {
+        "bytes": 105341,
+        "derived": null,
+        "digest": "sha256:b20b42b96d2e14ff8d16b2f48b84e9dd3815e431edadc1be1ba63096f1d343d1",
+        "path": "release-view/screenshots/V05/1440x900/detail-three-columns.png",
+        "source": "release/web/screenshots/V05/1440x900/detail-three-columns.png"
+      },
+      {
+        "bytes": 84078,
+        "derived": null,
+        "digest": "sha256:707ba0ce2ebc38bdc272ddb22cd9ca038924f48b6cb8f4d61b77af9cd858c150",
+        "path": "release-view/screenshots/V05/1440x900/list-default.png",
+        "source": "release/web/screenshots/V05/1440x900/list-default.png"
+      },
+      {
+        "bytes": 57215,
+        "derived": null,
+        "digest": "sha256:4ab586f23e2a60c6bd3fc158c7baa64063a5e15d2b94646b9d42f5a86b013b3f",
+        "path": "release-view/screenshots/V05/1440x900/list-denied.png",
+        "source": "release/web/screenshots/V05/1440x900/list-denied.png"
+      },
+      {
+        "bytes": 53031,
+        "derived": null,
+        "digest": "sha256:c9061d84c656c5f9534e3d6130212dfa58f070076010a452bd4038367e5356b3",
+        "path": "release-view/screenshots/V05/1440x900/list-empty.png",
+        "source": "release/web/screenshots/V05/1440x900/list-empty.png"
+      },
+      {
+        "bytes": 59726,
+        "derived": null,
+        "digest": "sha256:a40e8189dd005eec2de355ee2c340746880c4e28a995eb395a05006f62750ba6",
+        "path": "release-view/screenshots/V05/1440x900/list-error.png",
+        "source": "release/web/screenshots/V05/1440x900/list-error.png"
+      },
+      {
+        "bytes": 66680,
+        "derived": null,
+        "digest": "sha256:80ed14206c71a34c06fea71d6ecbe77c78938e2b9d9feaa8c66f8d41ccf00fc7",
+        "path": "release-view/screenshots/V05/1440x900/list-filter-mixed.png",
+        "source": "release/web/screenshots/V05/1440x900/list-filter-mixed.png"
+      },
+      {
+        "bytes": 68674,
+        "derived": null,
+        "digest": "sha256:0ba227ae7e2fcc3609720e4d75f663375e047c18a47dd5e7a049327081ee5b6b",
+        "path": "release-view/screenshots/V05/1440x900/list-filter-rolledback.png",
+        "source": "release/web/screenshots/V05/1440x900/list-filter-rolledback.png"
+      },
+      {
+        "bytes": 73558,
+        "derived": null,
+        "digest": "sha256:84661cfceaec6893afac7b9133846f4589b5eee6d4407872a1dece87078d5065",
+        "path": "release-view/screenshots/V05/1440x900/list-filter-unverified.png",
+        "source": "release/web/screenshots/V05/1440x900/list-filter-unverified.png"
+      },
+      {
+        "bytes": 85571,
+        "derived": null,
+        "digest": "sha256:ee453fdd6a796bd66e00514babde0baf1b63c7bc378167033be59fdea0c8724d",
+        "path": "release-view/screenshots/V05/1440x900/list-long.png",
+        "source": "release/web/screenshots/V05/1440x900/list-long.png"
+      },
+      {
+        "bytes": 115397,
+        "derived": null,
+        "digest": "sha256:a29d0a2accf476acd07da5a06556cb6303b33b5d3877ed3537ce68364ff48036",
+        "path": "release-view/screenshots/V05/1440x900/upgrades-default.png",
+        "source": "release/web/screenshots/V05/1440x900/upgrades-default.png"
+      },
+      {
+        "bytes": 93384,
+        "derived": null,
+        "digest": "sha256:aca85c6eff945c0ce8c0b7782ab8f428128447f70d1bb13a3dc9dc9a6414c2b1",
+        "path": "release-view/screenshots/V05/1440x900/upgrades-overdue.png",
+        "source": "release/web/screenshots/V05/1440x900/upgrades-overdue.png"
+      },
+      {
+        "bytes": 44424,
+        "derived": null,
+        "digest": "sha256:096a3f71c2992126eb9978b43186d8ee393af759a3d30302394e0db71af35a80",
+        "path": "release-view/screenshots/V05/390x844/detail-cross-scope-denied.png",
+        "source": "release/web/screenshots/V05/390x844/detail-cross-scope-denied.png"
+      },
+      {
+        "bytes": 62565,
+        "derived": null,
+        "digest": "sha256:8b39a6d623b17d7dc1dc9c6b20d9e60a39e5fe34cc93b4aefa9b52316a3ff4f3",
+        "path": "release-view/screenshots/V05/390x844/detail-mixed-expanded.png",
+        "source": "release/web/screenshots/V05/390x844/detail-mixed-expanded.png"
+      },
+      {
+        "bytes": 76330,
+        "derived": null,
+        "digest": "sha256:1793edc4d2f769b17049bfe404333373c9e33200a4f2ed882e597632b744a3a5",
+        "path": "release-view/screenshots/V05/390x844/detail-three-columns.png",
+        "source": "release/web/screenshots/V05/390x844/detail-three-columns.png"
+      },
+      {
+        "bytes": 49170,
+        "derived": null,
+        "digest": "sha256:a72c5ea1e66ec4ae1eccf8f63dc0a3e6b32aebf6231bff84aa0f48e333e0b13f",
+        "path": "release-view/screenshots/V05/390x844/list-default.png",
+        "source": "release/web/screenshots/V05/390x844/list-default.png"
+      },
+      {
+        "bytes": 52808,
+        "derived": null,
+        "digest": "sha256:5ddd6a52593d4ecd5ea87b84d506b85771873fae11b566d1e7a7dd128e09176d",
+        "path": "release-view/screenshots/V05/390x844/list-denied.png",
+        "source": "release/web/screenshots/V05/390x844/list-denied.png"
+      },
+      {
+        "bytes": 48966,
+        "derived": null,
+        "digest": "sha256:122450e8d7bdfc1194eb5c922f8624c55551034c768f0b44e36a5ac8d4578e86",
+        "path": "release-view/screenshots/V05/390x844/list-empty.png",
+        "source": "release/web/screenshots/V05/390x844/list-empty.png"
+      },
+      {
+        "bytes": 54581,
+        "derived": null,
+        "digest": "sha256:ec988f0fe7fa345db0733b57c9ee6f7d1f72d8152b526e0f2ec8237dc18a1dac",
+        "path": "release-view/screenshots/V05/390x844/list-error.png",
+        "source": "release/web/screenshots/V05/390x844/list-error.png"
+      },
+      {
+        "bytes": 47386,
+        "derived": null,
+        "digest": "sha256:45e46ed1e95a8119a2b1116d8b01c560ffde76a11672d721b9cee19a738b0aac",
+        "path": "release-view/screenshots/V05/390x844/list-filter-mixed.png",
+        "source": "release/web/screenshots/V05/390x844/list-filter-mixed.png"
+      },
+      {
+        "bytes": 47833,
+        "derived": null,
+        "digest": "sha256:b83a221ea6cb58759edd3ede284404aa6de37263a148905ade79f7c1fe89eb57",
+        "path": "release-view/screenshots/V05/390x844/list-filter-rolledback.png",
+        "source": "release/web/screenshots/V05/390x844/list-filter-rolledback.png"
+      },
+      {
+        "bytes": 49762,
+        "derived": null,
+        "digest": "sha256:089791d37c8ee8d3b2ecd65721618799f86a42a6d59096cf81fdec0cad1c8e6d",
+        "path": "release-view/screenshots/V05/390x844/list-filter-unverified.png",
+        "source": "release/web/screenshots/V05/390x844/list-filter-unverified.png"
+      },
+      {
+        "bytes": 47432,
+        "derived": null,
+        "digest": "sha256:a465ad98a026662f60e1d47a65372e30a78cb0168e5fa9ab6a13ebdf6d5bd248",
+        "path": "release-view/screenshots/V05/390x844/list-long.png",
+        "source": "release/web/screenshots/V05/390x844/list-long.png"
+      },
+      {
+        "bytes": 52982,
+        "derived": null,
+        "digest": "sha256:f8ac00171e71dfd226b6912a840e8d48a733c8eb4a64b41f59aa812dfa00d63a",
+        "path": "release-view/screenshots/V05/390x844/upgrades-default.png",
+        "source": "release/web/screenshots/V05/390x844/upgrades-default.png"
+      },
+      {
+        "bytes": 53271,
+        "derived": null,
+        "digest": "sha256:0a285712abcadedd07a3e5f5a4c3c83135a17528e1126ff4a9ce835218d4de09",
+        "path": "release-view/screenshots/V05/390x844/upgrades-overdue.png",
+        "source": "release/web/screenshots/V05/390x844/upgrades-overdue.png"
+      },
+      {
+        "bytes": 8874,
+        "derived": null,
+        "digest": "sha256:bb7edbbfbeeb20b7c641a81f6be8404b8e231befe5d1b18020e02e61ea260f39",
+        "path": "release-view/version.css",
+        "source": "release/web/version.css"
+      },
+      {
+        "bytes": 64228,
+        "derived": "resources/resource-manifest.json",
+        "digest": "sha256:dfb4275b111f7dff73e034b0bcd271bdff739042505d8e0ed2ab7ce645284634",
+        "path": "resources/resource-manifest.json",
+        "source": null
+      },
+      {
+        "bytes": 6829,
+        "derived": null,
+        "digest": "sha256:ca91456aabc3ac98116a489262a102638b12541f86885c5a4e34de2b468cd1fc",
+        "path": "routes/mock-backends.yaml",
+        "source": "engineering/k8s/entry/mock-backends.yaml"
+      },
+      {
+        "bytes": 6453,
+        "derived": null,
+        "digest": "sha256:6ab368d2edaa63470bf64a883343c4ee773e78f7d0fa137d5ef4fe47f37f7c06",
+        "path": "routes/routes.yaml",
+        "source": "engineering/k8s/entry/routes.yaml"
+      },
+      {
+        "bytes": 3824,
+        "derived": null,
+        "digest": "sha256:79e13e60142a119906b0ce264fc6728af9925bbe27e031e5c0ee393efb7f9f70",
+        "path": "runbook.md",
+        "source": "build/distribution/runbook.md"
+      },
+      {
+        "bytes": 197,
+        "derived": null,
+        "digest": "sha256:9c3e323f314e23bed3cca466b6e62792e4eadb850d3e1c1df8c798e26788e6e1",
+        "path": "targets/hh-dev.json",
+        "source": "build/distribution/targets/hh-dev.json"
+      },
+      {
+        "bytes": 200,
+        "derived": null,
+        "digest": "sha256:d0092f91e214779d190c81b5b546aa761290a3f7d185dfeb88a8e82a595bab70",
+        "path": "targets/hh-test.json",
+        "source": "build/distribution/targets/hh-test.json"
+      },
+      {
+        "bytes": 3399,
+        "derived": "units/six-units.json",
+        "digest": "sha256:d7dc1f6cb4c4f6cff4eb1068449888e8b7a88d3d45877d28d9db6c26f7749d8c",
+        "path": "units/six-units.json",
+        "source": null
+      },
+      {
+        "bytes": 7077,
+        "derived": null,
+        "digest": "sha256:2b916619ec34873b5706c59ca2bb4af4f1d07015f58c7894b5923244cad322e3",
+        "path": "units/units.json",
+        "source": "build/units/units.json"
+      },
+      {
+        "bytes": 5355,
+        "derived": null,
+        "digest": "sha256:6478f983d505fd13a2271613115063a3578db2f631659b048a81cd29c64c43d8",
+        "path": "validation/schema/verification-plan.schema.json",
+        "source": "engineering/schemas/verification-plan.schema.json"
+      },
+      {
+        "bytes": 2544,
+        "derived": "validation/verification-plan.json",
+        "digest": "sha256:3da5f7af5ae679efb438fdc50987c279a530322689a06c8ec001701b078e7f2a",
+        "path": "validation/verification-plan.json",
+        "source": null
+      }
+    ],
+    "format": "hh-release-package-v1",
+    "lockPath": "release-lock.json",
+    "manifestPath": "MANIFEST.json"
+  },
+  "parentDigest": null,
+  "policies": {
+    "approvedRulesPath": "build/ci/approved-rules.json",
+    "bytes": 1171,
+    "digest": "sha256:dc1b5447c626e68cdde799898b47ae6df607ba732fc6a033dc5e8ab4ff27e8cf",
+    "packagePath": "policies/approved-rules.json",
+    "ruleIds": [
+      "R-CONTRACT",
+      "R-FRONTEND",
+      "R-JAVA",
+      "R-MIGRATION",
+      "R-OFFLINE"
+    ],
+    "ruleVersion": "hh-governance/3.3.5",
+    "source": "protected-ref:refs/tags/hh-governance-3.3.5"
+  },
+  "publicConfig": {
+    "credentialPolicy": "placeholder-only-no-real-credentials",
+    "sample": {
+      "apiBase": "/api",
+      "appId": "sandbox-web",
+      "configVersion": "0.1.0",
+      "featureFlags": {
+        "baseRuntime": true,
+        "probeRefresh": false
+      },
+      "loginPath": "/login",
+      "schemaVersion": "1.0"
+    },
+    "sampleBytes": 256,
+    "sampleDigest": "sha256:813e28dd2aad8926549c6b9e7efdc4bedbbedfee08c5315a2896228a9a53a938",
+    "samplePackagePath": "config/config.sample.yaml",
+    "samplePath": "build/distribution/config.sample.yaml",
+    "schemaBytes": 1313,
+    "schemaDigest": "sha256:c860f6970d5232fa8365fe028aeed3eaa47ade321987442bfc65186f49b8199d",
+    "schemaPackagePath": "config/public-config.schema.json",
+    "schemaPath": "foundation/web/core/schema/runtime-config.schema.json",
+    "schemaVersion": "1.0"
+  },
+  "releaseName": "hh-foundation-release",
+  "resourceManifest": {
+    "bytes": 64228,
+    "digest": "sha256:dfb4275b111f7dff73e034b0bcd271bdff739042505d8e0ed2ab7ce645284634",
+    "packagePath": "resources/resource-manifest.json"
+  },
+  "routes": {
+    "bytes": 6453,
+    "callbacks": [
+      "https://admin.192.168.213.133.nip.io:30290/bff/auth/callback",
+      "https://admin.192.168.213.133.nip.io:30290/bff/auth/logout-callback",
+      "https://app-a.192.168.213.133.nip.io:30290/bff/auth/callback",
+      "https://app-a.192.168.213.133.nip.io:30290/bff/auth/logout-callback",
+      "https://app-b.192.168.213.133.nip.io:30290/bff/auth/callback",
+      "https://app-b.192.168.213.133.nip.io:30290/bff/auth/logout-callback",
+      "https://auth.192.168.213.133.nip.io:30290/bff/auth/callback",
+      "https://auth.192.168.213.133.nip.io:30290/bff/auth/logout-callback"
+    ],
+    "digest": "sha256:6ab368d2edaa63470bf64a883343c4ee773e78f7d0fa137d5ef4fe47f37f7c06",
+    "entries": [
+      {
+        "code": "BASIC",
+        "modules": [
+          "basic"
+        ],
+        "prefix": "basic",
+        "route": "/basic",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "COMMON",
+        "modules": [
+          "file",
+          "message"
+        ],
+        "prefix": "common",
+        "route": "/common",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "IAM",
+        "modules": [
+          "iam"
+        ],
+        "prefix": "iam",
+        "route": "/admin",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "OPEN",
+        "modules": [
+          "open"
+        ],
+        "prefix": "open",
+        "route": "/open",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "OPS",
+        "modules": [
+          "ops"
+        ],
+        "prefix": "ops",
+        "route": "/ops",
+        "unit": "platform-ui"
+      },
+      {
+        "code": "RELEASE",
+        "modules": [
+          "release"
+        ],
+        "prefix": "release",
+        "route": "/release",
+        "unit": "platform-release"
+      },
+      {
+        "code": "WORKFLOW",
+        "modules": [
+          "workflow"
+        ],
+        "prefix": "workflow",
+        "route": "/workflow",
+        "unit": "platform-ui"
+      }
+    ],
+    "httpsNodePort": 30290,
+    "ingressImplementation": "nginx",
+    "mockBackends": {
+      "bytes": 6829,
+      "digest": "sha256:ca91456aabc3ac98116a489262a102638b12541f86885c5a4e34de2b468cd1fc",
+      "packagePath": "routes/mock-backends.yaml",
+      "path": "engineering/k8s/entry/mock-backends.yaml"
+    },
+    "nodeIp": "192.168.213.133",
+    "packagePath": "routes/routes.yaml",
+    "path": "engineering/k8s/entry/routes.yaml",
+    "routeCount": 4,
+    "routes": [
+      {
+        "entry_id": "auth-center",
+        "host": "auth.192.168.213.133.nip.io",
+        "namespace": "hh-test",
+        "sameOriginBff": true,
+        "service": "hh-entry-auth",
+        "tls_ref": "hh-entry-tls-k05"
+      },
+      {
+        "entry_id": "app-a",
+        "host": "app-a.192.168.213.133.nip.io",
+        "namespace": "hh-test",
+        "sameOriginBff": true,
+        "service": "hh-entry-app-a",
+        "tls_ref": "hh-entry-tls-k05"
+      },
+      {
+        "entry_id": "app-b",
+        "host": "app-b.192.168.213.133.nip.io",
+        "namespace": "hh-test",
+        "sameOriginBff": true,
+        "service": "hh-entry-app-b",
+        "tls_ref": "hh-entry-tls-k05"
+      },
+      {
+        "entry_id": "admin-console",
+        "host": "admin.192.168.213.133.nip.io",
+        "namespace": "hh-test",
+        "sameOriginBff": true,
+        "service": "hh-entry-admin",
+        "tls_ref": "hh-entry-tls-k05"
+      }
+    ],
+    "routesDigest": "sha256:18995752186c4268e9cda46f2ac2389f58f5455132d820ba44f3c05fd386071f",
+    "tlsRef": "hh-entry-tls-k05"
+  },
+  "ruleVersion": "hh-governance/3.3.5",
+  "runbook": {
+    "bytes": 3824,
+    "digest": "sha256:79e13e60142a119906b0ce264fc6728af9925bbe27e031e5c0ee393efb7f9f70",
+    "packagePath": "runbook.md",
+    "path": "build/distribution/runbook.md"
+  },
+  "schemaVersion": "1.0",
+  "signature": {
+    "algorithm": "RS256-PKCS1v1.5-SHA256",
+    "configDigest": "sha256:2c7f72cde904fd576c4943e416bcc979487215bda3c88cc446c8e792de2ece43",
+    "expiresAt": "2030-01-01T00:00:00Z",
+    "issuedAt": "2027-01-02T00:00:00Z",
+    "keyId": "d01-fixture-rsa-2048",
+    "planDigest": "sha256:22d4cce5d63df3ec8473baec28b3d104704447c6c446e1eb82734cf513c264e1",
+    "targetDigest": "sha256:0ab72ae29204b60b6be5a0646c0cb84e83fe13c26b89850eceb10fe2f1d205dd",
+    "value": "gILjSEVJrWvQN-qfJpi7nmvODUNXR6k5GXVQF519i0XD3LFokVSjOhEVnKuNKb9_MVyYWTxTWmYEFRuZhE5d15cizLr6vs02ZKhc4Wh4rEQONsJp3gvXoIaKoiAOEXu_YDOQnr_R_iECeUE13RxjBpPJO1pm1sdwTcZ1Cp0UIwAAB6OfIVGGGwyqGtQ2c1qRVg9lxwPx8NpnczbxRHsHI8tsQ7RY1LJUSEJuDGiYF8-dE-yg5W8CWwdOA7S8UYZCZArgmqkoV3z9KVRlN1GrnMkO1dHBHgLuldT7yg9xJP03S0S16Rrt2b08BJqLwGo39s7HAkl7GriMpLguB3Tbpg"
+  },
+  "sixUnitsFile": {
+    "bytes": 3399,
+    "digest": "sha256:d7dc1f6cb4c4f6cff4eb1068449888e8b7a88d3d45877d28d9db6c26f7749d8c",
+    "packagePath": "units/six-units.json"
+  },
+  "staticPackage": {
+    "digest": "sha256:991bc25515535f372729dd4da646a3700f038d234b186177561702969803965f",
+    "entry": "release/web/HHVersionCompare.tsx",
+    "entryDigest": "sha256:0cc35dc1e583ea0ea57688f6667ec2ac2097ea0c3d96b24c5f10f551263dedac",
+    "fileCount": 44,
+    "files": [
+      {
+        "bytes": 293,
+        "digest": "sha256:9dcac07ed81068ed1bc838fc5e7ef8edbb5214ceab9deb4c3a03cd3e474bcdf2",
+        "packagePath": "release-view/app.tsx",
+        "path": "release/web/app.tsx"
+      },
+      {
+        "bytes": 2371,
+        "digest": "sha256:14f9d8615d56ba35c865433f0a9ca0a21db56d51ae5ba131e7ba769c7793186b",
+        "packagePath": "release-view/build.mjs",
+        "path": "release/web/build.mjs"
+      },
+      {
+        "bytes": 43093,
+        "digest": "sha256:0cc35dc1e583ea0ea57688f6667ec2ac2097ea0c3d96b24c5f10f551263dedac",
+        "packagePath": "release-view/HHVersionCompare.tsx",
+        "path": "release/web/HHVersionCompare.tsx"
+      },
+      {
+        "bytes": 1414,
+        "digest": "sha256:16eddab955bc552e4e15b8301253cf46e8490f6536db3d32653ce8ae0841f60e",
+        "packagePath": "release-view/README.md",
+        "path": "release/web/README.md"
+      },
+      {
+        "bytes": 48230,
+        "digest": "sha256:9b5c954c2856e711e19c1d9834be157cb48e40585002af9ff8da3c1e108ac35f",
+        "packagePath": "release-view/screenshots/V05/1280x720/detail-cross-scope-denied.png",
+        "path": "release/web/screenshots/V05/1280x720/detail-cross-scope-denied.png"
+      },
+      {
+        "bytes": 110857,
+        "digest": "sha256:f7f40d97f295e5ac00deafbb0cf11c4bebcd4e04838827767698923234625f09",
+        "packagePath": "release-view/screenshots/V05/1280x720/detail-mixed-expanded.png",
+        "path": "release/web/screenshots/V05/1280x720/detail-mixed-expanded.png"
+      },
+      {
+        "bytes": 100667,
+        "digest": "sha256:f02c38484ba089a8c8f8bbfd8acffd9236ffc6b74a2f489777d2994965337e32",
+        "packagePath": "release-view/screenshots/V05/1280x720/detail-three-columns.png",
+        "path": "release/web/screenshots/V05/1280x720/detail-three-columns.png"
+      },
+      {
+        "bytes": 80785,
+        "digest": "sha256:649461bbb6b9e51faa076bb7f0cef29ef6a534d617919e17d507ed7261d893a2",
+        "packagePath": "release-view/screenshots/V05/1280x720/list-default.png",
+        "path": "release/web/screenshots/V05/1280x720/list-default.png"
+      },
+      {
+        "bytes": 54886,
+        "digest": "sha256:35a849650b3a5a730dd821a7b42b5239db4486be4fa49bac0e66026f781c1b4f",
+        "packagePath": "release-view/screenshots/V05/1280x720/list-denied.png",
+        "path": "release/web/screenshots/V05/1280x720/list-denied.png"
+      },
+      {
+        "bytes": 50821,
+        "digest": "sha256:42cdce8947f2a621362e42838aabc6096e6ff17617680ea701c6a755a76731e7",
+        "packagePath": "release-view/screenshots/V05/1280x720/list-empty.png",
+        "path": "release/web/screenshots/V05/1280x720/list-empty.png"
+      },
+      {
+        "bytes": 57243,
+        "digest": "sha256:38f412b2a8a5f54c0f1ddbcd3a6d16cbb3e731008e1e6a0193593f0157b60064",
+        "packagePath": "release-view/screenshots/V05/1280x720/list-error.png",
+        "path": "release/web/screenshots/V05/1280x720/list-error.png"
+      },
+      {
+        "bytes": 63578,
+        "digest": "sha256:b50b49f6cebf4fba3dff84b7980fb5b895ae4147f7f7697a9a2a480c0fdb45a4",
+        "packagePath": "release-view/screenshots/V05/1280x720/list-filter-mixed.png",
+        "path": "release/web/screenshots/V05/1280x720/list-filter-mixed.png"
+      },
+      {
+        "bytes": 65788,
+        "digest": "sha256:56c09174842151187fb63192cf7bd7c228a0836c470a72d6752b9091de80145b",
+        "packagePath": "release-view/screenshots/V05/1280x720/list-filter-rolledback.png",
+        "path": "release/web/screenshots/V05/1280x720/list-filter-rolledback.png"
+      },
+      {
+        "bytes": 70501,
+        "digest": "sha256:175c26aff458afbe6122299f450d65c143cbe0c1d036d648bdd6efd4a5b4b8bf",
+        "packagePath": "release-view/screenshots/V05/1280x720/list-filter-unverified.png",
+        "path": "release/web/screenshots/V05/1280x720/list-filter-unverified.png"
+      },
+      {
+        "bytes": 82715,
+        "digest": "sha256:c57208299f9a4762ec3ffc875cb2d4370694fafb1a8212b5dc38b38820a42300",
+        "packagePath": "release-view/screenshots/V05/1280x720/list-long.png",
+        "path": "release/web/screenshots/V05/1280x720/list-long.png"
+      },
+      {
+        "bytes": 101254,
+        "digest": "sha256:4356b51642c7ca6ccfe64c5896c3c1ab8636b3d23223080a90f5b700a72496b1",
+        "packagePath": "release-view/screenshots/V05/1280x720/upgrades-default.png",
+        "path": "release/web/screenshots/V05/1280x720/upgrades-default.png"
+      },
+      {
+        "bytes": 90511,
+        "digest": "sha256:09ac742cd21e0922ebe41e6cd040b10d1e72f00a6fcc75966b8846fb1817775b",
+        "packagePath": "release-view/screenshots/V05/1280x720/upgrades-overdue.png",
+        "path": "release/web/screenshots/V05/1280x720/upgrades-overdue.png"
+      },
+      {
+        "bytes": 50284,
+        "digest": "sha256:3dc1d27c50ff57c9862c22f24066bb8e6972ab62b347a395a73e612a7a8e7a81",
+        "packagePath": "release-view/screenshots/V05/1440x900/detail-cross-scope-denied.png",
+        "path": "release/web/screenshots/V05/1440x900/detail-cross-scope-denied.png"
+      },
+      {
+        "bytes": 117515,
+        "digest": "sha256:5b6c6032530afefbe50f3f6c12b162685650850d62f51b9c458940116c06506a",
+        "packagePath": "release-view/screenshots/V05/1440x900/detail-mixed-expanded.png",
+        "path": "release/web/screenshots/V05/1440x900/detail-mixed-expanded.png"
+      },
+      {
+        "bytes": 105341,
+        "digest": "sha256:b20b42b96d2e14ff8d16b2f48b84e9dd3815e431edadc1be1ba63096f1d343d1",
+        "packagePath": "release-view/screenshots/V05/1440x900/detail-three-columns.png",
+        "path": "release/web/screenshots/V05/1440x900/detail-three-columns.png"
+      },
+      {
+        "bytes": 84078,
+        "digest": "sha256:707ba0ce2ebc38bdc272ddb22cd9ca038924f48b6cb8f4d61b77af9cd858c150",
+        "packagePath": "release-view/screenshots/V05/1440x900/list-default.png",
+        "path": "release/web/screenshots/V05/1440x900/list-default.png"
+      },
+      {
+        "bytes": 57215,
+        "digest": "sha256:4ab586f23e2a60c6bd3fc158c7baa64063a5e15d2b94646b9d42f5a86b013b3f",
+        "packagePath": "release-view/screenshots/V05/1440x900/list-denied.png",
+        "path": "release/web/screenshots/V05/1440x900/list-denied.png"
+      },
+      {
+        "bytes": 53031,
+        "digest": "sha256:c9061d84c656c5f9534e3d6130212dfa58f070076010a452bd4038367e5356b3",
+        "packagePath": "release-view/screenshots/V05/1440x900/list-empty.png",
+        "path": "release/web/screenshots/V05/1440x900/list-empty.png"
+      },
+      {
+        "bytes": 59726,
+        "digest": "sha256:a40e8189dd005eec2de355ee2c340746880c4e28a995eb395a05006f62750ba6",
+        "packagePath": "release-view/screenshots/V05/1440x900/list-error.png",
+        "path": "release/web/screenshots/V05/1440x900/list-error.png"
+      },
+      {
+        "bytes": 66680,
+        "digest": "sha256:80ed14206c71a34c06fea71d6ecbe77c78938e2b9d9feaa8c66f8d41ccf00fc7",
+        "packagePath": "release-view/screenshots/V05/1440x900/list-filter-mixed.png",
+        "path": "release/web/screenshots/V05/1440x900/list-filter-mixed.png"
+      },
+      {
+        "bytes": 68674,
+        "digest": "sha256:0ba227ae7e2fcc3609720e4d75f663375e047c18a47dd5e7a049327081ee5b6b",
+        "packagePath": "release-view/screenshots/V05/1440x900/list-filter-rolledback.png",
+        "path": "release/web/screenshots/V05/1440x900/list-filter-rolledback.png"
+      },
+      {
+        "bytes": 73558,
+        "digest": "sha256:84661cfceaec6893afac7b9133846f4589b5eee6d4407872a1dece87078d5065",
+        "packagePath": "release-view/screenshots/V05/1440x900/list-filter-unverified.png",
+        "path": "release/web/screenshots/V05/1440x900/list-filter-unverified.png"
+      },
+      {
+        "bytes": 85571,
+        "digest": "sha256:ee453fdd6a796bd66e00514babde0baf1b63c7bc378167033be59fdea0c8724d",
+        "packagePath": "release-view/screenshots/V05/1440x900/list-long.png",
+        "path": "release/web/screenshots/V05/1440x900/list-long.png"
+      },
+      {
+        "bytes": 115397,
+        "digest": "sha256:a29d0a2accf476acd07da5a06556cb6303b33b5d3877ed3537ce68364ff48036",
+        "packagePath": "release-view/screenshots/V05/1440x900/upgrades-default.png",
+        "path": "release/web/screenshots/V05/1440x900/upgrades-default.png"
+      },
+      {
+        "bytes": 93384,
+        "digest": "sha256:aca85c6eff945c0ce8c0b7782ab8f428128447f70d1bb13a3dc9dc9a6414c2b1",
+        "packagePath": "release-view/screenshots/V05/1440x900/upgrades-overdue.png",
+        "path": "release/web/screenshots/V05/1440x900/upgrades-overdue.png"
+      },
+      {
+        "bytes": 44424,
+        "digest": "sha256:096a3f71c2992126eb9978b43186d8ee393af759a3d30302394e0db71af35a80",
+        "packagePath": "release-view/screenshots/V05/390x844/detail-cross-scope-denied.png",
+        "path": "release/web/screenshots/V05/390x844/detail-cross-scope-denied.png"
+      },
+      {
+        "bytes": 62565,
+        "digest": "sha256:8b39a6d623b17d7dc1dc9c6b20d9e60a39e5fe34cc93b4aefa9b52316a3ff4f3",
+        "packagePath": "release-view/screenshots/V05/390x844/detail-mixed-expanded.png",
+        "path": "release/web/screenshots/V05/390x844/detail-mixed-expanded.png"
+      },
+      {
+        "bytes": 76330,
+        "digest": "sha256:1793edc4d2f769b17049bfe404333373c9e33200a4f2ed882e597632b744a3a5",
+        "packagePath": "release-view/screenshots/V05/390x844/detail-three-columns.png",
+        "path": "release/web/screenshots/V05/390x844/detail-three-columns.png"
+      },
+      {
+        "bytes": 49170,
+        "digest": "sha256:a72c5ea1e66ec4ae1eccf8f63dc0a3e6b32aebf6231bff84aa0f48e333e0b13f",
+        "packagePath": "release-view/screenshots/V05/390x844/list-default.png",
+        "path": "release/web/screenshots/V05/390x844/list-default.png"
+      },
+      {
+        "bytes": 52808,
+        "digest": "sha256:5ddd6a52593d4ecd5ea87b84d506b85771873fae11b566d1e7a7dd128e09176d",
+        "packagePath": "release-view/screenshots/V05/390x844/list-denied.png",
+        "path": "release/web/screenshots/V05/390x844/list-denied.png"
+      },
+      {
+        "bytes": 48966,
+        "digest": "sha256:122450e8d7bdfc1194eb5c922f8624c55551034c768f0b44e36a5ac8d4578e86",
+        "packagePath": "release-view/screenshots/V05/390x844/list-empty.png",
+        "path": "release/web/screenshots/V05/390x844/list-empty.png"
+      },
+      {
+        "bytes": 54581,
+        "digest": "sha256:ec988f0fe7fa345db0733b57c9ee6f7d1f72d8152b526e0f2ec8237dc18a1dac",
+        "packagePath": "release-view/screenshots/V05/390x844/list-error.png",
+        "path": "release/web/screenshots/V05/390x844/list-error.png"
+      },
+      {
+        "bytes": 47386,
+        "digest": "sha256:45e46ed1e95a8119a2b1116d8b01c560ffde76a11672d721b9cee19a738b0aac",
+        "packagePath": "release-view/screenshots/V05/390x844/list-filter-mixed.png",
+        "path": "release/web/screenshots/V05/390x844/list-filter-mixed.png"
+      },
+      {
+        "bytes": 47833,
+        "digest": "sha256:b83a221ea6cb58759edd3ede284404aa6de37263a148905ade79f7c1fe89eb57",
+        "packagePath": "release-view/screenshots/V05/390x844/list-filter-rolledback.png",
+        "path": "release/web/screenshots/V05/390x844/list-filter-rolledback.png"
+      },
+      {
+        "bytes": 49762,
+        "digest": "sha256:089791d37c8ee8d3b2ecd65721618799f86a42a6d59096cf81fdec0cad1c8e6d",
+        "packagePath": "release-view/screenshots/V05/390x844/list-filter-unverified.png",
+        "path": "release/web/screenshots/V05/390x844/list-filter-unverified.png"
+      },
+      {
+        "bytes": 47432,
+        "digest": "sha256:a465ad98a026662f60e1d47a65372e30a78cb0168e5fa9ab6a13ebdf6d5bd248",
+        "packagePath": "release-view/screenshots/V05/390x844/list-long.png",
+        "path": "release/web/screenshots/V05/390x844/list-long.png"
+      },
+      {
+        "bytes": 52982,
+        "digest": "sha256:f8ac00171e71dfd226b6912a840e8d48a733c8eb4a64b41f59aa812dfa00d63a",
+        "packagePath": "release-view/screenshots/V05/390x844/upgrades-default.png",
+        "path": "release/web/screenshots/V05/390x844/upgrades-default.png"
+      },
+      {
+        "bytes": 53271,
+        "digest": "sha256:0a285712abcadedd07a3e5f5a4c3c83135a17528e1126ff4a9ce835218d4de09",
+        "packagePath": "release-view/screenshots/V05/390x844/upgrades-overdue.png",
+        "path": "release/web/screenshots/V05/390x844/upgrades-overdue.png"
+      },
+      {
+        "bytes": 8874,
+        "digest": "sha256:bb7edbbfbeeb20b7c641a81f6be8404b8e231befe5d1b18020e02e61ea260f39",
+        "packagePath": "release-view/version.css",
+        "path": "release/web/version.css"
+      }
+    ],
+    "id": "release-web",
+    "version": "0.1.0"
+  },
+  "target": {
+    "clusterId": "local-demo",
+    "environment": "hh-dev",
+    "host": "hh-dev.local.test",
+    "namespace": "hh-dev",
+    "replicas": 2,
+    "schemaVersion": "1.0",
+    "tlsSecretName": "hh-entry-tls-k05"
+  },
+  "targetFingerprint": "sha256:0ab72ae29204b60b6be5a0646c0cb84e83fe13c26b89850eceb10fe2f1d205dd",
+  "targets": {
+    "default": "hh-dev",
+    "files": [
+      {
+        "bytes": 197,
+        "digest": "sha256:9c3e323f314e23bed3cca466b6e62792e4eadb850d3e1c1df8c798e26788e6e1",
+        "name": "hh-dev",
+        "packagePath": "targets/hh-dev.json",
+        "path": "build/distribution/targets/hh-dev.json"
+      },
+      {
+        "bytes": 200,
+        "digest": "sha256:d0092f91e214779d190c81b5b546aa761290a3f7d185dfeb88a8e82a595bab70",
+        "name": "hh-test",
+        "packagePath": "targets/hh-test.json",
+        "path": "build/distribution/targets/hh-test.json"
+      }
+    ]
+  },
+  "task": "D01",
+  "units": [
+    {
+      "artifactDigest": "sha256:eb382dd813bdb5e700c6ccf27a84eecf65fb0cd50c9435ba89a9f528e094362e",
+      "consumes": [],
+      "entry": "contracts/pom.xml",
+      "entryAvailable": true,
+      "inputFiles": 16,
+      "inputsDigest": "sha256:9fd357ce75400eff523fc0c1f9c3d6976a4e543b02978df02ee39f8aea47c7a1",
+      "key": "contracts",
+      "mode": "maven-jar",
+      "produces": [
+        "hh-contracts"
+      ],
+      "unitId": "platform-contracts",
+      "version": "0.1.0"
+    },
+    {
+      "artifactDigest": "sha256:545d518e83f0320367d16beaa3e1f804468fa321f016e7844755657f9c6fdb1b",
+      "consumes": [
+        "hh-contracts"
+      ],
+      "entry": "pom.xml",
+      "entryAvailable": true,
+      "inputFiles": 133,
+      "inputsDigest": "sha256:00ba537fab4c2212235963b126ba24c13c28e8dd4af5a034a93e28f5c8f6a100",
+      "key": "framework",
+      "mode": "maven-jar",
+      "produces": [
+        "hh-framework"
+      ],
+      "unitId": "platform-framework",
+      "version": "0.1.0"
+    },
+    {
+      "artifactDigest": "sha256:2da19fd724eec78b40dc7e325e375bea34fbc2dff3aeb017d300912ae3fe09d7",
+      "consumes": [],
+      "entry": "engineering/verify.py",
+      "entryAvailable": true,
+      "inputFiles": 944,
+      "inputsDigest": "sha256:da5a07c1ddd7f7eb265409c72c796c34b848e8024c512aec5f49848c93ff69bf",
+      "key": "governance",
+      "mode": "governance-entry",
+      "produces": [
+        "hh-checks"
+      ],
+      "unitId": "platform-governance",
+      "version": "3.3.5"
+    },
+    {
+      "artifactDigest": "sha256:9bfd9dfee6e13a58aa5a54b17168412a1a705568a8b76db22f20d413399b6d40",
+      "consumes": [
+        "hh-contracts",
+        "hh-framework"
+      ],
+      "entry": "release/pom.xml",
+      "entryAvailable": false,
+      "inputFiles": 122,
+      "inputsDigest": "sha256:16395e01d76690f1e8a31fac4166f14739ed6e34daaca5fa1a15e96bdb88edf3",
+      "key": "release",
+      "mode": "minimal-contract-sample",
+      "produces": [
+        "hh-release-lib",
+        "release-web"
+      ],
+      "unitId": "platform-release",
+      "version": "0.1.0"
+    },
+    {
+      "artifactDigest": "sha256:b8113ba30347cc034f7c0cfe07b78c5aedf77df2c28f590995a9ac2a76b0b2fe",
+      "consumes": [
+        "hh-contracts",
+        "hh-framework",
+        "hh-release-lib"
+      ],
+      "entry": "platform/runtime/boot/pom.xml",
+      "entryAvailable": true,
+      "inputFiles": 225,
+      "inputsDigest": "sha256:a3338a5efb3032e2e9c082c5e7009a2e4bf244bc421c5226c6b63dc1275ac098",
+      "key": "server",
+      "mode": "maven-jar",
+      "produces": [
+        "hh-server"
+      ],
+      "unitId": "platform-server",
+      "version": "0.1.0"
+    },
+    {
+      "artifactDigest": "sha256:691b20d359c404d6850804a1e3ef64b05e192ede7f620ac1628523b0e69b051f",
+      "consumes": [
+        "hh-contracts"
+      ],
+      "entry": "package.json",
+      "entryAvailable": true,
+      "inputFiles": 171,
+      "inputsDigest": "sha256:8c8deb338a3f84361bc2f348cad054341b127da447c70523541bc4828ca6100c",
+      "key": "ui",
+      "mode": "web-workspace",
+      "produces": [
+        "hh-ui"
+      ],
+      "unitId": "platform-ui",
+      "version": "0.1.0"
+    }
+  ],
+  "unitsManifest": {
+    "bytes": 7077,
+    "digest": "sha256:2b916619ec34873b5706c59ca2bb4af4f1d07015f58c7894b5923244cad322e3",
+    "frameworkDigest": "sha256:ada764ab4b07eea55f6b4da6af611398128f8dfed1a69241d651b6addea425c5",
+    "package": "hh-framework-foundation",
+    "packagePath": "units/units.json",
+    "packageVersion": "0.1.0",
+    "path": "build/units/units.json",
+    "ruleVersion": "hh-governance/3.3.5"
+  },
+  "validationPlan": {
+    "alertSource": {
+      "blocking": true,
+      "source": "D003-alerts"
+    },
+    "artifacts": [
+      {
+        "digest": "sha256:9a3eea513016efa976da10de4f67e3118914bf73a1ea2e708f6b756845445325",
+        "name": "database-migrations"
+      },
+      {
+        "digest": "sha256:18995752186c4268e9cda46f2ac2389f58f5455132d820ba44f3c05fd386071f",
+        "name": "entry-routes"
+      },
+      {
+        "digest": "sha256:d65d9821bb22990b5433b15069ff092de0226ec797e0c94dff178daa4c737d47",
+        "name": "hh-chart"
+      },
+      {
+        "digest": "sha256:5a1541b61e24337c94b43b872562dba50b9f239c17e240a1d81070ab394ee73c",
+        "name": "hh-server"
+      },
+      {
+        "digest": "sha256:6da0f902d608c5bf6978e0edd0346513546af5770630085df3728cddbacebe56",
+        "name": "iam-resources"
+      },
+      {
+        "digest": "sha256:c860f6970d5232fa8365fe028aeed3eaa47ade321987442bfc65186f49b8199d",
+        "name": "public-config-schema"
+      },
+      {
+        "digest": "sha256:991bc25515535f372729dd4da646a3700f038d234b186177561702969803965f",
+        "name": "release-web"
+      }
+    ],
+    "businessScenario": {
+      "id": "sandbox.ready",
+      "source": "applications/sandbox-web/src/pages/Home.tsx",
+      "steps": [
+        "打开基础运行页",
+        "读取版本与就绪结果"
+      ]
+    },
+    "compatibility": {
+      "data": "兼容 1.0 公开配置 Schema",
+      "rollback": "保留旧实例并按恢复路径处理"
+    },
+    "configVersion": "0.1.0",
+    "environment": {
+      "name": "hh-dev",
+      "targetFingerprint": "sha256:0ab72ae29204b60b6be5a0646c0cb84e83fe13c26b89850eceb10fe2f1d205dd"
+    },
+    "metrics": [
+      {
+        "name": "login_success_rate",
+        "source": "D003-metrics",
+        "threshold": {
+          "operator": ">=",
+          "value": 0.99
+        },
+        "unit": "ratio"
+      }
+    ],
+    "observation": {
+      "dataFreshnessSeconds": 30,
+      "minimumSamples": 10,
+      "samplingIntervalSeconds": 15,
+      "windowSeconds": 300
+    },
+    "owner": "发布负责人",
+    "planId": "hh-d01-release-validation",
+    "readinessProbe": {
+      "expected": "status == 200",
+      "source": "platform/runtime/boot/src/main/java/hh/boot/Bootstrap.java",
+      "target": "/v1/health/ready",
+      "type": "HTTP_PROBE"
+    },
+    "recoveryPath": {
+      "owner": "宿主维护人",
+      "steps": [
+        "停止当前批次",
+        "保留旧实例",
+        "核实数据兼容性后恢复"
+      ],
+      "strategy": "ROLLBACK"
+    },
+    "ruleDigest": "sha256:dc1b5447c626e68cdde799898b47ae6df607ba732fc6a033dc5e8ab4ff27e8cf",
+    "runbook": {
+      "owner": "宿主维护人",
+      "ref": "runbook.md"
+    },
+    "schemaVersion": "1.0"
+  },
+  "validationPlanFile": {
+    "bytes": 2544,
+    "digest": "sha256:3da5f7af5ae679efb438fdc50987c279a530322689a06c8ec001701b078e7f2a",
+    "packagePath": "validation/verification-plan.json"
+  },
+  "validationPlanSchema": {
+    "bytes": 5355,
+    "digest": "sha256:6478f983d505fd13a2271613115063a3578db2f631659b048a81cd29c64c43d8",
+    "packagePath": "validation/schema/verification-plan.schema.json",
+    "path": "engineering/schemas/verification-plan.schema.json"
+  },
+  "version": "0.1.0",
+  "versionCenter": {
+    "assembly": {
+      "independentOfRuntimeApi": true,
+      "mode": "signed-lock-files-only",
+      "runtimeApiCalls": [],
+      "verifiedBy": "engineering/cli/release offline package verification"
+    },
+    "library": {
+      "digest": "sha256:216633491f12257c442030a80cc0ec28caa8fcbef27ff0eaf55f4db63ff3e3ba",
+      "fileCount": 21,
+      "files": [
+        {
+          "bytes": 690,
+          "digest": "sha256:7e2951cfa61ee3a27d55453b445aedec049a7f1caf876b275c9f1d880123cad1",
+          "packagePath": "release-lib/compatibility/pom.xml",
+          "path": "release/compatibility/pom.xml"
+        },
+        {
+          "bytes": 8542,
+          "digest": "sha256:69819941d2581c02edc6610b08e8e1a46f38678504f89809f8de9424ae2f6ab3",
+          "packagePath": "release-lib/compatibility/src/main/java/hh/compatibility/domain/CompatibilityRule.java",
+          "path": "release/compatibility/src/main/java/hh/compatibility/domain/CompatibilityRule.java"
+        },
+        {
+          "bytes": 5873,
+          "digest": "sha256:df3ee847cd267c422c1281834e178936b5fc20d465f42f81262aa549e2d2e97e",
+          "packagePath": "release-lib/compatibility/src/test/java/hh/compatibility/domain/CompatibilityRuleTest.java",
+          "path": "release/compatibility/src/test/java/hh/compatibility/domain/CompatibilityRuleTest.java"
+        },
+        {
+          "bytes": 683,
+          "digest": "sha256:0ae9195cb6732771ac6566ad896d410465a55b4e3c1f6e52524a5c82fe11b222",
+          "packagePath": "release-lib/contracts/pom.xml",
+          "path": "release/contracts/pom.xml"
+        },
+        {
+          "bytes": 7784,
+          "digest": "sha256:9f629bf2e4633e145957be904544fd40d79c0f2fcbadc35dcb80c6ca78e21439",
+          "packagePath": "release-lib/contracts/src/main/java/hh/contracts/api/VersionContract.java",
+          "path": "release/contracts/src/main/java/hh/contracts/api/VersionContract.java"
+        },
+        {
+          "bytes": 15498,
+          "digest": "sha256:6ce0297a182af6aa6cafb649b7e44edd6959d0e6115b28b4fbed2a770f184c38",
+          "packagePath": "release-lib/contracts/src/main/java/hh/contracts/application/VersionRegistry.java",
+          "path": "release/contracts/src/main/java/hh/contracts/application/VersionRegistry.java"
+        },
+        {
+          "bytes": 2089,
+          "digest": "sha256:e492fdeec537715beb0aa52055e5db4923fb2dd9ba5d094b795f196d2cef042c",
+          "packagePath": "release-lib/contracts/src/main/java/hh/contracts/domain/CompatibilityRule.java",
+          "path": "release/contracts/src/main/java/hh/contracts/domain/CompatibilityRule.java"
+        },
+        {
+          "bytes": 3160,
+          "digest": "sha256:d131a127af16cf01236946d4e88fdc5e9a60ddbbd08e661c849ab6e921cf27fb",
+          "packagePath": "release-lib/contracts/src/main/java/hh/contracts/domain/Upgrade.java",
+          "path": "release/contracts/src/main/java/hh/contracts/domain/Upgrade.java"
+        },
+        {
+          "bytes": 30640,
+          "digest": "sha256:d3e9a768c16fa405c19c1424380faf7b88d1cbf7ad7033e0b8263ed639f48d1c",
+          "packagePath": "release-lib/contracts/src/test/java/hh/contracts/api/VersionContractTest.java",
+          "path": "release/contracts/src/test/java/hh/contracts/api/VersionContractTest.java"
+        },
+        {
+          "bytes": 449,
+          "digest": "sha256:b22586b6d265af839401e8742160248213a9cda4cf135823be2b80e13bc757dd",
+          "packagePath": "release-lib/policies/README.md",
+          "path": "release/policies/README.md"
+        },
+        {
+          "bytes": 679,
+          "digest": "sha256:3f2e53fe610fe33463aef9d313584c97570d4eec4679e94bd5480c9a1dce8db5",
+          "packagePath": "release-lib/query/pom.xml",
+          "path": "release/query/pom.xml"
+        },
+        {
+          "bytes": 23210,
+          "digest": "sha256:e05cf4221db5ad1a228072d475ea87030ec9cf9f08e2e913f81579731b4293c8",
+          "packagePath": "release-lib/query/src/main/java/hh/query/interfaces/VersionQuery.java",
+          "path": "release/query/src/main/java/hh/query/interfaces/VersionQuery.java"
+        },
+        {
+          "bytes": 16318,
+          "digest": "sha256:7c8f4a66b9b29b68868f8eacb6b6fe34d4dfcf698c5df4c54375a780455504f2",
+          "packagePath": "release-lib/query/src/test/java/hh/query/interfaces/VersionQueryTest.java",
+          "path": "release/query/src/test/java/hh/query/interfaces/VersionQueryTest.java"
+        },
+        {
+          "bytes": 682,
+          "digest": "sha256:77454748e5105b2a252e254012773f24fc91f77a26a15923134f3e8f99cab230",
+          "packagePath": "release-lib/receipts/pom.xml",
+          "path": "release/receipts/pom.xml"
+        },
+        {
+          "bytes": 20402,
+          "digest": "sha256:7c1c4bf9f82f666476542bbe1b7fed7cc2d36550cdc724d5866dec1678d3326b",
+          "packagePath": "release-lib/receipts/src/main/java/hh/receipts/application/ReceiptService.java",
+          "path": "release/receipts/src/main/java/hh/receipts/application/ReceiptService.java"
+        },
+        {
+          "bytes": 3621,
+          "digest": "sha256:0fe96fe93b6d26a333a7c85765a11679a30682c9c16fc52113d9ae1d925082ac",
+          "packagePath": "release-lib/receipts/src/main/java/hh/receipts/domain/Observation.java",
+          "path": "release/receipts/src/main/java/hh/receipts/domain/Observation.java"
+        },
+        {
+          "bytes": 27863,
+          "digest": "sha256:4cc445985f52f3f981849ab273a0a47f7a8d745012923e265d9ab596c92dec3c",
+          "packagePath": "release-lib/receipts/src/test/java/hh/receipts/application/ReceiptServiceTest.java",
+          "path": "release/receipts/src/test/java/hh/receipts/application/ReceiptServiceTest.java"
+        },
+        {
+          "bytes": 1721,
+          "digest": "sha256:afc5a5405df123bd83c8c2132837abc6b6af97f1f0e943f18c7b1472618fd5bb",
+          "packagePath": "release-lib/registry/README.md",
+          "path": "release/registry/README.md"
+        },
+        {
+          "bytes": 685,
+          "digest": "sha256:8aa51ff74def174de706c3d9b7dae8bc93a6757ba07f5064b1fa3fa37305bdcc",
+          "packagePath": "release-lib/tracking/pom.xml",
+          "path": "release/tracking/pom.xml"
+        },
+        {
+          "bytes": 11169,
+          "digest": "sha256:0ca4431b0b01d4efd13382533c6a0d3ac7c545acd89c1ace8c1a331b8c331014",
+          "packagePath": "release-lib/tracking/src/main/java/hh/tracking/domain/Upgrade.java",
+          "path": "release/tracking/src/main/java/hh/tracking/domain/Upgrade.java"
+        },
+        {
+          "bytes": 6080,
+          "digest": "sha256:9334e02177bb80b388168f611651880ff754b0c9e3d35f380db8dc09e5ff8a52",
+          "packagePath": "release-lib/tracking/src/test/java/hh/tracking/domain/UpgradeTest.java",
+          "path": "release/tracking/src/test/java/hh/tracking/domain/UpgradeTest.java"
+        }
+      ],
+      "path": "release",
+      "queryInterface": {
+        "digest": "sha256:e05cf4221db5ad1a228072d475ea87030ec9cf9f08e2e913f81579731b4293c8",
+        "path": "release/query/src/main/java/hh/query/interfaces/VersionQuery.java"
+      },
+      "version": "0.1.0"
+    },
+    "readonlyView": {
+      "assembly": {
+        "independentOfRuntimeApi": true,
+        "mode": "signed-lock-files-only",
+        "runtimeApiCalls": [],
+        "verifiedBy": "engineering/cli/release offline package verification"
+      },
+      "digest": "sha256:991bc25515535f372729dd4da646a3700f038d234b186177561702969803965f",
+      "entry": "release/web/HHVersionCompare.tsx",
+      "entryDigest": "sha256:0cc35dc1e583ea0ea57688f6667ec2ac2097ea0c3d96b24c5f10f551263dedac",
+      "fileCount": 44,
+      "files": [
+        {
+          "bytes": 293,
+          "digest": "sha256:9dcac07ed81068ed1bc838fc5e7ef8edbb5214ceab9deb4c3a03cd3e474bcdf2",
+          "packagePath": "release-view/app.tsx",
+          "path": "release/web/app.tsx"
+        },
+        {
+          "bytes": 2371,
+          "digest": "sha256:14f9d8615d56ba35c865433f0a9ca0a21db56d51ae5ba131e7ba769c7793186b",
+          "packagePath": "release-view/build.mjs",
+          "path": "release/web/build.mjs"
+        },
+        {
+          "bytes": 43093,
+          "digest": "sha256:0cc35dc1e583ea0ea57688f6667ec2ac2097ea0c3d96b24c5f10f551263dedac",
+          "packagePath": "release-view/HHVersionCompare.tsx",
+          "path": "release/web/HHVersionCompare.tsx"
+        },
+        {
+          "bytes": 1414,
+          "digest": "sha256:16eddab955bc552e4e15b8301253cf46e8490f6536db3d32653ce8ae0841f60e",
+          "packagePath": "release-view/README.md",
+          "path": "release/web/README.md"
+        },
+        {
+          "bytes": 48230,
+          "digest": "sha256:9b5c954c2856e711e19c1d9834be157cb48e40585002af9ff8da3c1e108ac35f",
+          "packagePath": "release-view/screenshots/V05/1280x720/detail-cross-scope-denied.png",
+          "path": "release/web/screenshots/V05/1280x720/detail-cross-scope-denied.png"
+        },
+        {
+          "bytes": 110857,
+          "digest": "sha256:f7f40d97f295e5ac00deafbb0cf11c4bebcd4e04838827767698923234625f09",
+          "packagePath": "release-view/screenshots/V05/1280x720/detail-mixed-expanded.png",
+          "path": "release/web/screenshots/V05/1280x720/detail-mixed-expanded.png"
+        },
+        {
+          "bytes": 100667,
+          "digest": "sha256:f02c38484ba089a8c8f8bbfd8acffd9236ffc6b74a2f489777d2994965337e32",
+          "packagePath": "release-view/screenshots/V05/1280x720/detail-three-columns.png",
+          "path": "release/web/screenshots/V05/1280x720/detail-three-columns.png"
+        },
+        {
+          "bytes": 80785,
+          "digest": "sha256:649461bbb6b9e51faa076bb7f0cef29ef6a534d617919e17d507ed7261d893a2",
+          "packagePath": "release-view/screenshots/V05/1280x720/list-default.png",
+          "path": "release/web/screenshots/V05/1280x720/list-default.png"
+        },
+        {
+          "bytes": 54886,
+          "digest": "sha256:35a849650b3a5a730dd821a7b42b5239db4486be4fa49bac0e66026f781c1b4f",
+          "packagePath": "release-view/screenshots/V05/1280x720/list-denied.png",
+          "path": "release/web/screenshots/V05/1280x720/list-denied.png"
+        },
+        {
+          "bytes": 50821,
+          "digest": "sha256:42cdce8947f2a621362e42838aabc6096e6ff17617680ea701c6a755a76731e7",
+          "packagePath": "release-view/screenshots/V05/1280x720/list-empty.png",
+          "path": "release/web/screenshots/V05/1280x720/list-empty.png"
+        },
+        {
+          "bytes": 57243,
+          "digest": "sha256:38f412b2a8a5f54c0f1ddbcd3a6d16cbb3e731008e1e6a0193593f0157b60064",
+          "packagePath": "release-view/screenshots/V05/1280x720/list-error.png",
+          "path": "release/web/screenshots/V05/1280x720/list-error.png"
+        },
+        {
+          "bytes": 63578,
+          "digest": "sha256:b50b49f6cebf4fba3dff84b7980fb5b895ae4147f7f7697a9a2a480c0fdb45a4",
+          "packagePath": "release-view/screenshots/V05/1280x720/list-filter-mixed.png",
+          "path": "release/web/screenshots/V05/1280x720/list-filter-mixed.png"
+        },
+        {
+          "bytes": 65788,
+          "digest": "sha256:56c09174842151187fb63192cf7bd7c228a0836c470a72d6752b9091de80145b",
+          "packagePath": "release-view/screenshots/V05/1280x720/list-filter-rolledback.png",
+          "path": "release/web/screenshots/V05/1280x720/list-filter-rolledback.png"
+        },
+        {
+          "bytes": 70501,
+          "digest": "sha256:175c26aff458afbe6122299f450d65c143cbe0c1d036d648bdd6efd4a5b4b8bf",
+          "packagePath": "release-view/screenshots/V05/1280x720/list-filter-unverified.png",
+          "path": "release/web/screenshots/V05/1280x720/list-filter-unverified.png"
+        },
+        {
+          "bytes": 82715,
+          "digest": "sha256:c57208299f9a4762ec3ffc875cb2d4370694fafb1a8212b5dc38b38820a42300",
+          "packagePath": "release-view/screenshots/V05/1280x720/list-long.png",
+          "path": "release/web/screenshots/V05/1280x720/list-long.png"
+        },
+        {
+          "bytes": 101254,
+          "digest": "sha256:4356b51642c7ca6ccfe64c5896c3c1ab8636b3d23223080a90f5b700a72496b1",
+          "packagePath": "release-view/screenshots/V05/1280x720/upgrades-default.png",
+          "path": "release/web/screenshots/V05/1280x720/upgrades-default.png"
+        },
+        {
+          "bytes": 90511,
+          "digest": "sha256:09ac742cd21e0922ebe41e6cd040b10d1e72f00a6fcc75966b8846fb1817775b",
+          "packagePath": "release-view/screenshots/V05/1280x720/upgrades-overdue.png",
+          "path": "release/web/screenshots/V05/1280x720/upgrades-overdue.png"
+        },
+        {
+          "bytes": 50284,
+          "digest": "sha256:3dc1d27c50ff57c9862c22f24066bb8e6972ab62b347a395a73e612a7a8e7a81",
+          "packagePath": "release-view/screenshots/V05/1440x900/detail-cross-scope-denied.png",
+          "path": "release/web/screenshots/V05/1440x900/detail-cross-scope-denied.png"
+        },
+        {
+          "bytes": 117515,
+          "digest": "sha256:5b6c6032530afefbe50f3f6c12b162685650850d62f51b9c458940116c06506a",
+          "packagePath": "release-view/screenshots/V05/1440x900/detail-mixed-expanded.png",
+          "path": "release/web/screenshots/V05/1440x900/detail-mixed-expanded.png"
+        },
+        {
+          "bytes": 105341,
+          "digest": "sha256:b20b42b96d2e14ff8d16b2f48b84e9dd3815e431edadc1be1ba63096f1d343d1",
+          "packagePath": "release-view/screenshots/V05/1440x900/detail-three-columns.png",
+          "path": "release/web/screenshots/V05/1440x900/detail-three-columns.png"
+        },
+        {
+          "bytes": 84078,
+          "digest": "sha256:707ba0ce2ebc38bdc272ddb22cd9ca038924f48b6cb8f4d61b77af9cd858c150",
+          "packagePath": "release-view/screenshots/V05/1440x900/list-default.png",
+          "path": "release/web/screenshots/V05/1440x900/list-default.png"
+        },
+        {
+          "bytes": 57215,
+          "digest": "sha256:4ab586f23e2a60c6bd3fc158c7baa64063a5e15d2b94646b9d42f5a86b013b3f",
+          "packagePath": "release-view/screenshots/V05/1440x900/list-denied.png",
+          "path": "release/web/screenshots/V05/1440x900/list-denied.png"
+        },
+        {
+          "bytes": 53031,
+          "digest": "sha256:c9061d84c656c5f9534e3d6130212dfa58f070076010a452bd4038367e5356b3",
+          "packagePath": "release-view/screenshots/V05/1440x900/list-empty.png",
+          "path": "release/web/screenshots/V05/1440x900/list-empty.png"
+        },
+        {
+          "bytes": 59726,
+          "digest": "sha256:a40e8189dd005eec2de355ee2c340746880c4e28a995eb395a05006f62750ba6",
+          "packagePath": "release-view/screenshots/V05/1440x900/list-error.png",
+          "path": "release/web/screenshots/V05/1440x900/list-error.png"
+        },
+        {
+          "bytes": 66680,
+          "digest": "sha256:80ed14206c71a34c06fea71d6ecbe77c78938e2b9d9feaa8c66f8d41ccf00fc7",
+          "packagePath": "release-view/screenshots/V05/1440x900/list-filter-mixed.png",
+          "path": "release/web/screenshots/V05/1440x900/list-filter-mixed.png"
+        },
+        {
+          "bytes": 68674,
+          "digest": "sha256:0ba227ae7e2fcc3609720e4d75f663375e047c18a47dd5e7a049327081ee5b6b",
+          "packagePath": "release-view/screenshots/V05/1440x900/list-filter-rolledback.png",
+          "path": "release/web/screenshots/V05/1440x900/list-filter-rolledback.png"
+        },
+        {
+          "bytes": 73558,
+          "digest": "sha256:84661cfceaec6893afac7b9133846f4589b5eee6d4407872a1dece87078d5065",
+          "packagePath": "release-view/screenshots/V05/1440x900/list-filter-unverified.png",
+          "path": "release/web/screenshots/V05/1440x900/list-filter-unverified.png"
+        },
+        {
+          "bytes": 85571,
+          "digest": "sha256:ee453fdd6a796bd66e00514babde0baf1b63c7bc378167033be59fdea0c8724d",
+          "packagePath": "release-view/screenshots/V05/1440x900/list-long.png",
+          "path": "release/web/screenshots/V05/1440x900/list-long.png"
+        },
+        {
+          "bytes": 115397,
+          "digest": "sha256:a29d0a2accf476acd07da5a06556cb6303b33b5d3877ed3537ce68364ff48036",
+          "packagePath": "release-view/screenshots/V05/1440x900/upgrades-default.png",
+          "path": "release/web/screenshots/V05/1440x900/upgrades-default.png"
+        },
+        {
+          "bytes": 93384,
+          "digest": "sha256:aca85c6eff945c0ce8c0b7782ab8f428128447f70d1bb13a3dc9dc9a6414c2b1",
+          "packagePath": "release-view/screenshots/V05/1440x900/upgrades-overdue.png",
+          "path": "release/web/screenshots/V05/1440x900/upgrades-overdue.png"
+        },
+        {
+          "bytes": 44424,
+          "digest": "sha256:096a3f71c2992126eb9978b43186d8ee393af759a3d30302394e0db71af35a80",
+          "packagePath": "release-view/screenshots/V05/390x844/detail-cross-scope-denied.png",
+          "path": "release/web/screenshots/V05/390x844/detail-cross-scope-denied.png"
+        },
+        {
+          "bytes": 62565,
+          "digest": "sha256:8b39a6d623b17d7dc1dc9c6b20d9e60a39e5fe34cc93b4aefa9b52316a3ff4f3",
+          "packagePath": "release-view/screenshots/V05/390x844/detail-mixed-expanded.png",
+          "path": "release/web/screenshots/V05/390x844/detail-mixed-expanded.png"
+        },
+        {
+          "bytes": 76330,
+          "digest": "sha256:1793edc4d2f769b17049bfe404333373c9e33200a4f2ed882e597632b744a3a5",
+          "packagePath": "release-view/screenshots/V05/390x844/detail-three-columns.png",
+          "path": "release/web/screenshots/V05/390x844/detail-three-columns.png"
+        },
+        {
+          "bytes": 49170,
+          "digest": "sha256:a72c5ea1e66ec4ae1eccf8f63dc0a3e6b32aebf6231bff84aa0f48e333e0b13f",
+          "packagePath": "release-view/screenshots/V05/390x844/list-default.png",
+          "path": "release/web/screenshots/V05/390x844/list-default.png"
+        },
+        {
+          "bytes": 52808,
+          "digest": "sha256:5ddd6a52593d4ecd5ea87b84d506b85771873fae11b566d1e7a7dd128e09176d",
+          "packagePath": "release-view/screenshots/V05/390x844/list-denied.png",
+          "path": "release/web/screenshots/V05/390x844/list-denied.png"
+        },
+        {
+          "bytes": 48966,
+          "digest": "sha256:122450e8d7bdfc1194eb5c922f8624c55551034c768f0b44e36a5ac8d4578e86",
+          "packagePath": "release-view/screenshots/V05/390x844/list-empty.png",
+          "path": "release/web/screenshots/V05/390x844/list-empty.png"
+        },
+        {
+          "bytes": 54581,
+          "digest": "sha256:ec988f0fe7fa345db0733b57c9ee6f7d1f72d8152b526e0f2ec8237dc18a1dac",
+          "packagePath": "release-view/screenshots/V05/390x844/list-error.png",
+          "path": "release/web/screenshots/V05/390x844/list-error.png"
+        },
+        {
+          "bytes": 47386,
+          "digest": "sha256:45e46ed1e95a8119a2b1116d8b01c560ffde76a11672d721b9cee19a738b0aac",
+          "packagePath": "release-view/screenshots/V05/390x844/list-filter-mixed.png",
+          "path": "release/web/screenshots/V05/390x844/list-filter-mixed.png"
+        },
+        {
+          "bytes": 47833,
+          "digest": "sha256:b83a221ea6cb58759edd3ede284404aa6de37263a148905ade79f7c1fe89eb57",
+          "packagePath": "release-view/screenshots/V05/390x844/list-filter-rolledback.png",
+          "path": "release/web/screenshots/V05/390x844/list-filter-rolledback.png"
+        },
+        {
+          "bytes": 49762,
+          "digest": "sha256:089791d37c8ee8d3b2ecd65721618799f86a42a6d59096cf81fdec0cad1c8e6d",
+          "packagePath": "release-view/screenshots/V05/390x844/list-filter-unverified.png",
+          "path": "release/web/screenshots/V05/390x844/list-filter-unverified.png"
+        },
+        {
+          "bytes": 47432,
+          "digest": "sha256:a465ad98a026662f60e1d47a65372e30a78cb0168e5fa9ab6a13ebdf6d5bd248",
+          "packagePath": "release-view/screenshots/V05/390x844/list-long.png",
+          "path": "release/web/screenshots/V05/390x844/list-long.png"
+        },
+        {
+          "bytes": 52982,
+          "digest": "sha256:f8ac00171e71dfd226b6912a840e8d48a733c8eb4a64b41f59aa812dfa00d63a",
+          "packagePath": "release-view/screenshots/V05/390x844/upgrades-default.png",
+          "path": "release/web/screenshots/V05/390x844/upgrades-default.png"
+        },
+        {
+          "bytes": 53271,
+          "digest": "sha256:0a285712abcadedd07a3e5f5a4c3c83135a17528e1126ff4a9ce835218d4de09",
+          "packagePath": "release-view/screenshots/V05/390x844/upgrades-overdue.png",
+          "path": "release/web/screenshots/V05/390x844/upgrades-overdue.png"
+        },
+        {
+          "bytes": 8874,
+          "digest": "sha256:bb7edbbfbeeb20b7c641a81f6be8404b8e231befe5d1b18020e02e61ea260f39",
+          "packagePath": "release-view/version.css",
+          "path": "release/web/version.css"
+        }
+      ],
+      "id": "release-web",
+      "libraryDigest": "sha256:216633491f12257c442030a80cc0ec28caa8fcbef27ff0eaf55f4db63ff3e3ba",
+      "version": "0.1.0"
+    }
+  }
+}

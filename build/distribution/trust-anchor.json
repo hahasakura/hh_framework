@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0",
+  "anchorId": "hh-d01-trust-anchor",
+  "fixture": true,
+  "description": "D01 合成测试信任锚：仅包含公钥，不含真实或生产凭据。",
+  "keys": [
+    {
+      "keyId": "d01-fixture-rsa-2048",
+      "algorithm": "RS256-PKCS1v1.5-SHA256",
+      "n": "a935ea9a36bcf7534cdd520b087ae6a0259d6d51d1b8748ef23f7ef7b940e3ad8084bc94aa6d64724f2188dca6c99b6d66e971446e732e2270d598cc8f408e3a35ad16599e6ff03093cbde244465473c780c2c72f095400e9ab8b5d3f7984d631f6fd0d31e0158ae5c4fe9f60e8ff1fc22c2d2f7be1094b3d2cc830fac7f91c97676f4c45ce448c0b35fdbfadcdd1944dbe268baa11bf97aa1bdf0471a1164a69e72340ebce62984d71dd7c32904950f03a037f9c76fc5ddd2fccca8fc7e9dab1ccda7b58b641ed2bc57b3abbbb319e821c14ec5336583a41ad4037d1d8c9bfe041b3313744f64187656cdfd56f162741245f1b7ca2a935598e9337909dd170d",
+      "e": "10001",
+      "notBefore": "2026-01-01T00:00:00Z",
+      "expiresAt": "2030-01-01T00:00:00Z",
+      "status": "active",
+      "purpose": "release-lock"
+    }
+  ],
+  "revokedKeyIds": []
+}
