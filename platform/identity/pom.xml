@@ -1,0 +1,33 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>hh</groupId><artifactId>hh-parent</artifactId><version>0.1.0</version>
+    <relativePath>../../pom.xml</relativePath>
+  </parent>
+  <artifactId>hh-identity</artifactId>
+  <packaging>pom</packaging>
+  <description>身份中心聚合模块，统一构建 platform/identity 下的 21 个 Maven 子模块。</description>
+  <modules>
+    <module>tokens</module>
+    <module>catalog</module>
+    <module>directory</module>
+    <module>pools</module>
+    <module>refresh</module>
+    <module>authorization-code</module>
+    <module>credentials</module>
+    <module>factors</module>
+    <module>keys</module>
+    <module>policy</module>
+    <module>grants</module>
+    <module>session</module>
+    <module>sso</module>
+    <module>themes</module>
+    <module>accounts</module>
+    <module>service-accounts</module>
+    <module>diagnostics</module>
+    <module>contracts</module>
+    <module>account-web</module>
+    <module>bootstrap</module>
+    <module>integration</module>
+  </modules>
+</project>
