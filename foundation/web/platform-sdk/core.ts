@@ -13,7 +13,7 @@ import {
   type SessionSummary,
   type TabContext,
 } from '../auth-sdk/session';
-import { loadRuntimeConfig } from '../core/src/loader';
+import { loadRuntimeConfig, type LoadRuntimeConfigResult } from '../core/src/loader';
 import type { EntryManifest } from '../core/src/entry-manifest';
 import type { RuntimeConfig } from '../core/src/runtime-config';
 import { canPerformAction } from '../permissions/model';
@@ -300,6 +300,18 @@ function makeRequestId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** 将响应 JSON 安全收敛为对象，避免 null/数组响应破坏后续字段读取。 */
+async function readJsonObject(response: Response): Promise<Record<string, unknown>> {
+  try {
+    const payload: unknown = await response.json();
+    return payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? payload as Record<string, unknown>
+      : {};
+  } catch {
+    return {};
+  }
+}
+
 function toDictionaryItem(raw: Record<string, unknown>): DictionaryItem | null {
   const appId = String(raw.app_id ?? raw.appId ?? '');
   const kind = String(raw.kind ?? '');
@@ -386,6 +398,8 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
   let dictionarySeq = 0;
   let downloadSeq = 0;
   let localKeyCounter = 0;
+  // 状态代次：清理会话、切换入口/池或重载配置时递增，用于丢弃迟到的旧异步结果
+  let stateEpoch = 0;
   let snapshot: PlatformSnapshot = emptySnapshot();
 
   function currentOrigin(): string {
@@ -424,6 +438,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
   }
 
   function clearPlatform(kind: 'expired' | 'denied', error?: Partial<ErrorInfo>): void {
+    stateEpoch += 1;
     blocked = kind;
     // 丢弃 U06 SDK 实例即清除其内存中的会话摘要、CSRF 与标签页上下文
     sessionSdk = null;
@@ -595,12 +610,25 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
   }
 
   async function loadRuntimeConfigInternal(): Promise<RequestResult<{ config: RuntimeConfig; digest: string }>> {
+    const myEpoch = ++stateEpoch;
     commit({ phase: 'config-loading', configError: null, error: null, busy: true, busyKey: 'config' });
-    const result = await loadRuntimeConfig({
-      fetchImpl: (input, init) => rawFetch(String(input), init),
-      manifest: CONSUMER_RUNTIME_MANIFEST,
-      requestId: makeRequestId('req-config'),
-    });
+    let result: LoadRuntimeConfigResult;
+    try {
+      result = await loadRuntimeConfig({
+        fetchImpl: (input, init) => rawFetch(String(input), init),
+        manifest: CONSUMER_RUNTIME_MANIFEST,
+        requestId: makeRequestId('req-config'),
+      });
+    } catch {
+      // 配置摘要计算等意外失败统一收敛为结构化失败，避免停留在加载态
+      result = {
+        ok: false,
+        code: 'CONFIG_UNAVAILABLE',
+        message: '无法加载运行配置，请稍后重试',
+        requestId: makeRequestId('req-config'),
+      };
+    }
+    if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧配置加载结果已丢弃' };
     if (!result.ok) {
       const info = errorOf(result.code, result.message, result.requestId);
       config = null;
@@ -685,11 +713,14 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
     commit({ phase: 'session-loading', error: null, busy: true, busyKey: 'session', unknownWrite: null });
     const sdk = ensureSessionSdk();
     if (!sdk) return failure('failed', 'UNAVAILABLE', '无法创建会话客户端');
+    const myEpoch = stateEpoch;
     const result = await sdk.loadSession();
+    if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
     return saveSessionFromSdk(result);
   }
 
   function clearPlatformBlockedReset(): void {
+    stateEpoch += 1;
     blocked = null;
     sessionSdk = null;
     csrfValue = '';
@@ -708,7 +739,9 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
     commit({ busy: true, busyKey: 'entries', error: null });
     const sdk = ensureSessionSdk();
     if (!sdk) return failure('failed', 'UNAVAILABLE', '无法创建会话客户端');
+    const myEpoch = stateEpoch;
     const result = await sdk.listEntries(appId);
+    if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
     if (result.status === 'ok' && result.data) {
       const entries = result.data;
       commit({
@@ -738,7 +771,9 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
     commit({ busy: true, busyKey: 'permissions', error: null });
     const sdk = ensureSessionSdk();
     if (!sdk) return failure('failed', 'UNAVAILABLE', '无法创建会话客户端');
+    const myEpoch = stateEpoch;
     const result = await sdk.loadPermissions();
+    if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
     if (result.status === 'ok' && result.data) {
       commit({
         permissions: result.data,
@@ -760,6 +795,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
     const guard = guardAction('session.read');
     if (guard) return guard as RequestResult<TabContext>;
     if (!entry || !entry.entryId) return failure('rejected', 'INVALID_INPUT', '入口参数无效');
+    const myEpoch = ++stateEpoch;
     dictionarySeq += 1;
     downloadSeq += 1;
     // 切端先清空旧标签页上下文对应的正文与权限缓存，旧响应按序号丢弃
@@ -770,6 +806,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
       reference: null,
       download: null,
       permissions: null,
+      context: null,
       activeEntry: entry,
       error: null,
       unknownWrite: null,
@@ -786,6 +823,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
       memberId: entry.memberId,
       orgId: entry.orgId,
     });
+    if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
     if (result.status === 'ok' && result.data) {
       commit({
         context: result.data,
@@ -819,6 +857,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
       return { status: 'expired', code: 'CONTEXT_EXPIRED', message: '页面上下文已过期，请刷新后重试', requestId: snapshot.requestId };
     }
     const mySeq = ++dictionarySeq;
+    const myEpoch = stateEpoch;
     const myContext = ctx.contextRef;
     const params = new URLSearchParams();
     params.set('app_id', config.appId);
@@ -837,21 +876,16 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
         headers: { Accept: 'application/json', 'X-HH-Context': myContext },
       });
     } catch {
-      if (mySeq !== dictionarySeq) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
+      if (mySeq !== dictionarySeq || myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
       const requestId = makeRequestId('req-dict-network');
       const error = errorOf('NETWORK_ERROR', '网络异常，请重新读取', requestId);
       commit({ dictionary: [], dictionaryTotal: 0, error, requestId, busy: false, busyKey: '', phase: 'error' });
       return { status: 'failed', code: 'NETWORK_ERROR', message: error.message, requestId };
     }
-    let payload: Record<string, unknown> = {};
-    try {
-      payload = (await response.json()) as Record<string, unknown>;
-    } catch {
-      payload = {};
-    }
+    const payload = await readJsonObject(response);
     const headerRequestId = response.headers?.get?.('x-request-id') ?? '';
     const requestId = String(payload.request_id ?? headerRequestId ?? '');
-    if (mySeq !== dictionarySeq || !sessionSdk?.isContextCurrent(myContext)) {
+    if (mySeq !== dictionarySeq || myEpoch !== stateEpoch || !sessionSdk?.isContextCurrent(myContext)) {
       return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
     }
     if (response.status === 401) {
@@ -917,6 +951,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
       clearPlatform('expired', { code: 'CONTEXT_EXPIRED', message: '页面上下文已过期，请刷新后重试' });
       return { status: 'expired', code: 'CONTEXT_EXPIRED', message: '页面上下文已过期，请刷新后重试', requestId: snapshot.requestId };
     }
+    const myEpoch = stateEpoch;
     const fileId = uploadOptions.idempotencyKey ? `file-${uploadOptions.idempotencyKey}` : `file-${++localKeyCounter}`;
     const current = snapshot.files.find((item) => item.id === fileId);
     const base: PlatformFile = {
@@ -952,20 +987,17 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
       });
     } catch {
       pendingUploadKeys.delete(idempotencyKey);
+      if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
       const requestId = uploadOptions.requestId ?? makeRequestId('req-upload-unknown');
       const error = errorOf('WRITE_UNKNOWN', '写入结果未知，请按原请求键查证，不要重复提交', requestId);
       upsertFile({ id: fileId, name, size, status: 'interrupted', progress: 0, error: error.message, idempotencyKey });
       commit({ unknownWrite: error, error, requestId, busy: false, busyKey: '' });
       return { status: 'unknown', code: 'WRITE_UNKNOWN', message: error.message, requestId };
     }
-    let payload: Record<string, unknown> = {};
-    try {
-      payload = (await response.json()) as Record<string, unknown>;
-    } catch {
-      payload = {};
-    }
-    const requestId = String(payload.request_id ?? response.headers?.get?.('x-request-id') ?? '');
     pendingUploadKeys.delete(idempotencyKey);
+    if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
+    const payload = await readJsonObject(response);
+    const requestId = String(payload.request_id ?? response.headers?.get?.('x-request-id') ?? '');
     if (response.status === 401) {
       clearPlatform('expired', { code: 'SESSION_REQUIRED', message: typeof payload.message === 'string' ? payload.message : '会话已过期，请重新登录', requestId });
       return { status: 'expired', code: 'SESSION_REQUIRED', message: '会话已过期，请重新登录', requestId };
@@ -1016,6 +1048,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
     if (!config || !snapshot.context) return failure('rejected', 'CONTEXT_REQUIRED', '缺少标签页上下文，请先切换入口或租户');
     const sdk = ensureSessionSdk();
     if (!sdk) return failure('failed', 'UNAVAILABLE', '无法创建会话客户端');
+    const myEpoch = stateEpoch;
     const key = input.idempotencyKey ?? `${action.toLowerCase()}-${config.appId}-${input.objectId}-${input.expectedVersion}`;
     const body: Record<string, unknown> = {
       object_id: input.objectId,
@@ -1033,6 +1066,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
       idempotencyKey: key,
       origin: input.origin,
     });
+    if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
     if (result.status === 'ok' && result.data) {
       const raw = result.data as Record<string, unknown>;
       const refId = raw.ref_id;
@@ -1083,6 +1117,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
       return { status: 'expired', code: 'CONTEXT_EXPIRED', message: '页面上下文已过期，请刷新后重试', requestId: snapshot.requestId };
     }
     const mySeq = ++downloadSeq;
+    const myEpoch = stateEpoch;
     const myContext = snapshot.context.contextRef;
     const params = new URLSearchParams({ ref_id: input.refId, purpose: input.purpose });
     const url = joinSitePath(config.apiBase, '/v1/downloads') + `?${params.toString()}`;
@@ -1095,23 +1130,18 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
         headers: { Accept: 'application/octet-stream, */*', 'X-HH-Context': myContext },
       });
     } catch {
-      if (mySeq !== downloadSeq) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
+      if (mySeq !== downloadSeq || myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
       const requestId = makeRequestId('req-download-network');
       const error = errorOf('NETWORK_ERROR', '下载失败，请重新读取', requestId);
       commit({ error, requestId, busy: false, busyKey: '' });
       return { status: 'failed', code: 'NETWORK_ERROR', message: error.message, requestId };
     }
     const headerRequestId = response.headers?.get?.('x-request-id') ?? '';
-    if (mySeq !== downloadSeq || !sessionSdk?.isContextCurrent(myContext)) {
+    if (mySeq !== downloadSeq || myEpoch !== stateEpoch || !sessionSdk?.isContextCurrent(myContext)) {
       return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
     }
     if (!response.ok) {
-      let payload: Record<string, unknown> = {};
-      try {
-        payload = (await response.json()) as Record<string, unknown>;
-      } catch {
-        payload = {};
-      }
+      const payload = await readJsonObject(response);
       const requestId = String(payload.request_id ?? headerRequestId ?? '');
       if (response.status === 401) {
         clearPlatform('expired', { code: 'SESSION_REQUIRED', message: typeof payload.message === 'string' ? payload.message : '会话已过期，请重新登录', requestId });
@@ -1127,7 +1157,19 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
       commit({ error, requestId, busy: false, busyKey: '' });
       return { status: response.status === 409 ? 'conflict' : 'failed', code, message, requestId };
     }
-    const buffer = await response.arrayBuffer();
+    let buffer: ArrayBuffer;
+    try {
+      buffer = await response.arrayBuffer();
+    } catch {
+      if (mySeq !== downloadSeq || myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
+      const requestId = headerRequestId || makeRequestId('req-download-network');
+      const error = errorOf('NETWORK_ERROR', '下载内容读取失败，请重新读取', requestId);
+      commit({ error, requestId, busy: false, busyKey: '' });
+      return { status: 'failed', code: 'NETWORK_ERROR', message: error.message, requestId };
+    }
+    if (mySeq !== downloadSeq || myEpoch !== stateEpoch || !sessionSdk?.isContextCurrent(myContext)) {
+      return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
+    }
     const bytes = new Uint8Array(buffer);
     const contentType = response.headers?.get?.('content-type') ?? 'application/octet-stream';
     const disposition = response.headers?.get?.('content-disposition') ?? '';
@@ -1155,9 +1197,12 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
     if (!config) return failure('rejected', 'INVALID_CONFIG', '运行配置尚未加载');
     const sdk = ensureSessionSdk();
     if (!sdk) return failure('failed', 'UNAVAILABLE', '无法创建会话客户端');
+    const myEpoch = stateEpoch;
     setBusy(true, 'logout');
     const result = await sdk.logout(idempotencyKey);
+    if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
     if (result.status === 'ok' && result.data?.status === 'ENDED') {
+      stateEpoch += 1;
       csrfValue = '';
       sessionSdk = null;
       blocked = null;
@@ -1197,8 +1242,10 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
     if (!snapshot.session) return failure('rejected', 'SESSION_REQUIRED', '请先登录');
     const sdk = ensureSessionSdk();
     if (!sdk) return failure('failed', 'UNAVAILABLE', '无法创建会话客户端');
+    const myEpoch = stateEpoch;
     setBusy(true, 'revoke');
     const result = await sdk.revoke({ scope, returnKey }, idempotencyKey);
+    if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
     if (result.status === 'ok' && result.data) {
       commit({
         error: null,
@@ -1214,6 +1261,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
   }
 
   function returnToEntry(): void {
+    stateEpoch += 1;
     blocked = null;
     sessionSdk = null;
     csrfValue = '';
@@ -1276,12 +1324,14 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
     if (guard) return guard as RequestResult<{ redirect: string }>;
     const sdk = ensureSessionSdk();
     if (!sdk) return failure('failed', 'UNAVAILABLE', '无法创建会话客户端');
+    const myEpoch = stateEpoch;
     setBusy(true, 'login');
     const result = await sdk.startLogin({
       entryId: input.entryId ?? options.entryId,
       poolId: input.poolId ?? options.poolId,
       returnKey: input.returnKey ?? 'home',
     });
+    if (myEpoch !== stateEpoch) return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
     if (result.status === 'ok' && result.data?.redirect) {
       commit({
         error: null,
@@ -1345,6 +1395,7 @@ export function createPlatformSdk(options: PlatformSdkOptions): PlatformSdk {
       if (!config) return failure('rejected', 'INVALID_CONFIG', '运行配置尚未加载');
       if (typeof poolId !== 'string' || !poolId) return failure('rejected', 'INVALID_INPUT', '池标识无效');
       // 切池先丢弃旧内存会话与上下文，再走登录跳转，由新会话重建身份
+      stateEpoch += 1;
       sessionSdk = null;
       csrfValue = '';
       blocked = null;

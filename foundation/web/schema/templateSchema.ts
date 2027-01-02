@@ -105,6 +105,8 @@ export function validateTemplateFields(
     const name = typeof raw.name === 'string' ? raw.name.trim() : '';
     if (!name || !/^[A-Za-z][A-Za-z0-9_]*$/.test(name)) {
       issues.push({ path: `${path}.name`, code: 'INVALID_FIELD_NAME', message: '字段名必须为字母开头的标识符' });
+    } else if (name === 'page' || name === 'size') {
+      issues.push({ path: `${path}.name`, code: 'INVALID_FIELD_NAME', message: `字段名不能使用分页保留字：${name}` });
     } else if (seen.has(name)) {
       issues.push({ path: `${path}.name`, code: 'DUPLICATE_FIELD', message: `字段名重复：${name}` });
     } else {
@@ -203,6 +205,8 @@ export function sanitizeFilters(fields: readonly TemplateField[], values: Values
   const next: Values = {};
   if (!isRecord(values)) return next;
   for (const [key, raw] of Object.entries(values)) {
+    // 分页参数与筛选字段共用 URL 键空间，保留键不得进入筛选或覆盖分页
+    if (key === 'page' || key === 'size') continue;
     if (!allowed.has(key)) continue;
     if (raw === undefined || raw === null) continue;
     if (typeof raw === 'string') {

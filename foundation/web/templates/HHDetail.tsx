@@ -70,8 +70,10 @@ export default function HHDetail<T extends { id: string }>(props: HHDetailProps<
   }, [fields]);
 
   const visibleFields = useMemo(() => {
-    const hidden = new Set(unauthorizedFields);
-    return fields.filter((field) => field.detailable !== false && !hidden.has(field.name));
+    const hidden = new Set(Array.isArray(unauthorizedFields) ? unauthorizedFields : []);
+    // 兼容非法配置传入非数组字段，交由上方 schemaError 展示拒绝态而不是在渲染期抛错
+    const safeFields = Array.isArray(fields) ? fields : [];
+    return safeFields.filter((field) => field.detailable !== false && !hidden.has(field.name));
   }, [fields, unauthorizedFields]);
 
   const handleClose = () => {
@@ -101,7 +103,8 @@ export default function HHDetail<T extends { id: string }>(props: HHDetailProps<
       initial[field.name] = (item as unknown as Record<string, unknown>)[field.name];
     }
     content = (
-      <HHForm fields={formFields} initial={initial} submitText="保存" cancelText="取消" onSubmit={onSave!} onCancel={handleClose} />
+      // 以记录 id 作为 key，切换详情记录时重建表单状态，避免沿用上一条记录的输入
+      <HHForm key={item.id} fields={formFields} initial={initial} submitText="保存" cancelText="取消" onSubmit={onSave!} onCancel={handleClose} />
     );
   } else {
     const columns = visibleFields.map((field) => ({

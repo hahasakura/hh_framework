@@ -126,6 +126,7 @@ export function WebPlatformConsumer({
   const [snapshot, setSnapshot] = useState<PlatformSnapshot>(() => sdk.getSnapshot());
   const [detail, setDetail] = useState<DetailRecord | null>(null);
   const blobsRef = useRef(new Map<string, File>());
+  const uploadKeySeq = useRef(0);
   const bootstrapRef = useRef(false);
 
   useEffect(() => {
@@ -133,6 +134,27 @@ export function WebPlatformConsumer({
     setSnapshot(sdk.getSnapshot());
     return unsubscribe;
   }, [sdk]);
+
+  const activeEntryId = snapshot.activeEntry?.entryId ?? '';
+
+  // 切换入口时丢弃旧文件详情与待重试文件，避免跨入口残留
+  useEffect(() => {
+    setDetail(null);
+    blobsRef.current.clear();
+  }, [activeEntryId]);
+
+  // 会话退出、过期、失权或配置失败时清理本地详情与文件引用，防止敏感内容继续展示
+  useEffect(() => {
+    if (
+      snapshot.phase === 'expired' ||
+      snapshot.phase === 'denied' ||
+      snapshot.phase === 'anonymous' ||
+      snapshot.phase === 'config-error'
+    ) {
+      setDetail(null);
+      blobsRef.current.clear();
+    }
+  }, [snapshot.phase]);
 
   useEffect(() => {
     if (bootstrapRef.current) return;
@@ -162,6 +184,8 @@ export function WebPlatformConsumer({
   };
 
   const handleReturn = () => {
+    setDetail(null);
+    blobsRef.current.clear();
     sdk.returnToEntry();
     if (onReturn) onReturn();
     else if (typeof window !== 'undefined' && window.location.search) {
@@ -176,12 +200,18 @@ export function WebPlatformConsumer({
 
   const handleEntryChoose = (entryId: string) => {
     const entry = snapshot.entries.find((item) => item.entryId === entryId);
-    if (entry) void sdk.enterEntry(entry);
+    if (entry) {
+      setDetail(null);
+      blobsRef.current.clear();
+      void sdk.enterEntry(entry);
+    }
   };
 
   const handleSelectFile = (file: File) => {
     const entryId = snapshot.activeEntry?.entryId ?? 'entry';
-    const key = `upload-${snapshot.appId}-${entryId}-${file.name}-${file.size}`;
+    uploadKeySeq.current += 1;
+    // 幂等键带上选择序号，避免同名同大小文件连续上传复用旧幂等键
+    const key = `upload-${snapshot.appId}-${entryId}-${file.name}-${file.size}-${file.lastModified}-${uploadKeySeq.current}`;
     blobsRef.current.set(key, file);
     void sdk.uploadFile({ name: file.name, size: file.size, type: file.type, blob: file }, { idempotencyKey: key });
   };
