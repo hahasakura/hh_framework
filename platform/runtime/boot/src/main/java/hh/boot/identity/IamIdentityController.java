@@ -1,0 +1,355 @@
+package hh.boot.identity;
+
+import hh.authorizationcode.application.AuthorizationCode;
+import hh.tokens.application.Tokens;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * IAM HTTP 入口（装配切片）：对外暴露 identity 契约中的 OIDC 端点与本机登录演示页。
+ * 对接 hh-server 的 /oauth2/*、/.well-known/openid-configuration 与首页；BFF 与治理端点尚未装配。
+ */
+@RestController
+public class IamIdentityController {
+    private static final MediaType HTML = MediaType.parseMediaType("text/html;charset=UTF-8");
+    private final IamIdentity iam;
+
+    public IamIdentityController(IamIdentity iam) {
+        this.iam = iam;
+    }
+
+    @GetMapping("/")
+    public ResponseEntity<String> home() {
+        if (!iam.ready()) {
+            return html(503, page("HH IAM 身份认证", "<p>IAM 装配未就绪：" + esc(iam.startupError()) + "</p>"));
+        }
+        String body = """
+                <h1>HH IAM 身份认证</h1>
+                <p class="sub">当前为装配切片：已接入 H06 授权码（PKCE）与 H07 令牌、H03 凭据校验，数据落地 hh-test PostgreSQL。</p>
+                <div class="card">
+                  <h2>登录演示</h2>
+                  <p>演示账号 <b>admin</b> ／ 初始密码 <b>HhAdmin#2027!</b>（授权码 + PKCE，同源回调）。</p>
+                  <p><a class="btn" href="/oauth2/demo">使用授权码 + PKCE 登录</a></p>
+                </div>
+                <div class="card">
+                  <h2>已开放端点</h2>
+                  <ul>
+                    <li><a href="/.well-known/openid-configuration">GET /.well-known/openid-configuration</a></li>
+                    <li><a href="/oauth2/jwks">GET /oauth2/jwks</a></li>
+                    <li>GET/POST /oauth2/authorize（授权与默认登录表单）</li>
+                    <li>POST /oauth2/token（authorization_code + PKCE）</li>
+                    <li>GET /oauth2/userinfo（Bearer 访问令牌）</li>
+                  </ul>
+                </div>
+                <div class="card">
+                  <h2>尚未装配</h2>
+                  <p class="muted">/v1/auth/start、/v1/auth/callback、/v1/contexts、/v1/apps/save、/v1/bindings/sync、/oauth2/revoke、/oauth2/end-session（P02/P04/P15/H09 等）</p>
+                </div>
+                """;
+        return html(200, page("HH IAM 身份认证", body));
+    }
+
+    @GetMapping("/.well-known/openid-configuration")
+    public ResponseEntity<String> discovery(@RequestParam(value = "pool_id", required = false) String poolId) {
+        if (!iam.ready()) {
+            return json(503, Map.of("error", "iam_unavailable", "detail", String.valueOf(iam.startupError())));
+        }
+        if (poolId != null && !poolId.isBlank() && !IamIdentity.POOL_ID.equals(poolId)) {
+            return json(404, Map.of("error", "unknown_pool"));
+        }
+        return json(200, iam.tokens().discovery(IamIdentity.POOL_ID));
+    }
+
+    @GetMapping("/oauth2/jwks")
+    public ResponseEntity<String> jwks() {
+        if (!iam.ready()) {
+            return json(503, Map.of("error", "iam_unavailable"));
+        }
+        return json(200, iam.tokens().jwks(IamIdentity.POOL_ID));
+    }
+
+    @GetMapping("/oauth2/authorize")
+    public ResponseEntity<String> authorize(@RequestParam Map<String, String> params) {
+        if (!iam.ready()) {
+            return html(503, page("HH IAM", "<p>IAM 未就绪</p>"));
+        }
+        AuthorizationCode.AuthorizeRequest request = new AuthorizationCode.AuthorizeRequest(
+                pick(params, "app_id", "appId"), pick(params, "env"), pick(params, "entry_id", "entryId"),
+                pick(params, "client_id", "clientId"), pick(params, "response_type", "responseType"),
+                pick(params, "redirect_uri", "redirectUri"), pick(params, "scope"), pick(params, "state"),
+                pick(params, "nonce"), pick(params, "code_challenge", "codeChallenge"),
+                pick(params, "code_challenge_method", "codeChallengeMethod"), pick(params, "pool_id", "poolId"));
+        try {
+            AuthorizationCode.AuthorizeOutcome outcome = iam.authorizationCode()
+                    .beginAuthorization(request, Instant.now());
+            return authorizeOutcome(outcome);
+        } catch (AuthorizationCode.AuthorizationCodeException failure) {
+            return json(400, Map.of("error", "invalid_request", "detail", failure.getMessage()));
+        }
+    }
+
+    @PostMapping("/oauth2/authorize")
+    public ResponseEntity<String> authorizeSubmit(@RequestParam Map<String, String> form) {
+        if (!iam.ready()) {
+            return html(503, page("HH IAM", "<p>IAM 未就绪</p>"));
+        }
+        try {
+            AuthorizationCode.AuthorizeOutcome outcome = iam.authorizationCode().completeLogin(
+                    form.get("request_ref"), form.get("login"), form.get("password"), Instant.now());
+            return authorizeOutcome(outcome);
+        } catch (AuthorizationCode.AuthorizationCodeException failure) {
+            return html(400, page("登录失败", "<p>登录请求无效：" + esc(failure.errorCode().name()) + "</p>"));
+        }
+    }
+
+    private ResponseEntity<String> authorizeOutcome(AuthorizationCode.AuthorizeOutcome outcome) {
+        if (outcome.redirected()) {
+            return redirect(outcome.redirectUrl());
+        }
+        if (outcome.localError() != null) {
+            return json(400, Map.of("error", outcome.localError()));
+        }
+        String body = "<div class=\"card\"><h2>登录</h2>" + outcome.formHtml() + "</div>";
+        return html(200, page("HH IAM 登录", body));
+    }
+
+    @PostMapping(value = "/oauth2/token", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    public ResponseEntity<String> token(@RequestHeader(value = "Authorization", required = false) String auth,
+                                        @RequestParam Map<String, String> form) {
+        if (!iam.ready()) {
+            return json(503, Map.of("error", "iam_unavailable"));
+        }
+        Tokens.TokenResponse response = iam.tokens().token(new Tokens.TokenRequest(auth, form), Instant.now());
+        if (response.body() != null && !response.body().isEmpty()) {
+            return json(response.status(), response.body());
+        }
+        return json(response.status(), Map.of("error",
+                response.error() == null ? "server_error" : response.error()));
+    }
+
+    @GetMapping("/oauth2/userinfo")
+    public ResponseEntity<String> userinfo(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        if (!iam.ready()) {
+            return json(503, Map.of("error", "iam_unavailable"));
+        }
+        Tokens.UserInfoResponse response = iam.tokens().userInfo(authorization, Instant.now());
+        if (response.body() != null && !response.body().isEmpty()) {
+            return json(response.status(), response.body());
+        }
+        return json(response.status(), Map.of("error",
+                response.error() == null ? "invalid_request" : response.error()));
+    }
+
+    /** 同源演示客户端：生成 PKCE，跳转授权端点。 */
+    @GetMapping("/oauth2/demo")
+    public ResponseEntity<String> demoStart() {
+        if (!iam.ready()) {
+            return html(503, page("HH IAM", "<p>IAM 未就绪</p>"));
+        }
+        IamIdentity.DemoStart start = iam.newDemoStart();
+        String url = "/oauth2/authorize?app_id=" + enc(IamIdentity.CLIENT_APP_ID)
+                + "&env=" + enc(IamIdentity.CLIENT_ENV)
+                + "&entry_id=" + enc(IamIdentity.CLIENT_ENTRY_ID)
+                + "&client_id=" + enc(IamIdentity.CLIENT_ID)
+                + "&response_type=code"
+                + "&redirect_uri=" + enc(iam.demoRedirectUri)
+                + "&scope=" + enc("openid profile email")
+                + "&state=" + enc(start.state())
+                + "&nonce=" + enc(start.nonce())
+                + "&code_challenge=" + enc(start.challenge())
+                + "&code_challenge_method=S256"
+                + "&pool_id=" + enc(IamIdentity.POOL_ID);
+        return redirect(url);
+    }
+
+    /** 同源演示客户端回调：用授权码 + PKCE verifier 换取令牌并展示结果。 */
+    @GetMapping("/oauth2/demo/callback")
+    public ResponseEntity<String> demoCallback(@RequestParam(value = "code", required = false) String code,
+                                               @RequestParam(value = "state", required = false) String state,
+                                               @RequestParam(value = "error", required = false) String error) {
+        if (!iam.ready()) {
+            return html(503, page("HH IAM", "<p>IAM 未就绪</p>"));
+        }
+        if (error != null) {
+            return html(400, page("登录未完成", "<p>授权端点返回错误：" + esc(error) + "</p>"));
+        }
+        String verifier = iam.consumeVerifier(state);
+        if (verifier == null || code == null) {
+            return html(400, page("登录未完成", "<p>state 无效或缺少授权码。</p>"));
+        }
+        Map<String, String> form = new LinkedHashMap<>();
+        form.put("grant_type", "authorization_code");
+        form.put("client_id", IamIdentity.CLIENT_ID);
+        form.put("client_secret", IamIdentity.CLIENT_SECRET);
+        form.put("code", code);
+        form.put("redirect_uri", iam.demoRedirectUri);
+        form.put("code_verifier", verifier);
+        Tokens.TokenResponse token = iam.tokens().token(new Tokens.TokenRequest(null, form), Instant.now());
+        if (!token.ok() || token.body() == null) {
+            return html(400, page("登录未完成", "<p>换取令牌失败：" + esc(String.valueOf(token.error())) + "</p>"));
+        }
+        String accessToken = String.valueOf(token.body().get("access_token"));
+        String idToken = String.valueOf(token.body().get("id_token"));
+        Tokens.UserInfoResponse info = iam.tokens().userInfo("Bearer " + accessToken, Instant.now());
+        String body = "<h1>登录成功</h1>"
+                + "<div class=\"card\"><h2>用户信息（/oauth2/userinfo）</h2><pre>" + esc(pretty(info.body())) + "</pre></div>"
+                + "<div class=\"card\"><h2>ID Token 载荷</h2><pre>" + esc(jwtPayload(idToken)) + "</pre></div>"
+                + "<div class=\"card\"><h2>令牌摘要</h2><pre>"
+                + "access_token: " + esc(accessToken.length() > 48 ? accessToken.substring(0, 48) + "…" : accessToken) + "\n"
+                + "id_token:     " + esc(idToken.length() > 48 ? idToken.substring(0, 48) + "…" : idToken) + "\n"
+                + "scope:        " + esc(String.valueOf(token.body().get("scope"))) + "\n"
+                + "expires_in:   " + esc(String.valueOf(token.body().get("expires_in"))) + " 秒"
+                + "</pre></div><p><a href=\"/\">返回首页</a></p>";
+        return html(200, page("HH IAM 登录成功", body));
+    }
+
+    // ---------- 辅助 ----------
+
+    private static String pick(Map<String, String> params, String... names) {
+        for (String name : names) {
+            if (params.containsKey(name)) {
+                return params.get(name);
+            }
+        }
+        return null;
+    }
+
+    private static ResponseEntity<String> redirect(String location) {
+        return ResponseEntity.status(302).header(HttpHeaders.LOCATION, URI.create(location).toString()).build();
+    }
+
+    private static ResponseEntity<String> html(int status, String body) {
+        return ResponseEntity.status(status).contentType(HTML).body(body);
+    }
+
+    private static ResponseEntity<String> json(int status, Object body) {
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(json(body));
+    }
+
+    private static String page(String title, String body) {
+        return "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
+                + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + esc(title) + "</title>"
+                + "<style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f3f5f8;color:#16202c;"
+                + "margin:0;padding:40px 16px}main{max-width:760px;margin:0 auto}h1{font-size:24px;margin:0 0 6px}"
+                + ".sub{color:#5b6875;margin:0 0 20px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;"
+                + "padding:18px 22px;margin:0 0 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}h2{font-size:16px;margin:0 0 10px}"
+                + "ul{margin:0;padding-left:20px;line-height:1.9}pre{background:#0f172a;color:#e2e8f0;border-radius:8px;"
+                + "padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.5}label{display:block;margin:10px 0;"
+                + "font-size:14px}input{display:block;width:100%;max-width:320px;margin-top:4px;padding:8px 10px;"
+                + "border:1px solid #cbd5e1;border-radius:6px;font-size:14px;box-sizing:border-box}button,.btn{display:inline-block;"
+                + "background:#1664ff;color:#fff;border:0;border-radius:6px;padding:9px 16px;font-size:14px;"
+                + "text-decoration:none;cursor:pointer}a{color:#1664ff}.muted{color:#5b6875;font-size:13px}</style></head>"
+                + "<body><main>" + body + "</main></body></html>";
+    }
+
+    private static String esc(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
+    private static String enc(String value) {
+        return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8);
+    }
+
+    private static String jwtPayload(String jwt) {
+        try {
+            String[] parts = jwt.split("\\.");
+            if (parts.length < 2) {
+                return jwt;
+            }
+            byte[] decoded = Base64.getUrlDecoder().decode(parts[1]);
+            return new String(decoded, StandardCharsets.UTF_8);
+        } catch (RuntimeException failure) {
+            return jwt;
+        }
+    }
+
+    private static String pretty(Object value) {
+        StringBuilder out = new StringBuilder();
+        writeJson(value, out, 0);
+        return out.toString();
+    }
+
+    private static String json(Object value) {
+        StringBuilder out = new StringBuilder();
+        writeJson(value, out, -1);
+        return out.toString();
+    }
+
+    private static void writeJson(Object value, StringBuilder out, int indent) {
+        if (value == null) {
+            out.append("null");
+        } else if (value instanceof Map<?, ?> map) {
+            out.append('{');
+            boolean first = true;
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (!first) {
+                    out.append(',');
+                }
+                first = false;
+                if (indent >= 0) {
+                    out.append('\n').append("  ".repeat(indent + 1));
+                }
+                writeJsonString(String.valueOf(entry.getKey()), out);
+                out.append(indent >= 0 ? ": " : ":");
+                writeJson(entry.getValue(), out, indent >= 0 ? indent + 1 : -1);
+            }
+            if (indent >= 0 && !map.isEmpty()) {
+                out.append('\n').append("  ".repeat(indent));
+            }
+            out.append('}');
+        } else if (value instanceof List<?> list) {
+            out.append('[');
+            for (int i = 0; i < list.size(); i++) {
+                if (i > 0) {
+                    out.append(',');
+                }
+                writeJson(list.get(i), out, -1);
+            }
+            out.append(']');
+        } else if (value instanceof Number || value instanceof Boolean) {
+            out.append(value);
+        } else {
+            writeJsonString(String.valueOf(value), out);
+        }
+    }
+
+    private static void writeJsonString(String text, StringBuilder out) {
+        out.append('"');
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            switch (c) {
+                case '"' -> out.append("\\\"");
+                case '\\' -> out.append("\\\\");
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        out.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        out.append(c);
+                    }
+                }
+            }
+        }
+        out.append('"');
+    }
+}

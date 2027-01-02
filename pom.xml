@@ -18,6 +18,9 @@
     <module>contracts</module>
     <module>foundation/java/core</module>
     <module>foundation/java/observability</module>
+    <module>platform/identity/tokens</module>
+    <module>platform/identity/authorization-code</module>
+    <module>platform/identity/credentials</module>
     <module>platform/runtime/boot</module>
   </modules>
 </project>

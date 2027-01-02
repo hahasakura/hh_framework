@@ -16,6 +16,15 @@
       <groupId>hh</groupId><artifactId>hh-observability-starter</artifactId><version>${project.version}</version>
     </dependency>
     <dependency>
+      <groupId>hh</groupId><artifactId>hh-identity-tokens</artifactId><version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>hh</groupId><artifactId>hh-identity-authorization-code</artifactId><version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>hh</groupId><artifactId>hh-identity-credentials</artifactId><version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
     <dependency>
