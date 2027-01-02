@@ -3,6 +3,8 @@ package hh.boot.identity;
 import hh.catalog.application.CatalogService;
 import hh.directory.application.DirectoryService;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.StringJoiner;
@@ -22,14 +24,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class IamConsoleController {
     private static final MediaType HTML = MediaType.parseMediaType("text/html;charset=UTF-8");
+    private static final DateTimeFormatter AUDIT_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+            .withZone(ZoneId.of("Asia/Shanghai"));
     private final IamDirectoryConsole console;
     private final IamPortalSession sessions;
     private final IamConsolePolicy policy;
+    private final IamAuditLog audit;
 
-    public IamConsoleController(IamDirectoryConsole console, IamPortalSession sessions, IamConsolePolicy policy) {
+    public IamConsoleController(IamDirectoryConsole console, IamPortalSession sessions, IamConsolePolicy policy,
+                                IamAuditLog audit) {
         this.console = console;
         this.sessions = sessions;
         this.policy = policy;
+        this.audit = audit;
     }
 
     @GetMapping("/console")
@@ -59,7 +66,7 @@ public class IamConsoleController {
                 .append("<form method=\"post\" action=\"/console/logout\" class=\"row-form\">")
                 .append("<button type=\"submit\" class=\"logout\">退出登录</button></form></div>")
                 .append("<h1>HH IAM 管理台</h1>")
-                .append("<p class=\"sub\">数据来自 hh-test PostgreSQL：DirectoryService（iam_org）与 CatalogService（iam_catalog）；写操作经 P07 DecisionService 授权决策（console.access / directory:manage / catalog:manage）。</p>");
+                .append("<p class=\"sub\">数据来自 hh-test PostgreSQL：DirectoryService（iam_org）与 CatalogService（iam_catalog）；写操作经 P07 DecisionService 授权决策（console.access / directory:manage / catalog:manage / credential:manage）；操作记录写入 iam_audit.audit_event。</p>");
         if (msg != null && !msg.isBlank()) {
             b.append("<div class=\"flash ").append("1".equals(okFlag) ? "ok" : "err").append("\">")
                     .append(esc(msg)).append("</div>");
@@ -159,6 +166,13 @@ public class IamConsoleController {
                         .append("<span class=\"op-title\">停用成员</span>")
                         .append("<label>成员<select name=\"memberId\">").append(memberOptions(members)).append("</select></label>")
                         .append("<button type=\"submit\" class=\"small danger\">停用成员</button></form>");
+                b.append("<form class=\"op-form\" method=\"post\" action=\"/console/members/password\">")
+                        .append(hidden("csrf", csrf)).append(hidden("tenantId", tid))
+                        .append("<span class=\"op-title\">设置成员密码</span>")
+                        .append("<label>成员<select name=\"memberId\">").append(memberOptions(members)).append("</select></label>")
+                        .append("<label>新密码<input name=\"password\" type=\"password\" required minlength=\"12\" "
+                                + "autocomplete=\"new-password\" placeholder=\"至少 12 位\"></label>")
+                        .append("<button type=\"submit\" class=\"small\">设置密码</button></form>");
             }
             b.append("</div>");
         }
@@ -194,6 +208,24 @@ public class IamConsoleController {
                 .append("<label>归属人<input name=\"ownerId\" value=\"admin\" size=\"8\"></label>")
                 .append("<label>用户池<input name=\"poolId\" value=\"default\" size=\"8\"></label>")
                 .append("<button type=\"submit\" class=\"small\">登记应用</button></form>");
+        b.append("</div>");
+
+        // ---------- 操作审计（iam_audit.audit_event，最近 50 条） ----------
+        List<IamAuditLog.Event> events = audit.recent(50);
+        b.append("<div class=\"card\"><h2>操作审计（最近 50 条）<span class=\"count\">").append(events.size()).append("</span></h2>");
+        if (events.isEmpty()) {
+            b.append("<p class=\"muted\">暂无审计记录</p>");
+        } else {
+            b.append("<table><thead><tr><th>时间（UTC+8）</th><th>操作者</th><th>动作</th><th>对象</th><th>结果</th><th>详情</th></tr></thead><tbody>");
+            for (IamAuditLog.Event event : events) {
+                b.append("<tr><td>").append(event.occurredAt() == null ? "-" : AUDIT_TIME.format(event.occurredAt()))
+                        .append("</td><td>").append(esc(event.actor())).append("</td><td>").append(esc(event.action()))
+                        .append("</td><td>").append(esc(event.target())).append("</td><td><span class=\"tag\">")
+                        .append(esc(event.outcome())).append("</span></td><td>").append(esc(event.detail()))
+                        .append("</td></tr>");
+            }
+            b.append("</tbody></table>");
+        }
         b.append("</div>");
 
         return html(200, page("HH IAM 管理台", b.toString()));

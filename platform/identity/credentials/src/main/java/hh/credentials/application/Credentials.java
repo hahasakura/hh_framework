@@ -630,6 +630,13 @@ public final class Credentials {
         }
     }
 
+    /** 公开的新密码策略校验：供装配层在签发重置资格前预检，避免策略不达标时先破坏现有凭据状态。 */
+    public void validatePasswordPolicy(String poolId, String principalId, String rawPassword) {
+        requireInput(poolId, "poolId");
+        requireInput(principalId, "principalId");
+        validateNewPassword(poolId, principalId, rawPassword);
+    }
+
     private void validateNewPassword(String poolId, String principalId, String raw) {
         if (raw == null) {
             throw new CredentialsException(ErrorCode.WEAK_PASSWORD, "password does not meet policy");

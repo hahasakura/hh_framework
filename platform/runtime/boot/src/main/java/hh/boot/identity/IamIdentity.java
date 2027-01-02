@@ -2,6 +2,7 @@ package hh.boot.identity;
 
 import hh.authorizationcode.application.AuthorizationCode;
 import hh.credentials.application.Credentials;
+import hh.directory.application.DirectoryService;
 import hh.tokens.application.RsaJwtSigner;
 import hh.tokens.application.Tokens;
 import java.net.URLDecoder;
@@ -57,10 +58,13 @@ public class IamIdentity {
     private Tokens tokens;
     private AuthorizationCode authorizationCode;
     private Credentials credentials;
+    private final IamDirectoryConsole directory;
     private final Map<String, String> demoVerifiers = new ConcurrentHashMap<>();
 
     public IamIdentity(@Value("${hh.database.url:}") String databaseUrl,
-                       @Value("${hh.iam.admin-password:HhAdmin#2027!}") String adminPassword) {
+                       @Value("${hh.iam.admin-password:HhAdmin#2027!}") String adminPassword,
+                       IamDirectoryConsole directoryConsole) {
+        this.directory = directoryConsole;
         try {
             String[] db = parseDatabaseUrl(databaseUrl);
             if (db == null) {
@@ -145,12 +149,75 @@ public class IamIdentity {
         return authenticate(POOL_ID, loginName, rawPassword);
     }
 
-    /** 主体展示名（当前种子只有 admin）。 */
+    /** 主体展示名：优先取目录成员显示名，默认管理台管理员为「平台管理员」。 */
     public String displayName(String poolId, String principalId) {
+        if (directory != null && directory.ready()) {
+            for (DirectoryService.MemberView member : directory.members(IamDirectoryConsole.DEMO_TENANT)) {
+                if (member.poolId().equals(poolId) && member.principalId().equals(principalId)) {
+                    return member.displayName();
+                }
+            }
+        }
         if (POOL_ID.equals(poolId) && ADMIN_PRINCIPAL.equals(principalId)) {
             return "平台管理员";
         }
         return principalId;
+    }
+
+    /** 密码设置结果：用于管理台提示与吊销该主体旧会话/令牌。 */
+    public record PasswordChanged(String poolId, String principalId, String displayName) {
+    }
+
+    /**
+     * 管理台为成员设置/重置密码（H03 凭据）：凭据不存在时走首次设密，已存在时走管理员重置；
+     * 密码策略（长度≥12 等）由 Credentials 校验，违反时抛出 CredentialsException。
+     */
+    public PasswordChanged setPassword(String tenantId, String memberId, String rawPassword) {
+        if (!ready) {
+            throw new IllegalStateException("IAM 未就绪：" + startupError);
+        }
+        DirectoryService.MemberView member = null;
+        for (DirectoryService.MemberView candidate : directory.members(tenantId)) {
+            if (candidate.memberId().equals(memberId)) {
+                member = candidate;
+                break;
+            }
+        }
+        if (member == null) {
+            throw new IllegalArgumentException("成员不存在：" + memberId);
+        }
+        if (!"ACTIVE".equals(member.status())) {
+            throw new IllegalArgumentException("成员已停用，不能设置密码");
+        }
+        if (rawPassword == null || rawPassword.isBlank()) {
+            throw new IllegalArgumentException("密码不能为空");
+        }
+        String poolId = member.poolId();
+        String principalId = member.principalId();
+        Instant now = Instant.now();
+        Credentials.Caller caller = Credentials.Caller.of("console-admin", poolId, "credential:admin");
+        // 先在签发重置资格前校验密码策略，避免弱密码导致既有凭据被置为 RESET_REQUIRED
+        credentials.validatePasswordPolicy(poolId, principalId, rawPassword);
+        boolean exists;
+        try {
+            credentials.getCredential(poolId, principalId);
+            exists = true;
+        } catch (Credentials.CredentialsException missing) {
+            if (missing.errorCode() != Credentials.ErrorCode.NOT_FOUND) {
+                throw missing;
+            }
+            exists = false;
+        }
+        if (exists) {
+            Credentials.IssuedGrant grant = credentials.issueResetGrant(poolId, principalId, caller,
+                    Duration.ofMinutes(10), now);
+            credentials.completeReset(poolId, principalId, grant.token(), rawPassword, now);
+        } else {
+            Credentials.IssuedGrant grant = credentials.issueInitialGrant(poolId, principalId, caller,
+                    Duration.ofMinutes(10), now);
+            credentials.completeInitial(poolId, principalId, grant.token(), rawPassword, now);
+        }
+        return new PasswordChanged(poolId, principalId, member.displayName());
     }
 
     /** 按主体吊销本池已签发的 OIDC 令牌（会话引用 sess:pool:principal）。 */
@@ -222,10 +289,20 @@ public class IamIdentity {
         if (!POOL_ID.equals(poolId) || loginName == null || rawPassword == null) {
             return null;
         }
-        String principal = switch (loginName.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "admin" -> ADMIN_PRINCIPAL;
-            default -> null;
-        };
+        String normalized = loginName.trim().toLowerCase(java.util.Locale.ROOT);
+        String principal = null;
+        if ("admin".equals(normalized)) {
+            principal = ADMIN_PRINCIPAL;
+        } else if (directory != null && directory.ready()) {
+            // 普通成员使用目录中的主体标识（principal_id）作为登录名，仅 ACTIVE 成员允许登录
+            for (DirectoryService.MemberView member : directory.members(IamDirectoryConsole.DEMO_TENANT)) {
+                if (member.poolId().equals(poolId) && "ACTIVE".equals(member.status())
+                        && member.principalId().equalsIgnoreCase(normalized)) {
+                    principal = member.principalId();
+                    break;
+                }
+            }
+        }
         if (principal == null) {
             return null;
         }
@@ -239,10 +316,11 @@ public class IamIdentity {
 
     private Map<String, Object> claimsFor(String poolId, String principalId) {
         Map<String, Object> claims = new LinkedHashMap<>();
-        if (POOL_ID.equals(poolId) && ADMIN_PRINCIPAL.equals(principalId)) {
-            claims.put("name", "平台管理员");
-            claims.put("preferred_username", "admin");
-            claims.put("email", "admin@hahasakura.com");
+        String name = displayName(poolId, principalId);
+        if (POOL_ID.equals(poolId) && name != null && !name.isBlank()) {
+            claims.put("name", name);
+            claims.put("preferred_username", principalId);
+            claims.put("email", principalId + "@hahasakura.com");
             claims.put("email_verified", true);
         }
         return claims;

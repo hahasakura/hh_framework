@@ -35,11 +35,13 @@ public class IamAuthController {
     private static final Duration FAILURE_WINDOW = Duration.ofMinutes(5);
     private final IamIdentity iam;
     private final IamPortalSession sessions;
+    private final IamAuditLog audit;
     private final Map<String, Deque<Instant>> failures = new ConcurrentHashMap<>();
 
-    public IamAuthController(IamIdentity iam, IamPortalSession sessions) {
+    public IamAuthController(IamIdentity iam, IamPortalSession sessions, IamAuditLog audit) {
         this.iam = iam;
         this.sessions = sessions;
+        this.audit = audit;
     }
 
     @GetMapping("/console/login")
@@ -60,14 +62,17 @@ public class IamAuthController {
         }
         Instant now = Instant.now();
         if (throttled(username, now)) {
+            audit.record(username, "console.login", "pool:" + IamIdentity.POOL_ID, false, "too_many_attempts");
             return html(429, loginHtml("尝试次数过多，请 5 分钟后再试。"));
         }
         String principal = iam.authenticateLogin(username, password);
         if (principal == null) {
             recordFailure(username, now);
+            audit.record(username, "console.login", "pool:" + IamIdentity.POOL_ID, false, "invalid_credentials");
             return html(401, loginHtml("用户名或密码错误。"));
         }
         clearFailures(username);
+        audit.record(principal, "console.login", "pool:" + IamIdentity.POOL_ID, true, "session_created");
         String token = sessions.create(IamIdentity.POOL_ID, principal, iam.displayName(IamIdentity.POOL_ID, principal),
                 IamPortalSession.DEFAULT_TTL, userAgent, now);
         return ResponseEntity.status(302).header(HttpHeaders.LOCATION, "/console")
@@ -77,7 +82,7 @@ public class IamAuthController {
     @PostMapping("/console/logout")
     public ResponseEntity<String> logoutPage(
             @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String sessionToken) {
-        endSession(sessionToken);
+        endSession(sessionToken, "console.logout");
         return ResponseEntity.status(302).header(HttpHeaders.LOCATION, "/console/login")
                 .header(HttpHeaders.SET_COOKIE, clearedCookie().toString()).build();
     }
@@ -104,14 +109,17 @@ public class IamAuthController {
         }
         Instant now = Instant.now();
         if (throttled(username, now)) {
+            audit.record(username, "bff.login", "pool:" + IamIdentity.POOL_ID, false, "too_many_attempts");
             return jsonRaw(429, "{\"authenticated\":false,\"error\":\"too_many_attempts\"}");
         }
         String principal = iam.authenticateLogin(username, password);
         if (principal == null) {
             recordFailure(username, now);
+            audit.record(username, "bff.login", "pool:" + IamIdentity.POOL_ID, false, "invalid_credentials");
             return jsonRaw(401, "{\"authenticated\":false,\"error\":\"invalid_credentials\"}");
         }
         clearFailures(username);
+        audit.record(principal, "bff.login", "pool:" + IamIdentity.POOL_ID, true, "session_created");
         String token = sessions.create(IamIdentity.POOL_ID, principal, iam.displayName(IamIdentity.POOL_ID, principal),
                 IamPortalSession.DEFAULT_TTL, userAgent, now);
         return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON)
@@ -124,7 +132,7 @@ public class IamAuthController {
     @PostMapping("/v1/auth/logout")
     public ResponseEntity<String> logoutApi(
             @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String sessionToken) {
-        endSession(sessionToken);
+        endSession(sessionToken, "bff.logout");
         return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.SET_COOKIE, clearedCookie().toString()).body("{\"ok\":true}");
     }
@@ -143,9 +151,10 @@ public class IamAuthController {
     // ---------- 内部辅助 ----------
 
     /** 撤销管理台会话，并吊销该主体已签发的 OIDC 令牌（单点退出切片）。 */
-    private void endSession(String sessionToken) {
+    private void endSession(String sessionToken, String action) {
         Instant now = Instant.now();
         sessions.validate(sessionToken, now).ifPresent(session -> {
+            audit.record(session.principalId(), action, "pool:" + session.poolId(), true, "session_revoked");
             iam.revokePrincipalTokens(session.poolId(), session.principalId(), "LOGOUT", now);
             sessions.revokeAll(session.poolId(), session.principalId(), "LOGOUT", now);
         });
@@ -221,7 +230,7 @@ public class IamAuthController {
                 + "border-radius:6px;padding:9px 16px;font-size:14px;cursor:pointer;width:100%;margin-top:4px}"
                 + ".err{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:6px;padding:8px 10px;"
                 + "font-size:13px;margin:0 0 14px}a{color:#1664ff;font-size:13px}</style></head><body><main>"
-                + "<h1>HH IAM 管理台</h1><p class=\"sub\">请使用 IAM 管理员账号登录（pool: default）。</p>"
+                + "<h1>HH IAM 管理台</h1><p class=\"sub\">请使用 IAM 账号登录（管理员 admin，或已设置密码的成员主体标识；pool: default）。</p>"
                 + "<div class=\"card\">" + banner
                 + "<form method=\"post\" action=\"/console/login\">"
                 + "<label>用户名<input name=\"username\" autocomplete=\"username\" required></label>"
