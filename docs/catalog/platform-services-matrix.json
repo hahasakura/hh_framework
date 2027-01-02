@@ -1,0 +1,316 @@
+{
+  "schema": 1,
+  "task": "R07",
+  "title": "可复用服务底座矩阵与模块组合",
+  "ruleVersion": "hh-governance/3.3.5",
+  "sources": {
+    "units": "build/units/units.json",
+    "services": "docs/catalog/services-catalog.json",
+    "unitsTask": "F11",
+    "servicesTask": "S10",
+    "apiContract": "docs/03-系统架构/API接口契约.md"
+  },
+  "combinations": {
+    "core": {
+      "id": "core",
+      "title": "核心组合",
+      "description": "不含下游产品、不启用版本中心与可选导入导出能力，仅保留通用业务所需的公开服务。",
+      "modules": [
+        "basic",
+        "file",
+        "iam",
+        "message",
+        "open",
+        "ops",
+        "workflow"
+      ],
+      "optionalServices": []
+    },
+    "full": {
+      "id": "full",
+      "title": "全量组合",
+      "description": "在核心组合上加入可选能力 import/export 与版本中心 release；正常业务不因版本治理离线而停止。",
+      "modules": [
+        "basic",
+        "file",
+        "iam",
+        "message",
+        "open",
+        "ops",
+        "release",
+        "workflow"
+      ],
+      "optionalServices": [
+        "import",
+        "export"
+      ]
+    }
+  },
+  "modules": [
+    {
+      "id": "iam",
+      "name": "身份与访问",
+      "owningUnit": "platform-server",
+      "contracts": [
+        "API-006",
+        "API-029",
+        "API-035",
+        "API-037"
+      ],
+      "permissions": [
+        "session.read",
+        "decision.evaluate",
+        "file.download",
+        "file.upload"
+      ],
+      "optional": false,
+      "combinations": [
+        "core",
+        "full"
+      ],
+      "sample": {
+        "op": "session.get",
+        "pool_id": "P",
+        "user_id": "u1"
+      },
+      "publicEntry": "/v1/session",
+      "test": "engineering.acceptance.platform-release.reuse:test_v3a01"
+    },
+    {
+      "id": "basic",
+      "name": "基础数据与参数",
+      "owningUnit": "platform-server",
+      "contracts": [
+        "API-038",
+        "API-040",
+        "API-042"
+      ],
+      "permissions": [
+        "dictionary.read",
+        "settings.read",
+        "settings.write",
+        "numbering.issue"
+      ],
+      "optional": false,
+      "combinations": [
+        "core",
+        "full"
+      ],
+      "sample": {
+        "op": "settings.read",
+        "app_id": "app-a",
+        "key": "theme.mode"
+      },
+      "publicEntry": "/v1/settings",
+      "test": "engineering.acceptance.services.services:test_settings"
+    },
+    {
+      "id": "file",
+      "name": "文件与数据交换",
+      "owningUnit": "platform-server",
+      "contracts": [
+        "API-035",
+        "API-037",
+        "API-052",
+        "API-054",
+        "API-055"
+      ],
+      "permissions": [
+        "file.download",
+        "file.upload",
+        "file.manage",
+        "export.create",
+        "export.download",
+        "import.validate",
+        "import.confirm"
+      ],
+      "optional": false,
+      "optionalServices": [
+        "import",
+        "export"
+      ],
+      "combinations": [
+        "core",
+        "full"
+      ],
+      "sample": {
+        "op": "download.get",
+        "ref_id": "ref-a-1",
+        "purpose": "view"
+      },
+      "publicEntry": "/v1/downloads",
+      "test": "engineering.acceptance.platform-release.reuse:test_ac02"
+    },
+    {
+      "id": "message",
+      "name": "消息与收件箱",
+      "owningUnit": "platform-server",
+      "contracts": [
+        "API-059",
+        "API-061"
+      ],
+      "permissions": [
+        "message.read",
+        "message.send"
+      ],
+      "optional": false,
+      "combinations": [
+        "core",
+        "full"
+      ],
+      "sample": {
+        "op": "messages.list",
+        "after": 0
+      },
+      "publicEntry": "/v1/messages",
+      "test": "engineering.acceptance.collaboration.collaboration:run_all"
+    },
+    {
+      "id": "workflow",
+      "name": "审批与流程",
+      "owningUnit": "platform-server",
+      "contracts": [
+        "API-065"
+      ],
+      "permissions": [
+        "approval.read",
+        "approval.decide"
+      ],
+      "optional": false,
+      "combinations": [
+        "core",
+        "full"
+      ],
+      "sample": {
+        "op": "approvals.list",
+        "view": "TODO,MINE"
+      },
+      "publicEntry": "/v1/approvals",
+      "test": "engineering.acceptance.collaboration.collaboration:run_all"
+    },
+    {
+      "id": "open",
+      "name": "开放集成与能力目录",
+      "owningUnit": "platform-server",
+      "contracts": [
+        "API-029"
+      ],
+      "permissions": [
+        "decision.evaluate",
+        "capability.read"
+      ],
+      "optional": false,
+      "combinations": [
+        "core",
+        "full"
+      ],
+      "sample": {
+        "op": "decisions.create",
+        "action": "file.download",
+        "resource_id": "res-a-1"
+      },
+      "publicEntry": "/v1/decisions",
+      "test": "engineering.acceptance.platform-release.reuse:test_v3a07"
+    },
+    {
+      "id": "ops",
+      "name": "任务执行与审计",
+      "owningUnit": "platform-server",
+      "contracts": [
+        "API-034",
+        "API-047"
+      ],
+      "permissions": [
+        "audit.read",
+        "jobs.read",
+        "jobs.submit",
+        "jobs.claim"
+      ],
+      "optional": false,
+      "combinations": [
+        "core",
+        "full"
+      ],
+      "sample": {
+        "op": "jobs.get",
+        "job_id": "job-1"
+      },
+      "publicEntry": "/v1/jobs",
+      "test": "engineering.acceptance.platform-release.reuse:test_ac02"
+    },
+    {
+      "id": "release",
+      "name": "版本治理与发布回执",
+      "owningUnit": "platform-release",
+      "contracts": [
+        "API-076",
+        "API-077",
+        "API-078"
+      ],
+      "permissions": [
+        "release.read",
+        "release.receipt.write"
+      ],
+      "optional": true,
+      "combinations": [
+        "full"
+      ],
+      "sample": {
+        "op": "release.query",
+        "app_id": "app-a",
+        "env": "test"
+      },
+      "publicEntry": "/v1/releases",
+      "test": "release.query/src/test/java/hh/query/interfaces/VersionQueryTest.java"
+    }
+  ],
+  "requiredApis": {
+    "core": [
+      "API-006",
+      "API-029",
+      "API-034",
+      "API-037",
+      "API-047",
+      "API-059",
+      "API-065"
+    ],
+    "models": [
+      "DB-018",
+      "DB-025",
+      "DB-026",
+      "DB-029",
+      "DB-030",
+      "DB-031",
+      "DB-037",
+      "DB-043",
+      "DB-045",
+      "DB-046"
+    ],
+    "pages": [
+      "PAGE-026"
+    ],
+    "components": [
+      "CMP-004",
+      "CMP-007",
+      "CMP-011"
+    ]
+  },
+  "releaseVersions": {
+    "starter": {
+      "coordinate": "hh:hh-platform-sdk:1.0.0",
+      "source": "build/java/sdk-publication/README.md"
+    },
+    "webSdk": {
+      "package": "@hh/web-platform-sdk",
+      "version": "0.1.0",
+      "source": "foundation/web/platform-sdk/package.json"
+    }
+  },
+  "acceptanceNotes": {
+    "versionGovernanceOffline": "版本治理离线为公开契约故障替身模拟，仅证明正常业务无同步强依赖；真实 V07 中断与恢复演练另列，不得提前记为已验收。",
+    "v07Accepted": false,
+    "versionGovernanceOfflineIsContractSimulation": true,
+    "k8sCombinationScope": "本地 K8s 以既有最小 hh-server 镜像与发布 CLI 部署核心/全量模块组合，验证组合配置、模块清单、页面、就绪、存活与版本探针；当前镜像未打包全部业务模块，业务公开契约由 R07 合成夹具与上游真实检查器补证。",
+    "browserScope": "R07 不修改前端页面；浏览器三视口与截图验收沿用 R04 已交付证据，R07 以公开契约夹具与上游检查器复验，未重复执行真实浏览器。"
+  }
+}
