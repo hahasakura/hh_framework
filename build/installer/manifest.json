@@ -1,0 +1,25 @@
+{
+  "format": "hh-offline-import/v1",
+  "product": "hh-framework",
+  "release": "v0.1.0",
+  "singleServer": "hh-server",
+  "staticEntry": "static/index.html",
+  "dependencies": ["postgres"],
+  "images": [
+    {
+      "name": "hh-server",
+      "path": "images/hh-server.tar",
+      "digest": "sha256:7d1b5e4f0b0c4e1f7f2f4a0f3f8b6b2a1d4c5e6f708192a3b4c5d6e7f8091a2b"
+    }
+  ],
+  "files": [
+    {"path": "images/hh-server.tar", "size": 24, "sha256": "7d1b5e4f0b0c4e1f7f2f4a0f3f8b6b2a1d4c5e6f708192a3b4c5d6e7f8091a2b"},
+    {"path": "static/index.html", "size": 41, "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"},
+    {"path": "deps/postgres.json", "size": 29, "sha256": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"}
+  ],
+  "install": {
+    "offline": true,
+    "command": "python -B engineering/checks/X02/check.py",
+    "notes": "按 D01 发行锁生成离线导入清单；安装前完成归档、路径、链接、大小、依赖、镜像摘要与签名预检，预检失败绝不写目标。"
+  }
+}
