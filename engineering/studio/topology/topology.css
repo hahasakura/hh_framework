@@ -1,0 +1,18 @@
+/* X03 只读拓扑：三视口自适应，长文本换行，无横向溢出 */
+.hh-topology { box-sizing: border-box; width: 100%; max-width: 100%; padding: clamp(12px, 2vw, 24px); overflow-wrap: anywhere; word-break: break-word; font-family: "Noto Sans CJK SC", "DejaVu Sans", system-ui, sans-serif; }
+.hh-topology *, .hh-topology *::before, .hh-topology *::after { box-sizing: border-box; }
+.hh-topology__header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.hh-topology__header h1 { font-size: 1.25rem; margin: 0; }
+.hh-topology select:focus-visible, .hh-topology a:focus-visible { outline: 2px solid #1677ff; outline-offset: 2px; }
+.hh-topology__modules, .hh-topology__workloads { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.hh-topology__workload { border: 1px solid #d9d9d9; border-radius: 8px; padding: 12px; min-width: 0; }
+.hh-topology__workload dl { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr); gap: 4px 8px; margin: 0; }
+.hh-topology__workload dd { margin: 0; overflow-wrap: anywhere; }
+.hh-topology__badge { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; padding: 6px 8px; border: 1px solid #d9d9d9; border-radius: 6px; }
+.hh-topology__badge--normal { color: #237804; }
+.hh-topology__badge--drifted { color: #ad4e00; }
+.hh-topology__badge--stale { color: #614700; }
+.hh-topology__badge--unreadable, .hh-topology__badge--not_ready { color: #a8071a; }
+.hh-topology__badge--unknown { color: #595959; }
+.hh-topology__empty, .hh-topology__unknown { color: #595959; }
+@media (max-width: 480px) { .hh-topology { padding: 12px; } .hh-topology__workload dl { grid-template-columns: minmax(0, 1fr); } }
