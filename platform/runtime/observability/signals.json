@@ -1,0 +1,266 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "HHObservabilitySignals",
+  "task": "D03",
+  "ruleVersion": "hh-governance/3.3.5",
+  "observabilityArtifact": {
+    "id": "hh-observability",
+    "version": "0.1.0",
+    "contractPath": "platform/runtime/observability/signals.json",
+    "description": "入口、服务、文件与迁移的结构化日志信令、低基数指标、脱敏规则、告警时间线与发行验证绑定。"
+  },
+  "owner": "发布负责人",
+  "reviewer": "模块评审人",
+  "runbook": "docs/runbooks/observability.md",
+  "planBinding": {
+    "releaseLockPath": "build/distribution/release-lock.json",
+    "trustAnchorPath": "build/distribution/trust-anchor.json",
+    "planSource": "signed release lock validationPlan",
+    "requiredPlanFields": [
+      "schemaVersion", "planId", "environment", "artifacts", "ruleDigest",
+      "configVersion", "readinessProbe", "businessScenario", "observation",
+      "metrics", "alertSource", "owner", "runbook", "compatibility", "recoveryPath"
+    ],
+    "frozenSignedPlan": true,
+    "oldLockImmutable": true
+  },
+  "logEnvelope": {
+    "schemaVersion": "1.0",
+    "requiredFields": [
+      "timestamp", "request_id", "trace_id", "app", "module", "unit",
+      "version", "operation", "result", "reason", "event_type"
+    ],
+    "optionalFields": [
+      "duration_ms", "status_code", "file_ref", "migration_ref",
+      "event_id", "alert_state", "target_version", "instance"
+    ],
+    "identifiers": {
+      "requestId": "request_id",
+      "traceId": "trace_id"
+    },
+    "asyncHandoff": {
+      "propagate": ["request_id", "trace_id"],
+      "required": true,
+      "description": "异步交接必须延续 request_id 与 trace_id，禁止以新随机标识替代关联。"
+    },
+    "sources": [
+      {
+        "unit": "entry",
+        "source": "ingress-nginx 入口访问日志与入口同源 BFF 请求日志",
+        "events": ["request.received", "request.completed"]
+      },
+      {
+        "unit": "service",
+        "source": "hh-server 结构化 JSON stdout",
+        "events": ["service.call", "dependency.call"]
+      },
+      {
+        "unit": "file",
+        "source": "文件域结构化事件日志",
+        "events": ["file.read", "file.write", "file.fail"]
+      },
+      {
+        "unit": "migration",
+        "source": "hh.migrate.Main 结构化日志行",
+        "events": ["migration.start", "migration.applied", "migration.failed"]
+      }
+    ]
+  },
+  "redaction": {
+    "denyFields": [
+      "authorization", "cookie", "set-cookie", "password", "passwd", "secret",
+      "token", "access_token", "refresh_token", "id_token", "client_secret",
+      "phone", "mobile", "telephone", "request_body", "body", "payload", "content"
+    ],
+    "mask": {
+      "phone": {"strategy": "mask", "keepLast": 4, "replacement": "*"},
+      "token": {"strategy": "redact", "replacement": "[REDACTED]"},
+      "requestBody": {"strategy": "remove", "replacement": "[REDACTED]"}
+    },
+    "patterns": [
+      {
+        "id": "bearer-token",
+        "regex": "(?i)Bearer\\s+[A-Za-z0-9._~+/=-]+",
+        "replacement": "Bearer [REDACTED]"
+      },
+      {
+        "id": "jwt",
+        "regex": "eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}",
+        "replacement": "[REDACTED]"
+      },
+      {
+        "id": "phone-cn",
+        "regex": "(?<!\\d)(1[3-9]\\d)\\d{4}(\\d{4})(?!\\d)",
+        "replacement": "\\1****\\2"
+      }
+    ],
+    "forbiddenInSignals": ["raw tokens", "full phone numbers", "request body"],
+    "credentialProbe": {
+      "description": "合成假凭据仅可出现在隔离测试输入中，输出日志、追踪、告警和评估报告必须零命中。",
+      "expectedHitsInOutput": 0
+    }
+  },
+  "metrics": {
+    "conventions": {
+      "namePrefix": "hh.",
+      "namespace": "hh",
+      "allowedLabelKeys": ["module", "operation", "result", "reason", "version", "unit", "readiness", "alert", "state"],
+      "forbiddenLabelKeys": [
+        "user", "user_id", "tenant", "tenant_id", "request_id", "trace_id",
+        "phone", "email", "url", "uri", "body", "payload"
+      ]
+    },
+    "definitions": [
+      {
+        "name": "hh.requests",
+        "type": "histogram",
+        "unit": "ms",
+        "labels": ["module", "operation", "result", "version"],
+        "source": "F04 Requests.finish"
+      },
+      {
+        "name": "hh.errors",
+        "type": "gauge",
+        "unit": "ratio",
+        "labels": ["module", "reason", "version"],
+        "source": "structured logs / readiness probe"
+      },
+      {
+        "name": "hh.readiness",
+        "type": "gauge",
+        "unit": "count",
+        "labels": ["module", "readiness", "version"],
+        "source": "/readyz /v1/health/ready"
+      },
+      {
+        "name": "hh.version_info",
+        "type": "gauge",
+        "unit": "count",
+        "labels": ["version", "module"],
+        "source": "build version metadata"
+      },
+      {
+        "name": "hh.probe.success",
+        "type": "gauge",
+        "unit": "ratio",
+        "labels": ["operation", "result", "version"],
+        "source": "synthetic business probe"
+      },
+      {
+        "name": "hh.alerts",
+        "type": "counter",
+        "unit": "count",
+        "labels": ["alert", "state", "reason"],
+        "source": "alert rules"
+      }
+    ],
+    "views": [
+      {
+        "id": "latency",
+        "title": "延迟",
+        "metric": "hh.requests",
+        "query": "histogram_quantile(0.95, sum(rate(hh_requests_bucket[5m])) by (le, module, operation, version))",
+        "labels": ["module", "operation", "version"],
+        "unit": "ms"
+      },
+      {
+        "id": "errors",
+        "title": "错误",
+        "metric": "hh.errors",
+        "query": "sum(hh_errors) by (module, reason, version)",
+        "labels": ["module", "reason", "version"],
+        "unit": "ratio"
+      },
+      {
+        "id": "readiness",
+        "title": "就绪",
+        "metric": "hh.readiness",
+        "query": "min(hh_readiness) by (module, readiness, version)",
+        "labels": ["module", "readiness", "version"],
+        "unit": "count"
+      },
+      {
+        "id": "versions",
+        "title": "版本",
+        "metric": "hh.version_info",
+        "query": "max(hh_version_info) by (version, module)",
+        "labels": ["version", "module"],
+        "unit": "count"
+      }
+    ]
+  },
+  "alerts": [
+    {
+      "id": "hh.downstream.unavailable",
+      "name": "HhDownstreamUnavailable",
+      "severity": "warning",
+      "condition": "下游依赖失败计数在 1 分钟内大于 0",
+      "summary": "下游不可用",
+      "recovery": "恢复事件产生恢复通知并关闭时间线窗口",
+      "blocking": true,
+      "timelineFields": ["startedAt", "resolvedAt", "state", "reason", "request_id", "app", "version"],
+      "runbook": "docs/runbooks/observability.md"
+    },
+    {
+      "id": "hh.collection.disconnected",
+      "name": "HhCollectionDisconnected",
+      "severity": "warning",
+      "condition": "采集心跳缺失或间隔超过采样间隔",
+      "summary": "观测采集中断",
+      "recovery": "恢复采集后从新窗口重新验证",
+      "blocking": true,
+      "timelineFields": ["startedAt", "resolvedAt", "state", "reason", "collector"],
+      "runbook": "docs/runbooks/observability.md"
+    },
+    {
+      "id": "hh.observation.stale",
+      "name": "HhObservationStale",
+      "severity": "warning",
+      "condition": "当前时间与最后有效样本时间差超过发行计划的数据新鲜度",
+      "summary": "观测证据过期",
+      "recovery": "重新采集新鲜样本，旧窗口证据不得用于放行",
+      "blocking": true,
+      "timelineFields": ["startedAt", "resolvedAt", "state", "reason", "windowEnd", "freshnessSeconds"],
+      "runbook": "docs/runbooks/observability.md"
+    }
+  ],
+  "collection": {
+    "expectedSourceId": "hh-observability-collector",
+    "requiredMeasurements": ["readiness", "business_probe", "error_rate", "latency_p95_ms"],
+    "verdicts": {
+      "PASS": "完整有效数据且所有计划阈值、就绪、告警与版本均满足",
+      "FAIL": "阈值越界、目标/版本/来源/摘要不匹配或阻断告警触发",
+      "UNKNOWN": "零流量、断采、空窗口、证据过期或样本不足",
+      "priority": "FAIL > UNKNOWN > PASS",
+      "unknownCannotPass": true
+    },
+    "freshnessPolicy": "now - window.end <= plan.observation.dataFreshnessSeconds 且最后有效样本新鲜",
+    "windowPolicy": "观测窗口覆盖 plan.observation.windowSeconds，样本数不少于 plan.observation.minimumSamples",
+    "requiredFields": [
+      "planId", "ruleDigest", "targetFingerprint", "targetVersion", "artifactDigests",
+      "source", "window", "collector", "samples", "alerts"
+    ]
+  },
+  "diagnosis": {
+    "input": "request_id 与服务版本 → 跨实例诊断",
+    "correlationKeys": ["request_id", "trace_id"],
+    "units": ["entry", "service", "file", "migration"],
+    "failureInjection": {
+      "targets": ["migration", "file"],
+      "mustPreserveRequestId": true,
+      "fakeCredentialMustNotAppearInLogs": true
+    },
+    "syntheticFixtures": ["old_version", "new_version", "mismatched_digest", "isolated_recovery_point"]
+  },
+  "releaseGuard": {
+    "reissueTool": "engineering/cli/release/main.py（write_batch_lock / build_release_lock / create_package）",
+    "allowedSubmitterRoles": ["release_engineer"],
+    "allowedSignerRoles": ["independent_release_signer"],
+    "independentSignerRequired": true,
+    "denySignerEqualsSubmitter": true,
+    "trustAnchorExternal": true,
+    "denyUnauthorized": true,
+    "parentDigestRequired": true,
+    "oldLockImmutable": true
+  }
+}

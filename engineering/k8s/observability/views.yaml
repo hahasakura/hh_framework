@@ -1,0 +1,72 @@
+# D03 四类观测视图契约模板：延迟、错误、就绪、版本；声明式 ConfigMap，不隐式 apply 到集群。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hh-observability-views
+  namespace: hh-dev
+  labels:
+    app.kubernetes.io/part-of: hh-framework
+    hh-framework/owner: release
+    hh.local/component: observability
+  annotations:
+    hh.local/task: D03
+    hh.local/evidence: .hh-evidence/D03/
+data:
+  views.json: |
+    {
+      "schemaVersion": "1.0",
+      "task": "D03",
+      "metricConventions": {
+        "namespace": "hh",
+        "prefix": "hh.",
+        "allowedLabelKeys": ["module", "operation", "result", "reason", "version", "unit", "readiness", "alert", "state"],
+        "forbiddenLabelKeys": [
+          "user", "user_id", "tenant", "tenant_id", "request_id", "trace_id",
+          "phone", "email", "url", "uri", "body", "payload"
+        ]
+      },
+      "views": [
+        {
+          "id": "latency",
+          "title": "延迟",
+          "metric": "hh.requests",
+          "unit": "ms",
+          "labels": ["module", "operation", "version"],
+          "query": "histogram_quantile(0.95, sum(rate(hh_requests_bucket[5m])) by (le, module, operation, version))",
+          "source": "F04 Requests.java"
+        },
+        {
+          "id": "errors",
+          "title": "错误",
+          "metric": "hh.errors",
+          "unit": "ratio",
+          "labels": ["module", "reason", "version"],
+          "query": "sum(hh_errors) by (module, reason, version)",
+          "source": "结构化错误日志与就绪探测"
+        },
+        {
+          "id": "readiness",
+          "title": "就绪",
+          "metric": "hh.readiness",
+          "unit": "count",
+          "labels": ["module", "readiness", "version"],
+          "query": "min(hh_readiness) by (module, readiness, version)",
+          "source": "/readyz 与 /v1/health/ready"
+        },
+        {
+          "id": "versions",
+          "title": "版本",
+          "metric": "hh.version_info",
+          "unit": "count",
+          "labels": ["version", "module"],
+          "query": "max(hh_version_info) by (version, module)",
+          "source": "镜像与构建版本元数据"
+        }
+      ],
+      "deployment": {
+        "readOnly": true,
+        "autoApply": false,
+        "note": "受控副本核对后再由授权发布流程应用"
+      },
+      "runbook": "docs/runbooks/observability.md"
+    }

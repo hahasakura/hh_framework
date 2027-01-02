@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "anchorId": "hh-d03-independent-trust-anchor",
+  "fixture": true,
+  "description": "D03 合成测试信任锚：包含 D01 测试公钥与独立签署方测试公钥，不含真实或生产凭据。",
+  "keys": [
+    {
+      "keyId": "d01-fixture-rsa-2048",
+      "algorithm": "RS256-PKCS1v1.5-SHA256",
+      "n": "a935ea9a36bcf7534cdd520b087ae6a0259d6d51d1b8748ef23f7ef7b940e3ad8084bc94aa6d64724f2188dca6c99b6d66e971446e732e2270d598cc8f408e3a35ad16599e6ff03093cbde244465473c780c2c72f095400e9ab8b5d3f7984d631f6fd0d31e0158ae5c4fe9f60e8ff1fc22c2d2f7be1094b3d2cc830fac7f91c97676f4c45ce448c0b35fdbfadcdd1944dbe268baa11bf97aa1bdf0471a1164a69e72340ebce62984d71dd7c32904950f03a037f9c76fc5ddd2fccca8fc7e9dab1ccda7b58b641ed2bc57b3abbbb319e821c14ec5336583a41ad4037d1d8c9bfe041b3313744f64187656cdfd56f162741245f1b7ca2a935598e9337909dd170d",
+      "e": "10001",
+      "notBefore": "2026-01-01T00:00:00Z",
+      "expiresAt": "2030-01-01T00:00:00Z",
+      "status": "active",
+      "purpose": "release-lock"
+    },
+    {
+      "keyId": "d03-independent-rsa-2048",
+      "algorithm": "RS256-PKCS1v1.5-SHA256",
+      "n": "daa2976da6912b3eba1a51df574bfd9faf5c898afc724463ff9cc9ef16c9d01386f06484d9d3f5439f604e9caa3a510d5a436e4458ac007ebda4e55ceca9a79e81ff24a857d4f5a562c8fc9b185dd14e98edd34b0531db7e4de969eba946e09aa1683f1907f0253546a75a2ceff8a04df42c32a49ce658dc8c442511ad2d31daa5beafa19bcf9bf83d6557bbdba3e9c6db8bdaefb244a0e72ddb35fdc17791022cffe46ff9d29bbc6d3879cdbae28e631c325d895a672fdd833c7fc7a657c8a164b9fb344c6677037cca36363aca2352919173ab17903f276d00cb09c17b733113bc0f726a936df826bd181cf934232801a1248169e02f4f008db0b44266c5db",
+      "e": "10001",
+      "notBefore": "2026-01-01T00:00:00Z",
+      "expiresAt": "2030-01-01T00:00:00Z",
+      "status": "active",
+      "purpose": "release-lock"
+    }
+  ],
+  "revokedKeyIds": []
+}
