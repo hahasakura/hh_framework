@@ -1,0 +1,29 @@
+{
+  "schema": "hh-delivery-ledger-v1",
+  "warning": "仅用于 D07 本地受控验收；不含生产凭据，不替代独立签收。",
+  "oldVersion": {
+    "batchId": "d01-c80134340d0d84a5",
+    "lockDigest": "sha256:a3d1ef9d47a734e77d5d7cf837b6e070ae7e4a9a82df234a2b6ec6a2df7dd13b",
+    "issuedAt": "2027-01-02T00:00:00Z",
+    "expiresAt": "2030-01-01T00:00:00Z",
+    "units": 6,
+    "packageFiles": 110,
+    "fact": "committed lock remains byte-identical; current source differs from this old lock"
+  },
+  "newVersion": {
+    "source": "rebuilt at check runtime from current origin/main tree",
+    "signing": "D01 synthetic fixture key only for local verification",
+    "parent": "oldVersion.lockDigest",
+    "fact": "candidate lock is written only under isolated temporary directory"
+  },
+  "mismatchDigest": {
+    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "expectedError": "SOURCE_PROOF_MISMATCH"
+  },
+  "recoveryPoint": {
+    "stage": "MIGRATE",
+    "resumeAt": "BOOTSTRAP",
+    "concurrentResumeError": "CONCURRENT_RESUME_BLOCKED",
+    "preserve": ["old lock bytes", "docs/plan/progress.json bytes", "admin config on upgrade"]
+  }
+}
