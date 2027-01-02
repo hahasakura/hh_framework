@@ -74,6 +74,15 @@ python3 -B engineering/visual/scenarios/engine.py \
 - 缺少基准返回 `BASELINE_MISSING`，基准摘要不符返回 `BASELINE_DIGEST_MISMATCH`，审批缺失/角色不符返回 `APPROVAL_*` 错误。
 - 测试副本改变 `--primary-offset-x`（主按钮位置）或 `--fixture-line-height`（行距）时，差异比较必须失败并生成差异图；引擎不会自动更新基准。
 
+## 并行采集与耗时优化
+
+- 同一 Chromium 内按场景×视口并发采集，各组合使用独立 context、固定时钟与连续三轮校验；并发度默认取 `min(CPU 核数, 4)`，可用 `HH_VISUAL_CONCURRENCY` 覆盖。并发度不要超过 CPU 核数，超核数调度会出现单像素抗锯齿抖动并触发 `UNSTABLE_CAPTURE`。
+- 探针与动态区域只在每组首轮采集；后续轮次只校验截图摘要稳定，结果与首轮一致。
+- 字体就绪并等待两帧 rAF 后保留 80ms 固定缓冲；实测去掉固定等待会在并发采集时偶发圆角抗锯齿 ±1 抖动并触发 `UNSTABLE_CAPTURE`，慢机器可用 `HH_VISUAL_SETTLE_MS` 加大缓冲，不建议调低。
+- 基准比较阶段三轮摘要一致时复用第 1 轮像素比较指标，避免重复解码预期图与覆盖写差异图。
+- `check.py` 的两个漂移反例并行执行；引擎只在需要浏览器或像素比较时才导入 playwright、numpy、PIL。
+- 判定口径不变：阈值仍为 `0/0`，三轮摘要必须完全一致，漂移、缺基准、阈值放宽与正式基准写入保护逻辑保持不变。
+
 ## 本卡本地复核
 
 ```bash

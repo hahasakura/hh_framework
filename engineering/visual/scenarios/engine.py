@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import os
 import shutil
@@ -19,11 +20,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-from PIL import Image
-from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import sync_playwright
-
+# numpy、PIL 与 playwright 在真正需要时再导入，避免 lock 与参数校验失败等
+# 不触碰浏览器的调用也承担数百毫秒的模块加载成本。
 ROOT = Path(__file__).resolve().parents[3]
 SCENARIO_DIR = Path(__file__).resolve().parent
 DEFAULT_MATRIX = SCENARIO_DIR / "matrix.json"
@@ -261,7 +259,7 @@ def check_environment(matrix: dict[str, Any], browser_version: str) -> dict[str,
     }
 
 
-def collect_probes(
+async def collect_probes(
     page: Any,
     scenario: dict[str, Any],
     samples: dict[str, Any],
@@ -269,7 +267,7 @@ def collect_probes(
     run_keyboard: bool,
 ) -> dict[str, Any]:
     """收集溢出、可访问名称、状态契约、键盘焦点与双击防重探针。"""
-    overflow = page.evaluate(
+    overflow = await page.evaluate(
         """() => ({
           innerWidth: window.innerWidth,
           innerHeight: window.innerHeight,
@@ -283,7 +281,7 @@ def collect_probes(
         and int(overflow["bodyScrollWidth"]) <= int(overflow["innerWidth"])
     )
 
-    accessible = page.evaluate(
+    accessible = await page.evaluate(
         """() => {
           const buttons = [...document.querySelectorAll('button')].filter((el) => !el.hidden);
           const links = [...document.querySelectorAll('a')].filter((el) => !el.hidden);
@@ -309,7 +307,7 @@ def collect_probes(
         and all(bool(item["name"]) for item in accessible["inputs"])
     )
 
-    state_probe = page.evaluate(
+    state_probe = await page.evaluate(
         """() => ({
           scenario: document.documentElement.dataset.scenario || '',
           fixedTime: document.querySelector('[data-fixed-time]')?.textContent || '',
@@ -350,11 +348,11 @@ def collect_probes(
     keyboard_probe: dict[str, Any] = {"checked": False, "passed": True, "stops": []}
     if run_keyboard:
         keyboard_probe["checked"] = True
-        page.evaluate("() => { if (document.activeElement) document.activeElement.blur(); }")
+        await page.evaluate("() => { if (document.activeElement) document.activeElement.blur(); }")
         stops = []
         for _ in range(6):
-            page.keyboard.press("Tab")
-            focused = page.evaluate(
+            await page.keyboard.press("Tab")
+            focused = await page.evaluate(
                 """() => {
                   const el = document.activeElement;
                   if (!el || el === document.body) return null;
@@ -392,16 +390,16 @@ def collect_probes(
     }
 
 
-def resolve_dynamic_regions(page: Any, scenario: dict[str, Any]) -> list[dict[str, Any]]:
+async def resolve_dynamic_regions(page: Any, scenario: dict[str, Any]) -> list[dict[str, Any]]:
     resolved = []
     for region in scenario.get("dynamicRegions") or []:
         locator = page.locator(region["selector"])
-        if locator.count() != 1:
+        if await locator.count() != 1:
             raise VisualError(
                 "DYNAMIC_REGION_MISSING",
                 f"场景 {scenario['id']} 的动态区域选择器未唯一匹配：{region['selector']}",
             )
-        box = locator.bounding_box()
+        box = await locator.bounding_box()
         if not box or box.get("width", 0) <= 0 or box.get("height", 0) <= 0:
             raise VisualError(
                 "DYNAMIC_REGION_MISSING",
@@ -425,19 +423,19 @@ def resolve_dynamic_regions(page: Any, scenario: dict[str, Any]) -> list[dict[st
     return resolved
 
 
-def capture_once(
+async def capture_once(
     browser: Any,
     matrix: dict[str, Any],
     scenario: dict[str, Any],
     viewport: dict[str, Any],
     fixture_path: Path,
     screenshot_path: Path,
-    run_keyboard: bool,
+    first_round: bool,
 ) -> tuple[dict[str, Any], list[str]]:
-    """在隔离页面中采集一张固定环境截图并运行真实探针。"""
+    """在隔离页面中采集一张固定环境截图；仅首轮运行探针与动态区域解析。"""
     env = matrix["environment"]
     samples = matrix["syntheticSamples"]
-    context = browser.new_context(
+    context = await browser.new_context(
         viewport={"width": int(viewport["width"]), "height": int(viewport["height"])},
         locale=env["locale"],
         timezone_id=env["timezone"],
@@ -445,44 +443,190 @@ def capture_once(
         reduced_motion=env.get("reducedMotion", "reduce"),
         device_scale_factor=int(env.get("deviceScaleFactor", 1)),
     )
-    context.add_init_script(fixed_clock_script(env["fixedTime"]))
-    page = context.new_page()
+    await context.add_init_script(fixed_clock_script(env["fixedTime"]))
+    page = await context.new_page()
     probes: dict[str, Any] = {}
     resolved_regions: list[dict[str, Any]] = []
     try:
         url = fixture_path.resolve().as_uri() + f"?scenario={scenario['id']}&fixed={env['fixedTime']}"
-        page.goto(url, wait_until="load", timeout=30000)
-        page.wait_for_function("document.documentElement.dataset.fixtureReady === 'true'", timeout=15000)
-        page.evaluate("async () => { await document.fonts.ready; return true; }")
-        # 等待两帧完成字体栅格化与首屏稳定，避免首轮截图出现单像素绘制抖动。
-        page.evaluate("() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
-        page.wait_for_timeout(80)
+        await page.goto(url, wait_until="load", timeout=30000)
+        await page.wait_for_function("document.documentElement.dataset.fixtureReady === 'true'", timeout=15000)
+        await page.evaluate("async () => { await document.fonts.ready; return true; }")
+        # 字体就绪后再等两帧完成栅格化与首屏稳定，并保留 80ms 固定缓冲；实测去掉固定等待
+        # 会在并发采集时偶发圆角抗锯齿 ±1 抖动（UNSTABLE_CAPTURE），可用 HH_VISUAL_SETTLE_MS 调整。
+        await page.evaluate("() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        settle_ms = int(os.environ.get("HH_VISUAL_SETTLE_MS", "80"))
+        if settle_ms > 0:
+            await page.wait_for_timeout(settle_ms)
 
         if scenario.get("interaction") == "double-click":
             # 模拟用户连续双击主按钮，验证写入防连点只产生一次提交。
-            page.locator("#primary-action").dblclick(timeout=10000)
-            page.mouse.move(0, 0)
-            page.wait_for_function("window.__hhRequestCount === 1", timeout=5000)
+            await page.locator("#primary-action").dblclick(timeout=10000)
+            await page.mouse.move(0, 0)
+            await page.wait_for_function("window.__hhRequestCount === 1", timeout=5000)
             # 鼠标双击后主动移除焦点，避免浏览器对禁用按钮焦点态的光栅化差异。
-            page.evaluate("() => { if (document.activeElement) document.activeElement.blur(); }")
+            await page.evaluate("() => { if (document.activeElement) document.activeElement.blur(); }")
 
         screenshot_path.parent.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(screenshot_path), full_page=False)
-        resolved_regions = resolve_dynamic_regions(page, scenario)
-        probes = collect_probes(page, scenario, samples, str(env.get("fixedDisplayTime") or ""), run_keyboard)
+        await page.screenshot(path=str(screenshot_path), full_page=False)
+        if first_round:
+            # 后续轮次只校验截图摘要稳定，探针与动态区域结果与首轮一致，无需重复采集。
+            resolved_regions = await resolve_dynamic_regions(page, scenario)
+            probes = await collect_probes(page, scenario, samples, str(env.get("fixedDisplayTime") or ""), True)
     finally:
-        context.close()
+        await context.close()
 
     probe_errors: list[str] = []
-    if not probes["overflow"]["passed"]:
-        probe_errors.append(f"{scenario['id']}@{viewport['id']} 页面出现横向溢出")
-    if not probes["accessibleNames"]["passed"]:
-        probe_errors.append(f"{scenario['id']}@{viewport['id']} 存在缺少可访问名称的控件")
-    if not probes["stateContract"]["passed"]:
-        probe_errors.append(f"{scenario['id']}@{viewport['id']} 状态契约不符")
-    if probes["keyboard"]["checked"] and not probes["keyboard"]["passed"]:
-        probe_errors.append(f"{scenario['id']}@{viewport['id']} 键盘焦点指示不足")
+    if first_round:
+        if not probes["overflow"]["passed"]:
+            probe_errors.append(f"{scenario['id']}@{viewport['id']} 页面出现横向溢出")
+        if not probes["accessibleNames"]["passed"]:
+            probe_errors.append(f"{scenario['id']}@{viewport['id']} 存在缺少可访问名称的控件")
+        if not probes["stateContract"]["passed"]:
+            probe_errors.append(f"{scenario['id']}@{viewport['id']} 状态契约不符")
+        if probes["keyboard"]["checked"] and not probes["keyboard"]["passed"]:
+            probe_errors.append(f"{scenario['id']}@{viewport['id']} 键盘焦点指示不足")
     return {"probes": probes, "dynamicRegions": resolved_regions}, probe_errors
+
+
+def capture_concurrency() -> int:
+    """采集并发度：默认按 CPU 核数限制在 1-4，可用 HH_VISUAL_CONCURRENCY 覆盖。"""
+    raw = os.environ.get("HH_VISUAL_CONCURRENCY", "").strip()
+    if raw:
+        try:
+            value = int(raw)
+        except ValueError:
+            value = 0
+        if value >= 1:
+            return min(value, 16)
+    return max(1, min(4, os.cpu_count() or 1))
+
+
+async def _capture_pair(
+    browser: Any,
+    matrix: dict[str, Any],
+    scenario: dict[str, Any],
+    viewport: dict[str, Any],
+    fixture_path: Path,
+    round_dir: Path,
+    rounds: int,
+) -> tuple[dict[str, Any], list[str]]:
+    """采集单个场景×视口的全部轮次，并校验同环境连续多轮摘要一致。"""
+    hashes: list[str] = []
+    round_paths: list[Path] = []
+    first_meta: dict[str, Any] = {}
+    probe_errors: list[str] = []
+    for index in range(1, rounds + 1):
+        path = round_dir / scenario["id"] / viewport["id"] / f"round-{index}.png"
+        meta, errors = await capture_once(
+            browser,
+            matrix,
+            scenario,
+            viewport,
+            fixture_path,
+            path,
+            first_round=(index == 1),
+        )
+        probe_errors.extend(errors)
+        if index == 1:
+            first_meta = meta
+        hashes.append(sha256_file(path))
+        round_paths.append(path)
+    if len(set(hashes)) != 1:
+        raise VisualError(
+            "UNSTABLE_CAPTURE",
+            f"同环境连续 {rounds} 轮截图不稳定：{scenario['id']}@{viewport['id']}",
+            {"roundHashes": hashes},
+        )
+    return (
+        {
+            "scenario": scenario["id"],
+            "state": scenario.get("state"),
+            "interaction": scenario.get("interaction"),
+            "viewport": viewport["id"],
+            "width": int(viewport["width"]),
+            "height": int(viewport["height"]),
+            "sha256": hashes[0],
+            "roundHashes": hashes,
+            "stableRounds": rounds,
+            "dynamicRegions": first_meta.get("dynamicRegions") or [],
+            "probes": first_meta.get("probes") or {},
+            "_roundPaths": [str(p) for p in round_paths],
+        },
+        probe_errors,
+    )
+
+
+async def _capture_suite_async(
+    matrix: dict[str, Any],
+    fixture_path: Path,
+    output_dir: Path,
+    rounds: int,
+    browser_path: str,
+    round_dir: Path,
+) -> dict[str, Any]:
+    from playwright.async_api import Error as PlaywrightError
+    from playwright.async_api import async_playwright
+
+    jobs = [
+        (scenario, viewport)
+        for scenario in matrix["scenarios"]
+        for viewport in matrix["viewports"]
+    ]
+    results: list[dict[str, Any] | None] = [None] * len(jobs)
+    errors: list[str] = []
+    browser_version = ""
+    semaphore = asyncio.Semaphore(capture_concurrency())
+    try:
+        async with async_playwright() as playwright:
+            browser = await playwright.chromium.launch(
+                executable_path=browser_path,
+                headless=True,
+                args=list(matrix["environment"].get("deterministicArgs") or []),
+            )
+            try:
+                browser_version = browser.version
+                check_environment(matrix, browser_version)
+
+                async def run_job(index: int, scenario: dict[str, Any], viewport: dict[str, Any]) -> None:
+                    # 每个场景×视口在独立 context 中采集，与其它组合互不共享状态；
+                    # 只限制同时运行的任务数，截图轮次与判定逻辑保持不变。
+                    async with semaphore:
+                        capture, probe_errors = await _capture_pair(
+                            browser, matrix, scenario, viewport, fixture_path, round_dir, rounds
+                        )
+                    results[index] = capture
+                    errors.extend(probe_errors)
+
+                outcomes = await asyncio.gather(
+                    *(run_job(index, scenario, viewport) for index, (scenario, viewport) in enumerate(jobs)),
+                    return_exceptions=True,
+                )
+                for outcome in outcomes:
+                    if isinstance(outcome, VisualError):
+                        raise outcome
+                    if isinstance(outcome, PlaywrightError):
+                        raise VisualError("BROWSER_CAPTURE_FAILED", f"Chromium 采集失败：{outcome}") from outcome
+                    if isinstance(outcome, BaseException):
+                        raise outcome
+            finally:
+                await browser.close()
+    except VisualError:
+        raise
+    except PlaywrightError as exc:
+        raise VisualError("BROWSER_CAPTURE_FAILED", f"Chromium 采集失败：{exc}") from exc
+
+    if errors:
+        raise VisualError("VISUAL_PROBE_FAILED", "；".join(errors[:8]), {"errors": errors})
+    captures = [capture for capture in results if capture is not None]
+    if len(captures) != len(jobs):
+        raise VisualError("BROWSER_CAPTURE_FAILED", "Chromium 采集任务结果不完整。")
+    return {
+        "browserVersion": browser_version,
+        "chromiumPath": Path(browser_path).name,
+        "captures": captures,
+        "roundDir": round_dir,
+    }
 
 
 def capture_suite(
@@ -491,80 +635,14 @@ def capture_suite(
     output_dir: Path,
     rounds: int,
 ) -> dict[str, Any]:
-    """连续采集全部场景 × 视口多轮截图，并校验同环境三轮哈希稳定。"""
+    """并发采集全部场景 × 视口多轮截图，并校验同环境三轮哈希稳定。"""
     if rounds < 1:
         raise VisualError("ROUNDS_INVALID", "截图轮次必须大于 0。")
     browser_path = resolve_browser()
     round_dir = output_dir / "_rounds"
     if round_dir.exists():
         shutil.rmtree(round_dir)
-    captures: list[dict[str, Any]] = []
-    errors: list[str] = []
-    browser_version = ""
-    try:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(
-                executable_path=browser_path,
-                headless=True,
-                args=list(matrix["environment"].get("deterministicArgs") or []),
-            )
-            browser_version = browser.version
-            check_environment(matrix, browser_version)
-            for scenario in matrix["scenarios"]:
-                for viewport in matrix["viewports"]:
-                    hashes: list[str] = []
-                    round_paths: list[Path] = []
-                    first_meta: dict[str, Any] = {}
-                    for index in range(1, rounds + 1):
-                        path = round_dir / scenario["id"] / viewport["id"] / f"round-{index}.png"
-                        meta, probe_errors = capture_once(
-                            browser,
-                            matrix,
-                            scenario,
-                            viewport,
-                            fixture_path,
-                            path,
-                            run_keyboard=(index == 1),
-                        )
-                        errors.extend(probe_errors)
-                        if index == 1:
-                            first_meta = meta
-                        hashes.append(sha256_file(path))
-                        round_paths.append(path)
-                    stable = len(set(hashes)) == 1
-                    if not stable:
-                        raise VisualError(
-                            "UNSTABLE_CAPTURE",
-                            f"同环境连续 {rounds} 轮截图不稳定：{scenario['id']}@{viewport['id']}",
-                            {"roundHashes": hashes},
-                        )
-                    captures.append(
-                        {
-                            "scenario": scenario["id"],
-                            "state": scenario.get("state"),
-                            "interaction": scenario.get("interaction"),
-                            "viewport": viewport["id"],
-                            "width": int(viewport["width"]),
-                            "height": int(viewport["height"]),
-                            "sha256": hashes[0],
-                            "roundHashes": hashes,
-                            "stableRounds": rounds if stable else 1,
-                            "dynamicRegions": first_meta.get("dynamicRegions") or [],
-                            "probes": first_meta.get("probes") or {},
-                            "_roundPaths": [str(p) for p in round_paths],
-                        }
-                    )
-            browser.close()
-    except PlaywrightError as exc:
-        raise VisualError("BROWSER_CAPTURE_FAILED", f"Chromium 采集失败：{exc}") from exc
-    if errors:
-        raise VisualError("VISUAL_PROBE_FAILED", "；".join(errors[:8]), {"errors": errors})
-    return {
-        "browserVersion": browser_version,
-        "chromiumPath": Path(browser_path).name,
-        "captures": captures,
-        "roundDir": round_dir,
-    }
+    return asyncio.run(_capture_suite_async(matrix, fixture_path, output_dir, rounds, browser_path, round_dir))
 
 
 def public_capture(capture: dict[str, Any], file_path: str) -> dict[str, Any]:
@@ -808,6 +886,8 @@ def load_locked_baseline(baseline_dir: Path, matrix_path: Path, expected_capture
 
 
 def mask_rects(shape: tuple[int, int], rects: list[list[int]]) -> np.ndarray:
+    import numpy as np
+
     height, width = shape
     mask = np.zeros((height, width), dtype=bool)
     for rect in rects:
@@ -830,6 +910,9 @@ def diff_pair(
     dynamic_regions: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """逐像素比较实际图与预期图，生成差异图并返回指标；动态区域按登记遮蔽。"""
+    import numpy as np
+    from PIL import Image
+
     expected_image = Image.open(expected_path).convert("RGB")
     actual_image = Image.open(actual_path).convert("RGB")
     diff_path.parent.mkdir(parents=True, exist_ok=True)
@@ -946,8 +1029,17 @@ def run_compare(
             capture.get("dynamicRegions") or [],
         )
         round_metrics = []
+        first_metrics: dict[str, Any] | None = None
+        round_hashes = capture.get("roundHashes") or []
         for index, round_path in enumerate(capture["_roundPaths"], start=1):
-            metrics = diff_pair(expected_path_resolved, Path(round_path), diff_output, merged_regions)
+            if index == 1:
+                metrics = diff_pair(expected_path_resolved, Path(round_path), diff_output, merged_regions)
+                first_metrics = metrics
+            elif first_metrics is not None and index - 1 < len(round_hashes) and round_hashes[index - 1] == round_hashes[0]:
+                # 三轮摘要一致即像素完全相同：复用第 1 轮指标，避免重复解码、重复比较与覆盖写差异图。
+                metrics = dict(first_metrics)
+            else:
+                metrics = diff_pair(expected_path_resolved, Path(round_path), diff_output, merged_regions)
             metrics["round"] = index
             round_metrics.append(metrics)
             if metrics["exceeded"] or not metrics["dimensionsMatch"]:
