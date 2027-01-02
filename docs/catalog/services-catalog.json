@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "task": "S10",
+  "title": "通用数据与任务服务接入目录",
+  "note": "合成样本与契约级本地验收目录；真实 K8s 部署链路需在获准集群环境复验。",
+  "services": [
+    {
+      "id": "settings",
+      "name": "分层参数与功能开关",
+      "contracts": ["API-040"],
+      "permissions": ["settings.read", "settings.write"],
+      "optional": false,
+      "sample": {"op": "settings.read", "app_id": "app1", "key": "theme.mode"},
+      "response_fields": ["value", "type", "source", "version", "history"],
+      "test": "engineering.acceptance.services.services:test_settings"
+    },
+    {
+      "id": "dictionary",
+      "name": "租户级数据字典",
+      "contracts": ["API-038"],
+      "permissions": ["dictionary.read"],
+      "optional": false,
+      "sample": {"op": "dictionary.list", "app_id": "app1", "kind": "status"},
+      "response_fields": ["items", "revision"],
+      "test": "engineering.acceptance.services.services:test_dictionary"
+    },
+    {
+      "id": "numbering",
+      "name": "通用业务编号",
+      "contracts": ["API-042"],
+      "permissions": ["numbering.issue"],
+      "optional": false,
+      "sample": {"op": "numbering.issue", "app_id": "app1", "rule_id": "rule1"},
+      "response_fields": ["number", "period"],
+      "test": "engineering.acceptance.services.services:test_numbering"
+    },
+    {
+      "id": "jobs",
+      "name": "后台任务执行内核",
+      "contracts": ["API-047"],
+      "permissions": ["jobs.read", "jobs.claim", "jobs.submit"],
+      "optional": false,
+      "sample": {"op": "jobs.get", "job_id": "job-1"},
+      "response_fields": ["items"],
+      "test": "engineering.acceptance.services.services:test_jobs"
+    },
+    {
+      "id": "audit",
+      "name": "审计中心",
+      "contracts": ["API-047"],
+      "permissions": ["audit.read"],
+      "optional": false,
+      "sample": {"op": "audit.query", "app_id": "app1"},
+      "response_fields": ["events", "total"],
+      "test": "engineering.acceptance.services.services:test_audit"
+    },
+    {
+      "id": "import",
+      "name": "批量导入与错误回执",
+      "contracts": ["API-054", "API-055"],
+      "permissions": ["import.validate", "import.confirm"],
+      "optional": true,
+      "sample": {"op": "import.validate", "file_ref": "ref1", "template_ver": 1, "source": "csv"},
+      "response_fields": ["batch_id", "errors", "version"],
+      "test": "engineering.acceptance.services.services:test_import"
+    },
+    {
+      "id": "export",
+      "name": "受控异步导出",
+      "contracts": ["API-052"],
+      "permissions": ["export.create", "export.download"],
+      "optional": true,
+      "sample": {"op": "export.result", "job_id": "export-1"},
+      "response_fields": ["status", "ref_id"],
+      "test": "engineering.acceptance.services.services:test_export"
+    },
+    {
+      "id": "download",
+      "name": "文件下载",
+      "contracts": ["API-037"],
+      "permissions": ["file.download"],
+      "optional": false,
+      "sample": {"op": "download.get", "ref_id": "ref1", "purpose": "view"},
+      "response_fields": ["content"],
+      "test": "engineering.acceptance.services.services:test_download"
+    }
+  ]
+}
