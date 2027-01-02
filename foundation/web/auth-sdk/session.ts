@@ -325,6 +325,8 @@ export function createSessionSdk(options: SessionSdkOptions) {
     context = null;
     navigation = null;
     permissions = null;
+    // 递增代次，确保失效前仍在途的请求结果会因过期而被丢弃
+    epoch += 1;
     try {
       options.onSensitiveCleared?.();
     } catch {
@@ -354,6 +356,8 @@ export function createSessionSdk(options: SessionSdkOptions) {
     idempotencyKey?: string;
     origin?: string;
     lockKey?: string;
+    /** 仅登录发起允许把 3xx 作为跳转结果返回；其余接口遇到重定向视为失败。 */
+    allowRedirect?: boolean;
   }
 
   async function call<T>(
@@ -414,6 +418,12 @@ export function createSessionSdk(options: SessionSdkOptions) {
       const response = await fetchImpl(url, init);
       const status = response?.status ?? 0;
       if (status === 303 || status === 302 || status === 301) {
+        if (!isFresh(opts.channel, mySeq, myEpoch)) {
+          return { status: 'stale', stale: true, message: '旧请求结果已丢弃' };
+        }
+        if (!opts.allowRedirect) {
+          return { status: 'failed', code: 'UNEXPECTED_REDIRECT', message: '收到未预期的跳转响应' };
+        }
         const location = response.headers?.get?.('location') ?? '';
         return { status: 'ok', data: { redirect: location } as unknown as T };
       }
@@ -486,6 +496,7 @@ export function createSessionSdk(options: SessionSdkOptions) {
         method: 'GET',
         path: '/v1/auth/start',
         channel: 'login',
+        allowRedirect: true,
         query: { entry_id: input.entryId, pool_id: input.poolId, return_key: input.returnKey },
       },
       () => null,
@@ -666,7 +677,8 @@ export function createSessionSdk(options: SessionSdkOptions) {
 
   /** 受保护的写入：校验来源、CSRF、上下文与防连点；不自动重试，不刷新令牌。 */
   async function write<T = Record<string, unknown>>(input: WriteInput): Promise<RequestResult<T>> {
-    const key = input.idempotencyKey ?? `write-${input.method}-${input.path}`;
+    // 未显式提供幂等键时按调用生成唯一值，避免同一路径的连续写入被误当成重复提交
+    const key = input.idempotencyKey ?? `write-${input.method}-${input.path}-${sequence + 1}`;
     return call<T>(
       {
         method: input.method,
