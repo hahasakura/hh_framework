@@ -1,0 +1,11 @@
+/* X05 发布面板：三视口自适应、长文本换行、无横向溢出 */
+.hh-releases { box-sizing: border-box; width: 100%; max-width: 100%; padding: clamp(12px, 2vw, 24px); overflow-wrap: anywhere; word-break: break-word; font-family: "Noto Sans CJK SC", "DejaVu Sans", system-ui, sans-serif; }
+.hh-releases *, .hh-releases *::before, .hh-releases *::after { box-sizing: border-box; }
+.hh-releases__header h1 { font-size: 1.25rem; margin: 0 0 8px; }
+.hh-releases__summary { display: grid; grid-template-columns: minmax(80px, auto) minmax(0, 1fr); gap: 6px 12px; margin: 12px 0; }
+.hh-releases__summary dd { margin: 0; overflow-wrap: anywhere; }
+.hh-releases button { padding: 8px 16px; border-radius: 6px; border: 1px solid #1677ff; background: #1677ff; color: #fff; cursor: pointer; max-width: 100%; }
+.hh-releases button:disabled { background: #f5f5f5; color: #8c8c8c; border-color: #d9d9d9; cursor: not-allowed; }
+.hh-releases button:focus-visible { outline: 2px solid #1677ff; outline-offset: 2px; }
+.hh-releases__readonly { color: #a8071a; }
+@media (max-width: 480px) { .hh-releases { padding: 12px; } .hh-releases__summary { grid-template-columns: minmax(0, 1fr); } }
