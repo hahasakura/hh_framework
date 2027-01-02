@@ -87,6 +87,9 @@ export default function HHList<T extends { id: string }>(props: HHListProps<T>) 
     emptyText = '暂无数据',
   } = props;
 
+  // 非数组字段配置在运行期同样按配置错误拒绝，避免初始化查询状态时抛错
+  const safeFields = Array.isArray(fields) ? fields : [];
+
   // 配置错误直接拒绝渲染，避免未登记组件或错误类型进入页面
   const schemaError = useMemo(() => {
     try {
@@ -97,7 +100,7 @@ export default function HHList<T extends { id: string }>(props: HHListProps<T>) 
     }
   }, [fields]);
 
-  const [query, setQuery] = useState<Query>(() => normalizeQuery(fields, { page, size, filters: {} }));
+  const [query, setQuery] = useState<Query>(() => normalizeQuery(safeFields, { page, size, filters: {} }));
   const [formKey, setFormKey] = useState(0);
   const [pendingTicket, setPendingTicket] = useState<number | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -131,20 +134,20 @@ export default function HHList<T extends { id: string }>(props: HHListProps<T>) 
   };
 
   const handleSearch = (values: Values) => {
-    const nextQuery = queryWithFilters(fields, query, values);
+    const nextQuery = queryWithFilters(safeFields, query, values);
     setQuery(nextQuery);
     issueQuery(nextQuery);
   };
 
   const handleReset = () => {
-    const nextQuery = resetQuery(fields, query.size);
+    const nextQuery = resetQuery(safeFields, query.size);
     setQuery(nextQuery);
     setFormKey((value) => value + 1);
     issueQuery(nextQuery);
   };
 
   const handlePageChange = (nextPage: number) => {
-    const nextQuery = queryWithPage(fields, query, nextPage);
+    const nextQuery = queryWithPage(safeFields, query, nextPage);
     setQuery(nextQuery);
     issueQuery(nextQuery);
   };
@@ -179,9 +182,10 @@ export default function HHList<T extends { id: string }>(props: HHListProps<T>) 
     }
   };
 
+  // onAction 变化时重建列，避免行内操作按钮持有旧回调
   const columns = useMemo<ProColumns<T>[]>(() => {
     if (schemaError) return [];
-    const listFields = fields.filter((field) => field.listable !== false);
+    const listFields = safeFields.filter((field) => field.listable !== false);
     const derived: ProColumns<T>[] = listFields.map((field) => ({
       title: field.label,
       dataIndex: field.name,
@@ -247,7 +251,7 @@ export default function HHList<T extends { id: string }>(props: HHListProps<T>) 
       },
     });
     return derived;
-  }, [busyAction, fields, onOpen, schemaError, validation.valid]);
+  }, [busyAction, fields, onAction, onOpen, schemaError, validation.valid]);
 
   if (schemaError) {
     return (
@@ -267,7 +271,7 @@ export default function HHList<T extends { id: string }>(props: HHListProps<T>) 
     );
   }
 
-  const queryFormFields = toQueryFormFields(fields);
+  const queryFormFields = toQueryFormFields(safeFields);
   const toolbarActions = validation.valid.filter((action) => action.scope === 'toolbar');
 
   return (
@@ -279,7 +283,7 @@ export default function HHList<T extends { id: string }>(props: HHListProps<T>) 
     >
       <div className="hh-list-toolbar">
         <div className="hh-list-query" data-testid="list-query">
-          {queryFields(fields).length > 0 ? (
+          {queryFields(safeFields).length > 0 ? (
             <HHForm
               key={formKey}
               fields={queryFormFields}

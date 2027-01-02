@@ -9,6 +9,13 @@ export type RegisteredTemplateComponent = React.ComponentType<TemplateComponentP
 
 const COMPONENT_ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
 
+/** 判断值是否为可注册的 React 组件，兼容函数组件与 memo/forwardRef 等对象型组件。 */
+function isRenderableComponent(value: unknown): value is RegisteredTemplateComponent {
+  if (typeof value === 'function') return true;
+  if (typeof value !== 'object' || value === null) return false;
+  return typeof (value as { $$typeof?: unknown }).$$typeof === 'symbol';
+}
+
 /** 内置可复用扩展组件：只读展示，不修改业务数据。 */
 function StatusBadge({ value, tone }: TemplateComponentProps) {
   const text = value === undefined || value === null || value === '' ? '—' : String(value);
@@ -48,7 +55,7 @@ const registry = new Map<string, RegisteredTemplateComponent>([
 /** 注册扩展组件；非法标识或非组件值拒绝注册，返回是否成功。 */
 export function registerTemplateComponent(id: string, component: RegisteredTemplateComponent): boolean {
   if (typeof id !== 'string' || !COMPONENT_ID_PATTERN.test(id)) return false;
-  if (typeof component !== 'function' && (typeof component !== 'object' || component === null)) return false;
+  if (!isRenderableComponent(component)) return false;
   registry.set(id, component);
   return true;
 }
