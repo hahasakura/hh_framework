@@ -1,0 +1,269 @@
+{
+  "task": "R04",
+  "screenshots": [
+    {
+      "state": "A-anonymous",
+      "viewport": "1440x900",
+      "path": "screenshots/1440x900/A-anonymous.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "da4dbf6fc791a5ccb047371b9d2fca321703fb67a561ba62bbaedd1e13293fbc",
+      "bytes": 23732,
+      "b64Path": "screenshots/1440x900/A-anonymous.png.b64",
+      "b64Sha256": "6cfbc8d9810f4e32d63e6e51e56eb89533fa507a38db990d1573560676dbf945"
+    },
+    {
+      "state": "A-ready",
+      "viewport": "1440x900",
+      "path": "screenshots/1440x900/A-ready.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "ff5acc738fcf7dc31e7b3f99abe3cda1621473830dc49f7c9815448bb7db4c6a",
+      "bytes": 119308,
+      "b64Path": "screenshots/1440x900/A-ready.png.b64",
+      "b64Sha256": "0067a8a3e8fe827ea52b703d0bd5b3afcbbef9dfc83903753188f02874d9a327"
+    },
+    {
+      "state": "B-ready",
+      "viewport": "1440x900",
+      "path": "screenshots/1440x900/B-ready.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "eaa555ecaa6d1ea95e47eaf9e9eb13c778a2b08e210c38117bc907443012f519",
+      "bytes": 114989,
+      "b64Path": "screenshots/1440x900/B-ready.png.b64",
+      "b64Sha256": "c0f631e88154c8d2df64389669422c15d4a19559d391c38126c7d2ac4cbc7a7c"
+    },
+    {
+      "state": "A-denied",
+      "viewport": "1440x900",
+      "path": "screenshots/1440x900/A-denied.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "592a39a793fb37b7222b514d109a7dce525cae1a920d618dc8fbba8481582619",
+      "bytes": 25573,
+      "b64Path": "screenshots/1440x900/A-denied.png.b64",
+      "b64Sha256": "ef88f3db822bcc5f8d38d3f044e44bccddbb6cde35010e2d175b6944ae3f0d20"
+    },
+    {
+      "state": "A-empty",
+      "viewport": "1440x900",
+      "path": "screenshots/1440x900/A-empty.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "1dcac024ae3e61347347ef6d709e0893df400eff648870fb73244ffb2a04d614",
+      "bytes": 23820,
+      "b64Path": "screenshots/1440x900/A-empty.png.b64",
+      "b64Sha256": "799ac29c0f3e23aab34587d0cf230eaf8d2ab9e3e297ed29642bb2a471f7236f"
+    },
+    {
+      "state": "A-error",
+      "viewport": "1440x900",
+      "path": "screenshots/1440x900/A-error.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "758306e3ea7c9da8a01cf3f53df4029fef5af2bb88eb91ea96381f34821ea55e",
+      "bytes": 28093,
+      "b64Path": "screenshots/1440x900/A-error.png.b64",
+      "b64Sha256": "183e6c8bc50a54a011b65f22d94873b3e444a8e6a1a29250b45c78b10954b78b"
+    },
+    {
+      "state": "A-expired",
+      "viewport": "1440x900",
+      "path": "screenshots/1440x900/A-expired.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "95f7ba88ea08b2abdf26f16447c4a2b70358d969c51d4626c6b4b996e73f2fcd",
+      "bytes": 26826,
+      "b64Path": "screenshots/1440x900/A-expired.png.b64",
+      "b64Sha256": "eeebda70ddd32b02db397969c4875dfe55e73d9513e5131de3cd6d9910f2ee12"
+    },
+    {
+      "state": "A-entry-error",
+      "viewport": "1440x900",
+      "path": "screenshots/1440x900/A-entry-error.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "a7a0fd9d2df88a4a6757a5f50eb42b3166ae301f5f110c656ac2cd3bfc3c60d5",
+      "bytes": 28045,
+      "b64Path": "screenshots/1440x900/A-entry-error.png.b64",
+      "b64Sha256": "32385cb4c137b277393c085a95e2f3cf5497fa09f965cf23458c841cf80fae9d"
+    },
+    {
+      "state": "A-anonymous",
+      "viewport": "1280x720",
+      "path": "screenshots/1280x720/A-anonymous.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "49915a8aa50d2ec91d840289ad4c4005950202880897721731580ef953fadcb4",
+      "bytes": 21565,
+      "b64Path": "screenshots/1280x720/A-anonymous.png.b64",
+      "b64Sha256": "8e1d2cc602d7741fb60abd9e29b1020614680b30789eb8fa44e934ff9cbf9c6b"
+    },
+    {
+      "state": "A-ready",
+      "viewport": "1280x720",
+      "path": "screenshots/1280x720/A-ready.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "2d24c5ed7e60f94d799d59cb208ab4de4c158dceb0470a42645f282614551929",
+      "bytes": 109762,
+      "b64Path": "screenshots/1280x720/A-ready.png.b64",
+      "b64Sha256": "a732c98a20c92489f46e7d4946e6dc39a299e6b18780ba468024775de5e5fd45"
+    },
+    {
+      "state": "B-ready",
+      "viewport": "1280x720",
+      "path": "screenshots/1280x720/B-ready.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "4684d8e4be3bce5959ff4cc6a917a1f7cd980381f93b664f3aa35828507448b5",
+      "bytes": 99277,
+      "b64Path": "screenshots/1280x720/B-ready.png.b64",
+      "b64Sha256": "b99973a66e6eb873c46c7d4da53be63c7752b79fe8feae74b1d8bffba660e7f0"
+    },
+    {
+      "state": "A-denied",
+      "viewport": "1280x720",
+      "path": "screenshots/1280x720/A-denied.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "e04e93b4fc75fd1c11936c3131f1dada1a43afe5424492d99cc56b5b9681279b",
+      "bytes": 24317,
+      "b64Path": "screenshots/1280x720/A-denied.png.b64",
+      "b64Sha256": "625f4c36b1fbf79194c2a7efc46f97ccb7f43a478a80be43bd3ed45b610add79"
+    },
+    {
+      "state": "A-empty",
+      "viewport": "1280x720",
+      "path": "screenshots/1280x720/A-empty.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "b9558f80f702428e56c3ef0214ff9fa391a0bee4828acfaba137f1c68fda0887",
+      "bytes": 22132,
+      "b64Path": "screenshots/1280x720/A-empty.png.b64",
+      "b64Sha256": "7015a47821ae31051b6ebc4d435f84dc0fef9f473f678d04a8860728b2b08140"
+    },
+    {
+      "state": "A-error",
+      "viewport": "1280x720",
+      "path": "screenshots/1280x720/A-error.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "b612506bc59639632cc2a3000ce5088ad9a2b0716cc7bd2fea682f6f9b6970f3",
+      "bytes": 26400,
+      "b64Path": "screenshots/1280x720/A-error.png.b64",
+      "b64Sha256": "f84a60138e48a23529736bfe8cbe247b8e1a15934feb4389d6bb883c90439eb0"
+    },
+    {
+      "state": "A-expired",
+      "viewport": "1280x720",
+      "path": "screenshots/1280x720/A-expired.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "3d35144d9dcd36e6beb5ba089cbfd9ffb1a11d02963df4c294d32af1f3178efc",
+      "bytes": 24931,
+      "b64Path": "screenshots/1280x720/A-expired.png.b64",
+      "b64Sha256": "6f5674527587ca04980fe552e919bc6f3f363ee7a3b0ad139f07ce5298dd3213"
+    },
+    {
+      "state": "A-entry-error",
+      "viewport": "1280x720",
+      "path": "screenshots/1280x720/A-entry-error.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "d513c6790ebc192f614b0b18ea8a4d45d2ed702519b01dda6b8d4175a438a243",
+      "bytes": 26077,
+      "b64Path": "screenshots/1280x720/A-entry-error.png.b64",
+      "b64Sha256": "7b1f8ed85b1c1364968341d63ab214c7cd3dfc986ca42727f343e66d9b256387"
+    },
+    {
+      "state": "A-anonymous",
+      "viewport": "390x844",
+      "path": "screenshots/390x844/A-anonymous.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "8fa1f9bcc597b6dfd9c7845c90ed39fc8c4ddf037bb33e027b229e77c1f52216",
+      "bytes": 19963,
+      "b64Path": "screenshots/390x844/A-anonymous.png.b64",
+      "b64Sha256": "9f023b65e54deae8c29905907cffcab5a8e331ad9a7fb5a7e161c21d8483b4cd"
+    },
+    {
+      "state": "A-ready",
+      "viewport": "390x844",
+      "path": "screenshots/390x844/A-ready.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "a9c478e8f56e96dd635cb8f95a313f0449c560321ed1a2eac5bfd6dde787c254",
+      "bytes": 87023,
+      "b64Path": "screenshots/390x844/A-ready.png.b64",
+      "b64Sha256": "d3714df20a96bf41d5c99a03cead238f15da5ec26bf985a0f5adbaa7f3a8e74a"
+    },
+    {
+      "state": "B-ready",
+      "viewport": "390x844",
+      "path": "screenshots/390x844/B-ready.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "8a9d85b98434c6ef7a16c6f543a7c1793f491883df792aa7801fb9836570fed2",
+      "bytes": 83429,
+      "b64Path": "screenshots/390x844/B-ready.png.b64",
+      "b64Sha256": "ca3da7bbee98c8f284fbf869609ecec3ccd94265e3ab7282dbec04163ef88c20"
+    },
+    {
+      "state": "A-denied",
+      "viewport": "390x844",
+      "path": "screenshots/390x844/A-denied.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "c9fd87a24c9d2c5414504a13b1e7f88d98ecb9783c8fc3fa0500a8683208eb9b",
+      "bytes": 21672,
+      "b64Path": "screenshots/390x844/A-denied.png.b64",
+      "b64Sha256": "87b4fcf82d28b92b508586d8768e00fee97b6b1d151d36d5787ddd89e821f1f7"
+    },
+    {
+      "state": "A-empty",
+      "viewport": "390x844",
+      "path": "screenshots/390x844/A-empty.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "cf91db5d828100c21918fd68d79bc72bbd10aa094a316d6edd1590adc632080d",
+      "bytes": 20341,
+      "b64Path": "screenshots/390x844/A-empty.png.b64",
+      "b64Sha256": "6f4fb6e8f8bce05f484cb0fad3d9c1a57581471c81fbf60c83e47d27d8732593"
+    },
+    {
+      "state": "A-error",
+      "viewport": "390x844",
+      "path": "screenshots/390x844/A-error.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "1d0aeaaed2bbf8d03ba2e235faf315ba8da4d8b66d5067eb8a404b285777396a",
+      "bytes": 24420,
+      "b64Path": "screenshots/390x844/A-error.png.b64",
+      "b64Sha256": "2748e67e630bc39dd8e30b1e1ef63e5dfcc199f6b93a8a56156a755091b49ad9"
+    },
+    {
+      "state": "A-expired",
+      "viewport": "390x844",
+      "path": "screenshots/390x844/A-expired.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "90b4d04a6d4942e2898c6c974430876c3213b21e05f57855a8facccce99e3f22",
+      "bytes": 23526,
+      "b64Path": "screenshots/390x844/A-expired.png.b64",
+      "b64Sha256": "a0dfd3f5a83542f44d3b65a7855bedf084f43e89fd6dd0631206f4658233cce4"
+    },
+    {
+      "state": "A-entry-error",
+      "viewport": "390x844",
+      "path": "screenshots/390x844/A-entry-error.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "9c06a2943f3f29710ec0ba7faa29ceac349b3ea29abe1ab4d397b5233d16eef7",
+      "bytes": 24108,
+      "b64Path": "screenshots/390x844/A-entry-error.png.b64",
+      "b64Sha256": "e9d3e0c307844d230488a704e67f80ae2e519cd1e1cd0a7b59e20c2c87016070"
+    }
+  ]
+}
