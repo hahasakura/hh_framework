@@ -26,8 +26,11 @@ public class IamConsolePolicy {
     public static final String CATALOG_MANAGE = "catalog:manage";
     public static final String CREDENTIAL_MANAGE = "credential:manage";
     public static final String POLICY_MANAGE = "policy:manage";
+    public static final String MFA_MANAGE = "mfa:manage";
+    public static final String MACHINE_MANAGE = "machine:manage";
+    public static final String GRANT_MANAGE = "grant:manage";
     public static final List<String> ACTIONS = List.of(ACCESS, DIRECTORY_MANAGE, CATALOG_MANAGE, CREDENTIAL_MANAGE,
-            POLICY_MANAGE);
+            POLICY_MANAGE, MFA_MANAGE, MACHINE_MANAGE, GRANT_MANAGE);
     public static final String ADMIN_SUBJECT = "default/admin";
     private static final String ADMIN_POLICY_PREFIX = "pol-admin-";
 

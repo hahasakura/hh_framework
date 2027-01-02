@@ -89,6 +89,38 @@ public class IamDirectoryConsole {
         return directory.assignmentsAt(tenantId, memberId, at);
     }
 
+    /**
+     * 单次查询取回租户在指定时间生效的全部任职，按成员分组；用于管理台渲染成员任职列，
+     * 避免按成员逐个建立数据库连接（成员多时管理台页面响应会线性变慢）。
+     */
+    public java.util.Map<String, List<DirectoryService.AssignmentView>> assignmentMap(String tenantId, Instant at) {
+        java.util.Map<String, List<DirectoryService.AssignmentView>> result = new java.util.LinkedHashMap<>();
+        try (Connection connection = DriverManager.getConnection(jdbcUrl, dbUser, dbPassword);
+             PreparedStatement query = connection.prepareStatement(
+                     "SELECT assignment_id, member_id, org_id, kind, valid_from, valid_until FROM \""
+                             + SCHEMA_ORG + "\".assignment WHERE tenant_id = ? "
+                             + "ORDER BY valid_from, kind DESC, assignment_id")) {
+            query.setString(1, tenantId);
+            try (ResultSet rs = query.executeQuery()) {
+                while (rs.next()) {
+                    Instant from = rs.getTimestamp("valid_from").toInstant();
+                    java.sql.Timestamp untilTs = rs.getTimestamp("valid_until");
+                    Instant until = untilTs == null ? null : untilTs.toInstant();
+                    if (at.isBefore(from) || (until != null && !at.isBefore(until))) {
+                        continue; // 仅展示当前生效的任职区间（from <= at < until）
+                    }
+                    String memberId = rs.getString("member_id");
+                    result.computeIfAbsent(memberId, ignored -> new java.util.ArrayList<>())
+                            .add(new DirectoryService.AssignmentView(rs.getString("assignment_id"), tenantId, memberId,
+                                    rs.getString("org_id"), rs.getString("kind"), from, until));
+                }
+            }
+        } catch (SQLException failure) {
+            throw new IllegalStateException("assignment query failed", failure);
+        }
+        return result;
+    }
+
     public List<CatalogService.AppView> apps() {
         return catalog.listApps(CatalogService.Caller.with("console-viewer", DEMO_TENANT,
                 "catalog:manage", "resource:view"));

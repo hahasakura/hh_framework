@@ -3,6 +3,7 @@ package hh.boot.identity;
 import hh.authorizationcode.application.AuthorizationCode;
 import hh.credentials.application.Credentials;
 import hh.directory.application.DirectoryService;
+import hh.refresh.application.Refresh;
 import hh.tokens.application.RsaJwtSigner;
 import hh.tokens.application.Tokens;
 import java.net.URLDecoder;
@@ -49,15 +50,20 @@ public class IamIdentity {
     public static final String SCHEMA_TOKENS = "iam_tokens";
     public static final String SCHEMA_AUTHCODE = "iam_authcode";
     public static final String SCHEMA_CREDENTIALS = "iam_cred";
+    public static final String SCHEMA_REFRESH = "iam_refresh";
 
     /** 登录演示回调地址：固定指向 auth 域名下的同源回调。 */
     public final String demoRedirectUri = POOL_ISSUER + "/oauth2/demo/callback";
+    /** BFF 服务端回调地址：/v1/auth/start 发起、/v1/auth/callback 换取令牌并建立会话。 */
+    public final String bffRedirectUri = POOL_ISSUER + "/v1/auth/callback";
 
     private boolean ready;
     private String startupError;
     private Tokens tokens;
     private AuthorizationCode authorizationCode;
     private Credentials credentials;
+    private Refresh refresh;
+    private RsaJwtSigner signer;
     private final IamDirectoryConsole directory;
     private final Map<String, String> demoVerifiers = new ConcurrentHashMap<>();
 
@@ -79,10 +85,11 @@ public class IamIdentity {
                     POOL_ISSUER, RESOURCE_AUDIENCE);
             RsaJwtSigner signer = new RsaJwtSigner(List.of(
                     new RsaJwtSigner.PoolKey(POOL_ID, POOL_ISSUER, RESOURCE_AUDIENCE, key.kid(), key.keyPair())));
+            this.signer = signer;
             credentials = Credentials.of(jdbcUrl, dbUser, dbPassword, SCHEMA_CREDENTIALS,
                     Credentials.CredentialPolicy.defaults());
             Set<String> registeredScopes = Set.of("openid", "profile", "email");
-            Set<String> registeredRedirects = Set.of(demoRedirectUri);
+            Set<String> registeredRedirects = Set.of(demoRedirectUri, bffRedirectUri);
 
             Tokens.ClientRegistryPort tokenRegistry = clientId -> CLIENT_ID.equals(clientId)
                     ? new Tokens.ClientCredential(CLIENT_ID, POOL_ID, POOL_ISSUER, "CONFIDENTIAL", CLIENT_SECRET_SALT,
@@ -93,7 +100,7 @@ public class IamIdentity {
                     (appId, env, entryId) -> (CLIENT_APP_ID.equals(appId) && CLIENT_ENV.equals(env)
                             && CLIENT_ENTRY_ID.equals(entryId))
                             ? new AuthorizationCode.ClientInfo(appId, env, entryId, CLIENT_ID, "CONFIDENTIAL",
-                            List.of(demoRedirectUri), List.of("authorization_code"),
+                            List.of(demoRedirectUri, bffRedirectUri), List.of("authorization_code"),
                             List.of("openid", "profile", "email"), List.of(POOL_ID), POOL_ISSUER)
                             : null,
                     this::authenticate);
@@ -115,6 +122,12 @@ public class IamIdentity {
                     now.minusSeconds(60));
             tokens = Tokens.of(jdbcUrl, dbUser, dbPassword, SCHEMA_TOKENS, tokenRegistry, codeExchange,
                     sessions, this::claimsFor, signer);
+            Refresh.ClientCredential refreshClient = new Refresh.ClientCredential(CLIENT_ID, POOL_ID,
+                    CLIENT_SECRET_SALT, Refresh.secretHash(CLIENT_SECRET_SALT, CLIENT_SECRET), true);
+            refresh = Refresh.of(jdbcUrl, dbUser, dbPassword, SCHEMA_REFRESH,
+                    clientId -> CLIENT_ID.equals(clientId) ? refreshClient : null, tokens,
+                    Refresh.Config.of(Duration.ofDays(30), Duration.ofDays(90), Duration.ofSeconds(30),
+                            Duration.ofDays(30)));
 
             seedAdmin(adminPassword);
             ready = true;
@@ -139,6 +152,55 @@ public class IamIdentity {
 
     public AuthorizationCode authorizationCode() {
         return authorizationCode;
+    }
+
+    public Refresh refresh() {
+        return refresh;
+    }
+
+    /** RS256 签名器（同源 JWKS 发布同一把密钥）；供机器身份签发访问令牌复用。 */
+    public RsaJwtSigner signer() {
+        return signer;
+    }
+
+    /** 授权码换令牌成功后为响应追加初始刷新令牌（H09）：refresh_token 绑定池/客户端/主体/授权范围/会话引用。 */
+    public void attachRefreshToken(Map<String, Object> body, Instant now) {
+        if (!ready || refresh == null || body == null) {
+            return;
+        }
+        String idToken = String.valueOf(body.getOrDefault("id_token", ""));
+        String subject = jwtClaim(idToken, "sub");
+        if (subject == null || subject.isBlank()) {
+            return;
+        }
+        String scope = body.get("scope") == null ? "openid profile email" : String.valueOf(body.get("scope"));
+        try {
+            Refresh.InitialGrant grant = refresh.issueInitial(POOL_ID, subject, CLIENT_ID, scope,
+                    sessionRef(POOL_ID, subject), now);
+            body.put("refresh_token", grant.refreshToken());
+            body.put("refresh_expires_in", Math.max(0L, Duration.between(now, grant.expiresAt()).getSeconds()));
+        } catch (RuntimeException failure) {
+            log.warn("IAM 初始刷新令牌签发失败：{}", failure.getMessage());
+        }
+    }
+
+    /** 从 JWT 载荷中提取字符串声明（不验签，仅用于取刚签发令牌的 sub 等定位标识）。 */
+    static String jwtClaim(String jwt, String name) {
+        if (jwt == null || jwt.isBlank()) {
+            return null;
+        }
+        String[] parts = jwt.split("\\.");
+        if (parts.length < 2) {
+            return null;
+        }
+        try {
+            String payload = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+            java.util.regex.Matcher matcher = java.util.regex.Pattern
+                    .compile("\"" + java.util.regex.Pattern.quote(name) + "\"\\s*:\\s*\"([^\"]*)\"").matcher(payload);
+            return matcher.find() ? matcher.group(1) : null;
+        } catch (RuntimeException failure) {
+            return null;
+        }
     }
 
     /** 管理台登录：校验本地账号密码，成功返回主体标识，失败返回 null。 */
@@ -220,12 +282,19 @@ public class IamIdentity {
         return new PasswordChanged(poolId, principalId, member.displayName());
     }
 
-    /** 按主体吊销本池已签发的 OIDC 令牌（会话引用 sess:pool:principal）。 */
+    /** 按主体吊销本池已签发的 OIDC 令牌（会话引用 sess:pool:principal）与刷新令牌族。 */
     public void revokePrincipalTokens(String poolId, String principalId, String reason, Instant now) {
         if (!ready || tokens == null) {
             return;
         }
         tokens.revoke(new Tokens.RevocationRequest(poolId, "SESSION", sessionRef(poolId, principalId), null, reason), now);
+        if (refresh != null) {
+            try {
+                refresh.logout(poolId, principalId, now);
+            } catch (RuntimeException failure) {
+                log.warn("IAM 刷新令牌族吊销失败：{}", failure.getMessage());
+            }
+        }
     }
 
     /** 常量时间比对演示客户端凭据，用于 /oauth2/revoke 的客户端认证。 */

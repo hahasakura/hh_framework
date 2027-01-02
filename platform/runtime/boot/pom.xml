@@ -19,6 +19,9 @@
       <groupId>hh</groupId><artifactId>hh-identity-tokens</artifactId><version>${project.version}</version>
     </dependency>
     <dependency>
+      <groupId>hh</groupId><artifactId>hh-identity-refresh</artifactId><version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>hh</groupId><artifactId>hh-identity-authorization-code</artifactId><version>${project.version}</version>
     </dependency>
     <dependency>

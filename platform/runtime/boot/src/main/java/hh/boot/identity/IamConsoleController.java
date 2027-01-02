@@ -31,13 +31,19 @@ public class IamConsoleController {
     private final IamPortalSession sessions;
     private final IamConsolePolicy policy;
     private final IamAuditLog audit;
+    private final IamMfaService mfa;
+    private final IamMachineIdentity machine;
+    private final IamGrantStore grants;
 
     public IamConsoleController(IamDirectoryConsole console, IamPortalSession sessions, IamConsolePolicy policy,
-                                IamAuditLog audit) {
+                                IamAuditLog audit, IamMfaService mfa, IamMachineIdentity machine, IamGrantStore grants) {
         this.console = console;
         this.sessions = sessions;
         this.policy = policy;
         this.audit = audit;
+        this.mfa = mfa;
+        this.machine = machine;
+        this.grants = grants;
     }
 
     @GetMapping("/console")
@@ -89,10 +95,20 @@ public class IamConsoleController {
         }
         b.append("</div>");
 
+        String primaryTenantId = tenants.isEmpty() ? IamDirectoryConsole.DEMO_TENANT : tenants.get(0).tenantId();
+        List<DirectoryService.MemberView> primaryMembers = null;
+        List<DirectoryService.OrgView> primaryOrgs = null;
         for (DirectoryService.TenantView tenant : tenants) {
             String tid = tenant.tenantId();
             List<DirectoryService.OrgView> orgs = console.orgs(tid);
             List<DirectoryService.MemberView> members = console.members(tid);
+            // 一次查回本租户全部生效任职，避免按成员逐个建连造成管理台页面响应随成员数线性变慢
+            java.util.Map<String, List<DirectoryService.AssignmentView>> assignmentsByMember =
+                    console.assignmentMap(tid, now);
+            if (tid.equals(primaryTenantId)) {
+                primaryMembers = members;
+                primaryOrgs = orgs;
+            }
 
             // ---------- 组织架构 + 新建部门 ----------
             b.append("<div class=\"card\"><h2>组织架构 · ").append(esc(tenant.name()))
@@ -124,7 +140,8 @@ public class IamConsoleController {
             } else {
                 b.append("<table><thead><tr><th>成员标识</th><th>显示名</th><th>身份池</th><th>主体</th><th>状态</th><th>任职</th></tr></thead><tbody>");
                 for (DirectoryService.MemberView m : members) {
-                    List<DirectoryService.AssignmentView> assignments = console.assignments(tid, m.memberId(), now);
+                    List<DirectoryService.AssignmentView> assignments =
+                            assignmentsByMember.getOrDefault(m.memberId(), List.of());
                     StringJoiner joiner = new StringJoiner("；");
                     for (DirectoryService.AssignmentView a : assignments) {
                         joiner.add(a.orgId() + " / " + a.kind());
@@ -211,10 +228,157 @@ public class IamConsoleController {
                 .append("<button type=\"submit\" class=\"small\">登记应用</button></form>");
         b.append("</div>");
 
+        // ---------- 角色与授权（P05 · iam_grants） ----------
+        String grantTenant = primaryTenantId;
+        if (primaryMembers == null) {
+            primaryMembers = console.members(grantTenant);
+        }
+        if (primaryOrgs == null) {
+            primaryOrgs = console.orgs(grantTenant);
+        }
+        List<DirectoryService.MemberView> grantMembers = primaryMembers;
+        List<DirectoryService.OrgView> grantOrgs = primaryOrgs;
+        List<IamGrantStore.RoleView> roles = grants.roles(grantTenant);
+        List<IamGrantStore.GrantView> grantRows = grants.grants(grantTenant);
+        b.append("<div class=\"card\"><h2>角色与授权（P05 · iam_grants）<span class=\"count\">").append(roles.size())
+                .append(" 角色 / ").append(grantRows.size()).append(" 授权</span></h2>")
+                .append("<p class=\"muted\">角色定义权限上限；授权批次按成员与组织授予权限子集并持久化（含有效期），成员生效权限可由 GET /v1/permissions/me 查询。</p>");
+        if (!roles.isEmpty()) {
+            b.append("<table><thead><tr><th>角色标识</th><th>名称</th><th>权限上限</th><th>启用</th><th>版本</th><th>操作</th></tr></thead><tbody>");
+            for (IamGrantStore.RoleView role : roles) {
+                b.append("<tr><td>").append(esc(role.roleId())).append("</td><td>").append(esc(role.name()))
+                        .append("</td><td>").append(esc(String.join(" ", role.permissions()))).append("</td><td>")
+                        .append(role.enabled() ? "是" : "否").append("</td><td>").append(role.version()).append("</td><td>")
+                        .append("<form method=\"post\" action=\"/console/roles/toggle\" class=\"row-form\">")
+                        .append(hidden("csrf", csrf)).append(hidden("tenantId", grantTenant))
+                        .append(hidden("roleId", role.roleId())).append(hidden("enable", role.enabled() ? "false" : "true"))
+                        .append("<button type=\"submit\" class=\"small").append(role.enabled() ? " danger" : "")
+                        .append("\">").append(role.enabled() ? "停用" : "启用").append("</button></form></td></tr>");
+            }
+            b.append("</tbody></table>");
+        }
+        if (!grantRows.isEmpty()) {
+            b.append("<table><thead><tr><th>编号</th><th>角色</th><th>成员</th><th>组织</th><th>权限</th><th>有效期（UTC+8）</th><th>状态</th><th>操作</th></tr></thead><tbody>");
+            for (IamGrantStore.GrantView grant : grantRows) {
+                b.append("<tr><td>").append(grant.id()).append("</td><td>").append(esc(grant.roleId()))
+                        .append("</td><td>").append(esc(grant.memberId())).append("</td><td>").append(esc(grant.orgId()))
+                        .append("</td><td>").append(esc(String.join(" ", grant.permissions()))).append("</td><td>")
+                        .append(AUDIT_TIME.format(grant.startsAt())).append(" ~ ").append(AUDIT_TIME.format(grant.endsAt()))
+                        .append("</td><td><span class=\"tag\">").append(esc(grant.status())).append("</span></td><td>");
+                if ("ACTIVE".equals(grant.status())) {
+                    b.append("<form method=\"post\" action=\"/console/grants/revoke\" class=\"row-form\">")
+                            .append(hidden("csrf", csrf)).append(hidden("tenantId", grantTenant))
+                            .append(hidden("grantId", String.valueOf(grant.id())))
+                            .append("<button type=\"submit\" class=\"small danger\">撤销</button></form>");
+                } else {
+                    b.append("<span class=\"muted\">-</span>");
+                }
+                b.append("</td></tr>");
+            }
+            b.append("</tbody></table>");
+        }
+        b.append("<form class=\"op-form\" method=\"post\" action=\"/console/roles\">")
+                .append(hidden("csrf", csrf)).append(hidden("tenantId", grantTenant))
+                .append("<span class=\"op-title\">新建角色</span>")
+                .append("<label>角色标识<input name=\"roleId\" required placeholder=\"例如：order-operator\"></label>")
+                .append("<label>名称<input name=\"name\" required placeholder=\"例如：订单运营\"></label>")
+                .append("<label>权限上限<input name=\"permissions\" required placeholder=\"order:read order:write\" size=\"24\"></label>")
+                .append("<button type=\"submit\" class=\"small\">新建角色</button></form>");
+        b.append("<form class=\"op-form\" method=\"post\" action=\"/console/grants\">")
+                .append(hidden("csrf", csrf)).append(hidden("tenantId", grantTenant))
+                .append("<span class=\"op-title\">授予角色</span>")
+                .append("<label>角色<select name=\"roleId\">");
+        for (IamGrantStore.RoleView role : roles) {
+            if (role.enabled()) {
+                b.append("<option value=\"").append(esc(role.roleId())).append("\">").append(esc(role.name()))
+                        .append("（").append(esc(role.roleId())).append("）</option>");
+            }
+        }
+        b.append("</select></label>")
+                .append("<label>成员<select name=\"memberId\">").append(memberOptions(grantMembers)).append("</select></label>")
+                .append("<label>组织<select name=\"orgId\">").append(orgOptions(grantOrgs)).append("</select></label>")
+                .append("<label>权限（留空=角色全部）<input name=\"permissions\" size=\"18\" placeholder=\"可缩小权限\"></label>")
+                .append("<label>有效期(天)<input name=\"days\" type=\"number\" value=\"365\" min=\"1\" max=\"3650\" style=\"width:80px\"></label>")
+                .append("<button type=\"submit\" class=\"small\">授予角色</button></form>");
+        b.append("</div>");
+
+        // ---------- 多因素认证（MFA · TOTP） ----------
+        String mfaTenant = primaryTenantId;
+        List<DirectoryService.MemberView> mfaMembers = primaryMembers;
+        java.util.Map<String, String> mfaStatuses = mfa.statuses();
+        b.append("<div class=\"card\"><h2>多因素认证（MFA · TOTP）<span class=\"count\">").append(mfaMembers.size())
+                .append("</span></h2><p class=\"muted\">成员启用 TOTP 后，管理台登录、BFF 登录与 OIDC 授权表单均需输入 6 位动态验证码（±1 时间窗，连续失败 5 次锁定 5 分钟）。</p>");
+        if (mfaMembers.isEmpty()) {
+            b.append("<p class=\"muted\">暂无成员</p>");
+        } else {
+            b.append("<table><thead><tr><th>成员</th><th>主体</th><th>MFA 状态</th></tr></thead><tbody>");
+            for (DirectoryService.MemberView m : mfaMembers) {
+                String status = "ACTIVE".equals(m.status())
+                        ? mfaStatuses.getOrDefault(m.poolId() + "/" + m.principalId(), "NONE") : "DISABLED";
+                b.append("<tr><td>").append(esc(m.displayName())).append("</td><td>")
+                        .append(esc(m.poolId())).append("/").append(esc(m.principalId()))
+                        .append("</td><td><span class=\"tag\">").append(esc(status)).append("</span></td></tr>");
+            }
+            b.append("</tbody></table>");
+            b.append("<form class=\"op-form\" method=\"post\" action=\"/console/mfa/enroll\">")
+                    .append(hidden("csrf", csrf)).append(hidden("tenantId", mfaTenant))
+                    .append("<span class=\"op-title\">生成 MFA 绑定密钥</span>")
+                    .append("<label>成员<select name=\"memberId\">").append(memberOptions(mfaMembers)).append("</select></label>")
+                    .append("<button type=\"submit\" class=\"small\">生成绑定密钥</button></form>");
+            b.append("<form class=\"op-form\" method=\"post\" action=\"/console/mfa/confirm\">")
+                    .append(hidden("csrf", csrf)).append(hidden("tenantId", mfaTenant))
+                    .append("<span class=\"op-title\">确认 MFA 绑定</span>")
+                    .append("<label>成员<select name=\"memberId\">").append(memberOptions(mfaMembers)).append("</select></label>")
+                    .append("<label>动态码<input name=\"code\" required pattern=\"\\d{6}\" maxlength=\"6\" placeholder=\"6 位数字\"></label>")
+                    .append("<button type=\"submit\" class=\"small\">确认绑定</button></form>");
+            b.append("<form class=\"op-form\" method=\"post\" action=\"/console/mfa/disable\">")
+                    .append(hidden("csrf", csrf)).append(hidden("tenantId", mfaTenant))
+                    .append("<span class=\"op-title\">停用 MFA</span>")
+                    .append("<label>成员<select name=\"memberId\">").append(memberOptions(mfaMembers)).append("</select></label>")
+                    .append("<button type=\"submit\" class=\"small danger\">停用 MFA</button></form>");
+        }
+        b.append("</div>");
+
+        // ---------- 机器身份（H10 · client_credentials） ----------
+        List<IamMachineIdentity.MachineView> machines = machine.list();
+        b.append("<div class=\"card\"><h2>机器身份（H10 · client_credentials）<span class=\"count\">")
+                .append(machines.size()).append("</span></h2>")
+                .append("<p class=\"muted\">机器客户端使用 client_credentials 向 POST /oauth2/token 换取 RS256 访问令牌（有效期 10 分钟），密钥仅保存加盐摘要。</p>");
+        if (machines.isEmpty()) {
+            b.append("<p class=\"muted\">暂无机器客户端</p>");
+        } else {
+            b.append("<table><thead><tr><th>客户端标识</th><th>名称</th><th>作用域</th><th>受众</th><th>启用</th><th>版本</th><th>操作</th></tr></thead><tbody>");
+            for (IamMachineIdentity.MachineView mc : machines) {
+                b.append("<tr><td>").append(esc(mc.clientId())).append("</td><td>").append(esc(mc.name()))
+                        .append("</td><td>").append(esc(String.join(" ", mc.scopes()))).append("</td><td>")
+                        .append(esc(String.join(",", mc.audiences()))).append("</td><td>")
+                        .append(mc.enabled() ? "是" : "否").append("</td><td>").append(mc.version()).append("</td><td>")
+                        .append("<form method=\"post\" action=\"/console/machines/toggle\" class=\"row-form\">")
+                        .append(hidden("csrf", csrf)).append(hidden("clientId", mc.clientId()))
+                        .append(hidden("enable", mc.enabled() ? "false" : "true"))
+                        .append("<button type=\"submit\" class=\"small").append(mc.enabled() ? " danger" : "")
+                        .append("\">").append(mc.enabled() ? "停用" : "启用").append("</button></form> ")
+                        .append("<form method=\"post\" action=\"/console/machines/rotate\" class=\"row-form\">")
+                        .append(hidden("csrf", csrf)).append(hidden("clientId", mc.clientId()))
+                        .append("<button type=\"submit\" class=\"small\">轮换密钥</button></form>")
+                        .append("</td></tr>");
+            }
+            b.append("</tbody></table>");
+        }
+        b.append("<form class=\"op-form\" method=\"post\" action=\"/console/machines\">")
+                .append(hidden("csrf", csrf))
+                .append("<span class=\"op-title\">登记机器客户端</span>")
+                .append("<label>客户端标识<input name=\"clientId\" required placeholder=\"例如：billing-job\"></label>")
+                .append("<label>名称<input name=\"name\" required placeholder=\"例如：计费任务\"></label>")
+                .append("<label>作用域<input name=\"scopes\" value=\"read:orders\" size=\"16\"></label>")
+                .append("<label>受众<input name=\"audiences\" value=\"https://api.hahasakura.com\" size=\"24\"></label>")
+                .append("<button type=\"submit\" class=\"small\">登记机器客户端</button></form>");
+        b.append("</div>");
+
         // ---------- 授权策略（P07，持久化 iam_policy.policy_row） ----------
         List<DecisionService.PolicyRow> policies = policy.list();
-        String policyTenant = tenants.isEmpty() ? IamDirectoryConsole.DEMO_TENANT : tenants.get(0).tenantId();
-        List<DirectoryService.MemberView> policyMembers = console.members(policyTenant);
+        String policyTenant = primaryTenantId;
+        List<DirectoryService.MemberView> policyMembers = primaryMembers;
         b.append("<div class=\"card\"><h2>授权策略（P07 · iam_policy.policy_row）<span class=\"count\">")
                 .append(policies.size()).append("</span></h2>")
                 .append("<p class=\"muted\">策略持久化在 PostgreSQL（TENANT_ALL 范围、含起不含止）；内置管理员策略不可停用；变更后即时重载决策引擎。</p>");
@@ -252,6 +416,9 @@ public class IamConsoleController {
                 .append("<option value=\"catalog:manage\">catalog:manage（应用目录管理）</option>")
                 .append("<option value=\"credential:manage\">credential:manage（成员凭据管理）</option>")
                 .append("<option value=\"policy:manage\">policy:manage（策略管理）</option>")
+                .append("<option value=\"mfa:manage\">mfa:manage（多因素认证管理）</option>")
+                .append("<option value=\"machine:manage\">machine:manage（机器身份管理）</option>")
+                .append("<option value=\"grant:manage\">grant:manage（角色与授权管理）</option>")
                 .append("</select></label>")
                 .append("<button type=\"submit\" class=\"small\">新增策略</button></form>");
         b.append("</div>");

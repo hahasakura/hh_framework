@@ -29,14 +29,21 @@ public class IamConsoleWriteController {
     private final IamConsolePolicy policy;
     private final IamIdentity iam;
     private final IamAuditLog audit;
+    private final IamMfaService mfa;
+    private final IamMachineIdentity machine;
+    private final IamGrantStore grants;
 
     public IamConsoleWriteController(IamDirectoryConsole console, IamPortalSession sessions, IamConsolePolicy policy,
-                                     IamIdentity iam, IamAuditLog audit) {
+                                     IamIdentity iam, IamAuditLog audit, IamMfaService mfa,
+                                     IamMachineIdentity machine, IamGrantStore grants) {
         this.console = console;
         this.sessions = sessions;
         this.policy = policy;
         this.iam = iam;
         this.audit = audit;
+        this.mfa = mfa;
+        this.machine = machine;
+        this.grants = grants;
     }
 
     @PostMapping("/console/orgs")
@@ -249,7 +256,241 @@ public class IamConsoleWriteController {
                 enabling ? "已启用策略：" + id : "已停用策略：" + id);
     }
 
+    @PostMapping("/console/mfa/enroll")
+    public ResponseEntity<String> enrollMfa(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "tenantId", required = false) String tenantId,
+            @RequestParam(value = "memberId", required = false) String memberId) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.MFA_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String actor = actor(guard);
+        String tid = trim(tenantId);
+        String mid = trim(memberId);
+        String target = tid + "/" + mid;
+        IamMfaService.Enrollment[] enrollment = new IamMfaService.Enrollment[1];
+        ResponseEntity<String> failure = run(actor, "mfa.enroll", target, () -> {
+            DirectoryService.MemberView member = activeMember(tid, mid);
+            enrollment[0] = mfa.startEnroll(member.poolId(), member.principalId(), "HH IAM");
+        }, null);
+        if (failure != null) {
+            return failure;
+        }
+        String message = "已生成 MFA 绑定密钥（仅显示一次）：" + enrollment[0].secret()
+                + "；otpauth URI：" + enrollment[0].otpauthUri();
+        audit.record(actor, "mfa.enroll", target, true, "status=PENDING");
+        return back(true, message);
+    }
+
+    @PostMapping("/console/mfa/confirm")
+    public ResponseEntity<String> confirmMfa(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "tenantId", required = false) String tenantId,
+            @RequestParam(value = "memberId", required = false) String memberId,
+            @RequestParam(value = "code", required = false) String code) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.MFA_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String tid = trim(tenantId);
+        String mid = trim(memberId);
+        return run(actor(guard), "mfa.confirm", tid + "/" + mid, () -> {
+            DirectoryService.MemberView member = activeMember(tid, mid);
+            if (!mfa.confirmEnroll(member.poolId(), member.principalId(), trim(code), Instant.now())) {
+                throw new IllegalArgumentException("动态验证码错误，或该成员没有待确认的 MFA 绑定");
+            }
+        }, "已确认 MFA 绑定");
+    }
+
+    @PostMapping("/console/mfa/disable")
+    public ResponseEntity<String> disableMfa(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "tenantId", required = false) String tenantId,
+            @RequestParam(value = "memberId", required = false) String memberId) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.MFA_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String tid = trim(tenantId);
+        String mid = trim(memberId);
+        return run(actor(guard), "mfa.disable", tid + "/" + mid, () -> {
+            DirectoryService.MemberView member = activeMember(tid, mid);
+            mfa.disable(member.poolId(), member.principalId());
+        }, "已停用 MFA 绑定");
+    }
+
+    @PostMapping("/console/machines")
+    public ResponseEntity<String> registerMachine(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "clientId", required = false) String clientId,
+            @RequestParam(value = "name", required = false) String name,
+            @RequestParam(value = "scopes", required = false) String scopes,
+            @RequestParam(value = "audiences", required = false) String audiences) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.MACHINE_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String actor = actor(guard);
+        String cid = trim(clientId);
+        IamMachineIdentity.Registered[] registered = new IamMachineIdentity.Registered[1];
+        ResponseEntity<String> failure = run(actor, "machine.register", cid, () -> registered[0] =
+                machine.register(cid, trim(name), scopes, audiences), null);
+        if (failure != null) {
+            return failure;
+        }
+        String message = "已登记机器客户端：" + cid + "，初始密钥（仅显示一次）：" + registered[0].secret()
+                + "；scopes=" + String.join(" ", registered[0].client().scopes())
+                + "；audiences=" + String.join(",", registered[0].client().audiences());
+        audit.record(actor, "machine.register", cid, true, "scopes=" + String.join(" ", registered[0].client().scopes()));
+        return back(true, message);
+    }
+
+    @PostMapping("/console/machines/toggle")
+    public ResponseEntity<String> toggleMachine(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "clientId", required = false) String clientId,
+            @RequestParam(value = "enable", required = false) String enable) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.MACHINE_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String cid = trim(clientId);
+        boolean enabling = "true".equalsIgnoreCase(enable) || "1".equals(enable);
+        return run(actor(guard), "machine.toggle", cid, () -> machine.toggle(cid, enabling),
+                enabling ? "已启用机器客户端：" + cid : "已停用机器客户端：" + cid);
+    }
+
+    @PostMapping("/console/machines/rotate")
+    public ResponseEntity<String> rotateMachine(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "clientId", required = false) String clientId) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.MACHINE_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String actor = actor(guard);
+        String cid = trim(clientId);
+        String[] newSecret = new String[1];
+        ResponseEntity<String> failure = run(actor, "machine.rotate_secret", cid, () -> newSecret[0] = machine.rotateSecret(cid), null);
+        if (failure != null) {
+            return failure;
+        }
+        audit.record(actor, "machine.rotate_secret", cid, true, "secret_rotated");
+        return back(true, "已轮换机器客户端密钥：" + cid + "，新密钥（仅显示一次）：" + newSecret[0]);
+    }
+
+    @PostMapping("/console/roles")
+    public ResponseEntity<String> createRole(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "tenantId", required = false) String tenantId,
+            @RequestParam(value = "roleId", required = false) String roleId,
+            @RequestParam(value = "name", required = false) String name,
+            @RequestParam(value = "permissions", required = false) String permissions) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.GRANT_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String actor = actor(guard);
+        String tid = trim(tenantId);
+        String rid = trim(roleId);
+        return run(actor, "grant.role.create", tid + "/" + rid,
+                () -> grants.createRole(tid, rid, trim(name), permissions, actor), "已创建角色：" + rid);
+    }
+
+    @PostMapping("/console/roles/toggle")
+    public ResponseEntity<String> toggleRole(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "tenantId", required = false) String tenantId,
+            @RequestParam(value = "roleId", required = false) String roleId,
+            @RequestParam(value = "enable", required = false) String enable) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.GRANT_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String actor = actor(guard);
+        String tid = trim(tenantId);
+        String rid = trim(roleId);
+        boolean enabling = "true".equalsIgnoreCase(enable) || "1".equals(enable);
+        return run(actor, "grant.role.toggle", tid + "/" + rid, () -> grants.toggleRole(tid, rid, enabling, actor),
+                enabling ? "已启用角色：" + rid : "已停用角色：" + rid);
+    }
+
+    @PostMapping("/console/grants")
+    public ResponseEntity<String> grantRole(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "tenantId", required = false) String tenantId,
+            @RequestParam(value = "roleId", required = false) String roleId,
+            @RequestParam(value = "memberId", required = false) String memberId,
+            @RequestParam(value = "orgId", required = false) String orgId,
+            @RequestParam(value = "permissions", required = false) String permissions,
+            @RequestParam(value = "days", required = false) String daysRaw) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.GRANT_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String actor = actor(guard);
+        String tid = trim(tenantId);
+        String rid = trim(roleId);
+        String mid = trim(memberId);
+        int days = 365;
+        try {
+            if (daysRaw != null && !daysRaw.isBlank()) {
+                days = Integer.parseInt(daysRaw.trim());
+            }
+        } catch (NumberFormatException ignored) {
+            days = 365;
+        }
+        int requestedDays = days;
+        return run(actor, "grant.apply", tid + "/" + rid + "->" + mid,
+                () -> grants.grantRole(tid, rid, mid, trim(orgId), permissions, requestedDays, actor),
+                "已提交授权批次：角色 " + rid + " → 成员 " + mid + "（" + requestedDays + " 天）");
+    }
+
+    @PostMapping("/console/grants/revoke")
+    public ResponseEntity<String> revokeGrant(
+            @CookieValue(value = IamPortalSession.COOKIE_NAME, required = false) String token,
+            @RequestParam(value = "csrf", required = false) String csrf,
+            @RequestParam(value = "tenantId", required = false) String tenantId,
+            @RequestParam(value = "grantId", required = false) String grantIdRaw) {
+        Guard guard = guard(token, csrf, IamConsolePolicy.GRANT_MANAGE);
+        if (guard.error() != null) {
+            return guard.error();
+        }
+        String actor = actor(guard);
+        String tid = trim(tenantId);
+        long grantId;
+        try {
+            grantId = Long.parseLong(trim(grantIdRaw));
+        } catch (NumberFormatException failure) {
+            return back(false, "操作失败：授权编号无效");
+        }
+        return run(actor, "grant.revoke", tid + "/" + grantId, () -> grants.revokeGrant(tid, grantId, actor),
+                "已撤销授权记录：" + grantId);
+    }
+
     // ---------- 校验与响应辅助 ----------
+
+    private DirectoryService.MemberView activeMember(String tenantId, String memberId) {
+        for (DirectoryService.MemberView member : console.members(tenantId)) {
+            if (member.memberId().equals(memberId)) {
+                if (!"ACTIVE".equals(member.status())) {
+                    throw new IllegalArgumentException("成员已停用：" + memberId);
+                }
+                return member;
+            }
+        }
+        throw new IllegalArgumentException("成员不存在：" + memberId);
+    }
 
     private record Guard(ResponseEntity<String> error, IamPortalSession.PortalSession session) {
     }

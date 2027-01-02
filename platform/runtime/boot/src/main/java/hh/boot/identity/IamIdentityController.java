@@ -1,6 +1,7 @@
 package hh.boot.identity;
 
 import hh.authorizationcode.application.AuthorizationCode;
+import hh.refresh.application.Refresh;
 import hh.tokens.application.Tokens;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -11,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
@@ -31,10 +33,15 @@ public class IamIdentityController {
     private static final MediaType HTML = MediaType.parseMediaType("text/html;charset=UTF-8");
     private final IamIdentity iam;
     private final IamPortalSession portalSessions;
+    private final IamMachineIdentity machine;
+    private final IamMfaService mfa;
 
-    public IamIdentityController(IamIdentity iam, IamPortalSession portalSessions) {
+    public IamIdentityController(IamIdentity iam, IamPortalSession portalSessions, IamMachineIdentity machine,
+                                 IamMfaService mfa) {
         this.iam = iam;
         this.portalSessions = portalSessions;
+        this.machine = machine;
+        this.mfa = mfa;
     }
 
     @GetMapping("/")
@@ -44,7 +51,7 @@ public class IamIdentityController {
         }
         String body = """
                 <h1>HH IAM 身份认证</h1>
-                <p class="sub">已接入 H06 授权码（PKCE）、H07 令牌、H03 凭据与成员设密、管理台会话与令牌撤销、目录与应用管理台写操作、P07 持久化授权策略校验与操作审计，issuer 为 https://iam.hahasakura.com。</p>
+                <p class="sub">已接入 H06 授权码（PKCE）、H07 令牌与 H09 刷新令牌、H03 凭据与成员设密、H08 MFA（TOTP）、H10 机器身份（client_credentials）、管理台会话与令牌撤销、OIDC BFF 登录、目录与应用管理台写操作、P05 角色与授权持久化、P07 持久化授权策略校验与操作审计，issuer 为 https://iam.hahasakura.com。</p>
                 <div class="card">
                   <h2>IAM 管理台</h2>
                   <p><a class="btn" href="/console">进入 IAM 管理台（需管理员登录）</a></p>
@@ -60,18 +67,20 @@ public class IamIdentityController {
                     <li><a href="/.well-known/openid-configuration">GET /.well-known/openid-configuration</a></li>
                     <li><a href="/oauth2/jwks">GET /oauth2/jwks</a></li>
                     <li>GET/POST /oauth2/authorize（授权与默认登录表单）</li>
-                    <li>POST /oauth2/token（authorization_code + PKCE）</li>
-                    <li>GET /oauth2/userinfo（Bearer 访问令牌）</li>
+                    <li>POST /oauth2/token（authorization_code + PKCE、refresh_token 轮换、client_credentials 机器令牌）</li>
+                    <li>POST /oauth2/userinfo（Bearer 访问令牌）</li>
                     <li>POST /oauth2/revoke（客户端认证后按 jti 撤销令牌）</li>
-                    <li>GET /oauth2/end-session（单点退出：吊销会话令牌并清理管理台会话）</li>
-                    <li>GET /console/login、POST /console/logout（管理台登录与退出）</li>
-                    <li>POST /v1/auth/login、GET /v1/auth/session、POST /v1/auth/logout（同源 BFF 会话接口）</li>
-                    <li>GET /console 及 POST /console/orgs、/console/members、/console/assignments、/console/members/transfer、/console/members/dismiss、/console/members/password、/console/apps、/console/apps/toggle、/console/policies、/console/policies/toggle（管理台读写，需会话 + CSRF + P07 决策授权；策略持久化 iam_policy.policy_row，结果写入操作审计）</li>
+                    <li>GET /oauth2/end-session（单点退出：吊销会话令牌、刷新族并清理管理台会话）</li>
+                    <li>GET /v1/auth/start、GET /v1/auth/callback（OIDC BFF 服务端登录：PKCE + 会话 Cookie + 白名单回跳）</li>
+                    <li>GET /console/login、POST /console/logout、POST /console/login/mfa（管理台登录、退出与 TOTP 二次验证）</li>
+                    <li>POST /v1/auth/login、GET /v1/auth/session、POST /v1/auth/logout、POST /v1/auth/mfa（同源 BFF 会话与 MFA 接口）</li>
+                    <li>GET /console 及 POST /console/orgs、/console/members、/console/assignments、/console/members/transfer、/console/members/dismiss、/console/members/password、/console/apps、/console/apps/toggle、/console/mfa/enroll|confirm|disable、/console/machines|toggle|rotate、/console/roles|toggle、/console/grants|revoke、/console/policies、/console/policies/toggle（管理台读写，需会话 + CSRF + P07 决策授权；策略持久化 iam_policy.policy_row，结果写入操作审计）</li>
+                    <li>GET /v1/session（会话与 CSRF 令牌）与 GET /v1/permissions/me（成员生效权限，来源 iam_grants 角色授权）</li>
                   </ul>
                 </div>
                 <div class="card">
                   <h2>尚未装配</h2>
-                  <p class="muted">/v1/auth/start、/v1/auth/callback（OIDC BFF 流程）、/v1/contexts、/v1/apps/save、/v1/bindings/sync、刷新令牌（H09）、MFA（H08）、P05 授权批次持久化、完整审计（P10）、机器身份（H10）、前端接入（U06–U08）等</p>
+                  <p class="muted">/v1/contexts、/v1/apps/save、/v1/bindings/sync、完整审计查询（P10）、前端 U06–U08 页面工程（登录 SDK 可对接 /v1/session 与 /v1/permissions/me）等</p>
                 </div>
                 """;
         return html(200, page("HH IAM 身份认证", body));
@@ -85,7 +94,12 @@ public class IamIdentityController {
         if (poolId != null && !poolId.isBlank() && !IamIdentity.POOL_ID.equals(poolId)) {
             return json(404, Map.of("error", "unknown_pool"));
         }
-        return json(200, iam.tokens().discovery(IamIdentity.POOL_ID));
+        // 在 H07 发现文档基础上补充反射/撤销/退出端点与刷新令牌、机器身份授权类型声明
+        Map<String, Object> doc = new LinkedHashMap<>(iam.tokens().discovery(IamIdentity.POOL_ID));
+        doc.put("grant_types_supported", List.of("authorization_code", "refresh_token", "client_credentials"));
+        doc.put("revocation_endpoint", IamIdentity.POOL_ISSUER + "/oauth2/revoke");
+        doc.put("end_session_endpoint", IamIdentity.POOL_ISSUER + "/oauth2/end-session");
+        return json(200, doc);
     }
 
     @GetMapping("/oauth2/jwks")
@@ -121,13 +135,49 @@ public class IamIdentityController {
         if (!iam.ready()) {
             return html(503, page("HH IAM", "<p>IAM 未就绪</p>"));
         }
+        Instant now = Instant.now();
+        String requestRef = form.get("request_ref");
         try {
+            String mfaTicket = form.get("mfa_ticket");
+            if (mfaTicket != null && !mfaTicket.isBlank()) {
+                IamMfaService.Ticket ticket = mfa.peekTicket(mfaTicket, "LOGIN", now);
+                if (ticket == null || requestRef == null || !requestRef.equals(ticket.requestRef())) {
+                    return html(400, page("二次验证", "<p>验证已过期，请返回重新登录。</p>"));
+                }
+                if (!mfa.verify(ticket.poolId(), ticket.subject(), form.get("otp"), now)) {
+                    return html(401, page("HH IAM 二次验证", mfaForm(requestRef, mfaTicket, "动态验证码错误或已锁定，请重试。")));
+                }
+                mfa.consumeTicket(mfaTicket);
+                return authorizeOutcome(iam.authorizationCode().completeLoginAfterVerification(
+                        requestRef, ticket.subject(), now));
+            }
+            String login = form.get("login");
+            String password = form.get("password");
+            String principal = iam.authenticateLogin(login, password);
+            if (principal != null && mfa.requiresMfa(IamIdentity.POOL_ID, principal)) {
+                if (requestRef == null || requestRef.isBlank()) {
+                    return html(400, page("HH IAM 登录", "<p>缺少授权请求。</p>"));
+                }
+                String ticket = mfa.createTicket(IamIdentity.POOL_ID, principal, "LOGIN", requestRef, now);
+                return html(200, page("HH IAM 二次验证", mfaForm(requestRef, ticket, null)));
+            }
             AuthorizationCode.AuthorizeOutcome outcome = iam.authorizationCode().completeLogin(
-                    form.get("request_ref"), form.get("login"), form.get("password"), Instant.now());
+                    requestRef, login, password, now);
             return authorizeOutcome(outcome);
         } catch (AuthorizationCode.AuthorizationCodeException failure) {
             return html(400, page("登录失败", "<p>登录请求无效：" + esc(failure.errorCode().name()) + "</p>"));
         }
+    }
+
+    private static String mfaForm(String requestRef, String ticket, String error) {
+        String banner = error == null ? "" : "<p style=\"color:#b91c1c;font-size:13px\">" + esc(error) + "</p>";
+        return "<h1>二次验证</h1><p class=\"sub\">该账号已启用 TOTP 多因素认证，请输入验证器应用中的 6 位动态验证码。</p>"
+                + "<div class=\"card\">" + banner + "<form method=\"post\" action=\"/oauth2/authorize\">"
+                + "<input type=\"hidden\" name=\"request_ref\" value=\"" + esc(requestRef) + "\">"
+                + "<input type=\"hidden\" name=\"mfa_ticket\" value=\"" + esc(ticket) + "\">"
+                + "<label>动态验证码<input name=\"otp\" inputmode=\"numeric\" pattern=\"\\d{6}\" maxlength=\"6\" "
+                + "autocomplete=\"one-time-code\" required autofocus></label>"
+                + "<button type=\"submit\">验证并继续</button></form></div>";
     }
 
     private ResponseEntity<String> authorizeOutcome(AuthorizationCode.AuthorizeOutcome outcome) {
@@ -147,7 +197,33 @@ public class IamIdentityController {
         if (!iam.ready()) {
             return json(503, Map.of("error", "iam_unavailable"));
         }
-        Tokens.TokenResponse response = iam.tokens().token(new Tokens.TokenRequest(auth, form), Instant.now());
+        Instant now = Instant.now();
+        String grantType = form.get("grant_type");
+        if ("refresh_token".equals(grantType)) {
+            String[] client = clientCredentials(auth, form);
+            String requestId = form.get("request_id");
+            if (requestId == null || requestId.isBlank()) {
+                requestId = UUID.randomUUID().toString();
+            }
+            Refresh.RefreshResponse rotated = iam.refresh().rotate(new Refresh.RotateCommand(
+                    client[0], client[1], form.get("refresh_token"), requestId), now);
+            if (rotated.body() != null && !rotated.body().isEmpty()) {
+                return json(rotated.status(), rotated.body());
+            }
+            return json(rotated.status(), Map.of("error",
+                    rotated.error() == null ? "invalid_grant" : rotated.error()));
+        }
+        if ("client_credentials".equals(grantType)) {
+            String[] client = clientCredentials(auth, form);
+            IamMachineIdentity.TokenResult result = machine.issueToken(client[0], client[1], form.get("scope"),
+                    form.get("audience"), now);
+            return json(result.status(), result.body() == null ? Map.of("error", "server_error") : result.body());
+        }
+        Tokens.TokenResponse response = iam.tokens().token(new Tokens.TokenRequest(auth, form), now);
+        if (response.ok() && response.body() != null && response.body().containsKey("id_token")) {
+            // 授权码换令牌成功后追加初始刷新令牌（H09 刷新族）
+            iam.attachRefreshToken(response.body(), now);
+        }
         if (response.body() != null && !response.body().isEmpty()) {
             return json(response.status(), response.body());
         }
@@ -217,8 +293,10 @@ public class IamIdentityController {
         if (!token.ok() || token.body() == null) {
             return html(400, page("登录未完成", "<p>换取令牌失败：" + esc(String.valueOf(token.error())) + "</p>"));
         }
+        iam.attachRefreshToken(token.body(), Instant.now());
         String accessToken = String.valueOf(token.body().get("access_token"));
         String idToken = String.valueOf(token.body().get("id_token"));
+        String refreshToken = String.valueOf(token.body().getOrDefault("refresh_token", ""));
         Tokens.UserInfoResponse info = iam.tokens().userInfo("Bearer " + accessToken, Instant.now());
         String body = "<h1>登录成功</h1>"
                 + "<div class=\"card\"><h2>用户信息（/oauth2/userinfo）</h2><pre>" + esc(pretty(info.body())) + "</pre></div>"
@@ -226,6 +304,7 @@ public class IamIdentityController {
                 + "<div class=\"card\"><h2>令牌摘要</h2><pre>"
                 + "access_token: " + esc(accessToken.length() > 48 ? accessToken.substring(0, 48) + "…" : accessToken) + "\n"
                 + "id_token:     " + esc(idToken.length() > 48 ? idToken.substring(0, 48) + "…" : idToken) + "\n"
+                + "refresh_token:" + esc(refreshToken.isBlank() ? "（未签发）" : (refreshToken.length() > 24 ? refreshToken.substring(0, 24) + "…" : refreshToken)) + "\n"
                 + "scope:        " + esc(String.valueOf(token.body().get("scope"))) + "\n"
                 + "expires_in:   " + esc(String.valueOf(token.body().get("expires_in"))) + " 秒"
                 + "</pre></div><p><a href=\"/\">返回首页</a></p>";
