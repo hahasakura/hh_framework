@@ -21,6 +21,8 @@
     <module>platform/identity/tokens</module>
     <module>platform/identity/authorization-code</module>
     <module>platform/identity/credentials</module>
+    <module>platform/identity/directory</module>
+    <module>platform/identity/catalog</module>
     <module>platform/runtime/boot</module>
   </modules>
 </project>

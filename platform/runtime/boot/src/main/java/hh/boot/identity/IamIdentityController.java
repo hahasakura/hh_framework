@@ -39,7 +39,11 @@ public class IamIdentityController {
         }
         String body = """
                 <h1>HH IAM 身份认证</h1>
-                <p class="sub">当前为装配切片：已接入 H06 授权码（PKCE）与 H07 令牌、H03 凭据校验，数据落地 hh-test PostgreSQL。</p>
+                <p class="sub">已接入 H06 授权码（PKCE）、H07 令牌、H03 凭据校验，数据落地 hh-test PostgreSQL。</p>
+                <div class="card">
+                  <h2>IAM 管理台</h2>
+                  <p><a class="btn" href="/console">进入 IAM 管理台（真实数据）</a></p>
+                </div>
                 <div class="card">
                   <h2>登录演示</h2>
                   <p>演示账号 <b>admin</b> ／ 初始密码 <b>HhAdmin#2027!</b>（授权码 + PKCE，同源回调）。</p>
