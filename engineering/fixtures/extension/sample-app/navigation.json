@@ -1,0 +1,8 @@
+{
+  "menus": [
+    {"resourceId": "menu.home", "title": "工作台", "children": ["page.home"]}
+  ],
+  "pages": [
+    {"resourceId": "page.home", "title": "工作台首页", "route": "/"}
+  ]
+}

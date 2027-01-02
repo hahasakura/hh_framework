@@ -1,0 +1,9 @@
+{
+  "roles": [
+    {"roleId": "admin", "grants": ["base.read"]},
+    {"roleId": "member", "grants": ["base.read"]}
+  ],
+  "actionCatalog": [
+    {"actionId": "base.read", "defaultGranted": true}
+  ]
+}

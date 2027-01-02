@@ -1,0 +1,5 @@
+{
+  "declarations": [
+    {"actionId": "base.read", "mode": "METADATA_ONLY", "owner": "宿主维护人", "resource": "base.item"}
+  ]
+}
