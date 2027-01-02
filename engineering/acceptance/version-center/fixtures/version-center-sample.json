@@ -1,0 +1,171 @@
+{
+  "task": "V07",
+  "scenarioId": "TEST-086",
+  "description": "双接入方 A 单条、B 批量、同旧版 SDK、两批次与可控时间的版本中心验收夹具。",
+  "sharedSdk": "hh-old-sdk-v1",
+  "publishers": ["team1", "team-ci"],
+  "apps": {
+    "app-A": {
+      "name": "接入方 A",
+      "mode": "single",
+      "env": "dev",
+      "pool": "pool-a",
+      "owner_id": "team1",
+      "baseline": "2.0.0",
+      "capabilities": ["messages.bulk", "report-export"]
+    },
+    "app-B": {
+      "name": "接入方 B",
+      "mode": "batch",
+      "env": "test",
+      "pool": "pool-b",
+      "owner_id": "team-ci",
+      "baseline": "2.0.0",
+      "capabilities": ["messages.bulk", "report-export"]
+    }
+  },
+  "artifacts": [
+    {
+      "kind": "SDK", "name": "message-sdk", "semver": "1.0.0",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source": "documents", "owner_id": "team1"
+    },
+    {
+      "kind": "SDK", "name": "message-sdk", "semver": "1.1.0",
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "pipeline", "owner_id": "team-ci"
+    },
+    {
+      "kind": "BOM", "name": "platform-bom", "semver": "2.0.0",
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "pipeline", "owner_id": "team1"
+    }
+  ],
+  "builds": {
+    "app-A": {
+      "revision_id": "rev-a-1",
+      "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+      "resolved": [
+        {"key": "messages.bulk", "value": "2.0.0"},
+        {"key": "report-export", "value": "2.0.0"}
+      ],
+      "evidence_ref": "build://app-A/rev-a-1"
+    },
+    "app-B": {
+      "revision_id": "rev-b-1",
+      "digest": "2222222222222222222222222222222222222222222222222222222222222222",
+      "resolved": [
+        {"key": "messages.bulk", "value": "2.0.0"},
+        {"key": "report-export", "value": "2.0.0"}
+      ],
+      "evidence_ref": "build://app-B/rev-b-1"
+    },
+    "app-B-reupgrade": {
+      "revision_id": "rev-b-2",
+      "digest": "3333333333333333333333333333333333333333333333333333333333333333",
+      "resolved": [
+        {"key": "messages.bulk", "value": "2.0.0"},
+        {"key": "report-export", "value": "2.0.0"}
+      ],
+      "evidence_ref": "build://app-B/rev-b-2"
+    }
+  },
+  "policies": {
+    "rule": {
+      "ruleId": "r-export",
+      "ruleVersion": 3,
+      "capability": "report-export",
+      "deadline": "2027-06-01T00:00:00Z"
+    },
+    "exception": {
+      "exceptionId": "ex-export-1",
+      "capability": "report-export",
+      "effectiveFrom": "2027-05-31T00:00:00Z",
+      "expiresAt": "2027-06-01T06:00:00Z",
+      "allow": true
+    },
+    "candidates": [
+      {
+        "app_id": "app-B", "env": "test", "candidate": "affected-pkg",
+        "capability": "report-export", "affected": true, "fixedPackage": false,
+        "explicitDeny": false
+      },
+      {
+        "app_id": "app-B", "env": "test", "candidate": "fix-pkg",
+        "capability": "report-export", "affected": true, "fixedPackage": true,
+        "explicitDeny": false
+      },
+      {
+        "app_id": "app-B", "env": "test", "candidate": "basic-pkg",
+        "capability": "basic", "affected": false, "fixedPackage": false,
+        "explicitDeny": false
+      },
+      {
+        "app_id": "app-B", "env": "test", "candidate": "other-pkg",
+        "capability": "billing", "affected": false, "fixedPackage": false,
+        "explicitDeny": false
+      },
+      {
+        "app_id": "app-B", "env": "test", "candidate": "deny-pkg",
+        "capability": "basic", "affected": false, "fixedPackage": false,
+        "explicitDeny": true
+      }
+    ]
+  },
+  "time": {
+    "base": "2027-06-01T00:00:00Z",
+    "beforeDeadline": "2027-05-31T23:00:00Z",
+    "duringException": "2027-06-01T03:00:00Z",
+    "afterException": "2027-06-01T09:00:00Z",
+    "nextScan": "2027-06-01T09:05:00Z",
+    "reupgrade": "2027-06-01T09:20:00Z",
+    "receiptTtlSeconds": 600,
+    "reconcile": {
+      "releaseId": "rel-v07",
+      "app_id": "app-B",
+      "env": "test",
+      "target": "2.0.0",
+      "events": [
+        {"eventId": "evt-1", "seq": 1, "release_id": "rel-v07", "app_id": "app-B", "env": "test", "target": "2.0.0", "policyVersion": 1},
+        {"eventId": "evt-2", "seq": 2, "release_id": "rel-v07", "app_id": "app-B", "env": "test", "target": "2.0.0", "policyVersion": 2},
+        {"eventId": "evt-3", "seq": 3, "release_id": "rel-v07", "app_id": "app-B", "env": "test", "target": "2.0.0", "policyVersion": 3}
+      ]
+    },
+    "windows": {
+      "batch1": {"start": "2027-06-01T09:00:00Z", "end": "2027-06-01T09:05:00Z"},
+      "batch2": {"start": "2027-06-01T09:05:00Z", "end": "2027-06-01T09:10:00Z"},
+      "recovery": {"start": "2027-06-01T09:20:00Z", "end": "2027-06-01T09:25:00Z"},
+      "stale": {"start": "2027-06-01T08:30:00Z", "end": "2027-06-01T08:35:00Z"},
+      "batch1Now": "2027-06-01T09:05:10Z",
+      "batch2Now": "2027-06-01T09:10:10Z",
+      "recoveryNow": "2027-06-01T09:25:10Z",
+      "staleNow": "2027-06-01T09:25:10Z"
+    }
+  },
+  "observability": {
+    "candidateVersion": "2.0.0-v07",
+    "candidateDigest": "7777777777777777777777777777777777777777777777777777777777777777",
+    "alerts": ["hh.downstream.unavailable", "hh.collection.disconnected", "hh.observation.stale"],
+    "batches": [
+      {
+        "batchId": "b-1", "app_id": "app-B", "env": "test", "target": "2.0.0",
+        "candidateCohort": 20, "controlCohort": 20, "batchSize": 2,
+        "observationSeconds": 300, "minimumSamples": 10
+      },
+      {
+        "batchId": "b-2", "app_id": "app-B", "env": "test", "target": "2.0.0",
+        "candidateCohort": 100, "controlCohort": 20, "batchSize": 2,
+        "observationSeconds": 300, "minimumSamples": 10
+      }
+    ]
+  },
+  "downgrade": {
+    "providerContract": "v2",
+    "targetProviderContract": "v1",
+    "newContract": "v2",
+    "callers": [
+      {"callerId": "client-b-new", "app": "app-B", "contract": "v2", "active": true, "calls": 4, "lastSeen": "2027-06-01T09:00:00Z"},
+      {"callerId": "client-a-old", "app": "app-A", "contract": "v1", "active": true, "calls": 2, "lastSeen": "2027-06-01T09:00:00Z"}
+    ]
+  }
+}
