@@ -1,57 +1,58 @@
 #!/usr/bin/env python3
-"""M07 检查器：运行消息与审批复用契约级本地验收并输出分组结果。"""
+"""M07 检查器：加载 collaboration 入口并输出 verify.py 统一 JSON 信封。
+
+任何必测项未执行、任一用例失败或出现异常均返回非零，不伪造证据。
+"""
 from __future__ import annotations
 
-import importlib.util
 import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-SCRIPT = ROOT / "engineering" / "acceptance" / "collaboration" / "collaboration.py"
-REQUIRED = ("AC01", "AC02")
+sys.path.insert(0, str(ROOT / "engineering" / "acceptance" / "collaboration"))
 
 
 def main() -> int:
-    groups: dict[str, dict] = {key: {} for key in REQUIRED}
-    errors: list[str] = []
-    if not SCRIPT.is_file():
-        errors.append("缺少 engineering/acceptance/collaboration/collaboration.py")
-    else:
-        try:
-            spec = importlib.util.spec_from_file_location("m07_collaboration", SCRIPT)
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[spec.name] = module
-            spec.loader.exec_module(module)
-            raw = module.run_all()
-            for key in REQUIRED:
-                cases = raw.get(key) or {}
-                groups[key] = {
-                    name: {
-                        "status": value.get("status", "failed") if isinstance(value, dict) else "failed",
-                        "detail": value.get("detail") if isinstance(value, dict) else value,
-                    }
-                    for name, value in cases.items()
-                }
-                if not groups[key]:
-                    errors.append(f"{key}: 缺少真实用例")
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"验收脚本执行失败: {type(exc).__name__}: {exc}")
-    failed = [f"{key}.{name}" for key, cases in groups.items()
-              for name, value in cases.items() if value["status"] != "passed"]
-    errors.extend(f"用例未通过: {name}" for name in failed[:20])
+    try:
+        import collaboration  # type: ignore
+        report = collaboration.run_all()
+    except Exception as exc:  # pragma: no cover - 异常路径仅输出失败信封
+        payload = {
+            "task": "M07",
+            "ok": False,
+            "groups": {"AC01": {"checker-entry": {"status": "failed", "detail": str(exc)}},
+                       "AC02": {"checker-entry": {"status": "failed", "detail": str(exc)}}},
+            "total_passed": 0,
+            "total_cases": 2,
+            "errors": [f"collaboration entry failed: {exc}"],
+            "summary": "M07 0/2",
+        }
+        print(json.dumps(payload, ensure_ascii=False))
+        return 1
+    groups = report.get("checks") or {}
+    errors = list(report.get("errors") or [])
+    for group in ("AC01", "AC02"):
+        if not isinstance(groups.get(group), dict) or not groups[group]:
+            errors.append(f"group empty: {group}")
+            groups.setdefault(group, {})
     total = sum(len(cases) for cases in groups.values())
-    passed = sum(1 for cases in groups.values() for value in cases.values() if value["status"] == "passed")
+    passed = sum(1 for cases in groups.values()
+                 for item in cases.values() if item.get("status") == "passed")
     ok = not errors and total > 0 and total == passed
-    print(json.dumps({
+    payload = {
         "task": "M07",
         "ok": ok,
         "groups": groups,
         "total_passed": passed,
         "total_cases": total,
-        "errors": errors[:20],
+        "errors": errors,
         "summary": f"M07 {passed}/{total}",
-    }, ensure_ascii=False))
+        "independent": report.get("independent"),
+        "static": report.get("static"),
+        "combined": report.get("combined"),
+    }
+    print(json.dumps(payload, ensure_ascii=False))
     return 0 if ok else 1
 
 
